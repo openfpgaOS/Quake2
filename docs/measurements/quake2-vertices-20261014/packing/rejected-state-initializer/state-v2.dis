@@ -1,0 +1,967 @@
+
+/tmp/quake2-vertices-20261014/packing/obj/app.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+10404300 <ofgl_setup_tri_state.isra.0>:
+10404300:	7151                	addi	sp,sp,-240
+10404302:	d5a2                	sw	s0,232(sp)
+10404304:	cdd2                	sw	s4,216(sp)
+10404306:	cbd6                	sw	s5,212(sp)
+10404308:	8a2a                	mv	s4,a0
+1040430a:	842e                	mv	s0,a1
+1040430c:	8ab2                	mv	s5,a2
+1040430e:	4581                	li	a1,0
+10404310:	03100613          	li	a2,49
+10404314:	03710513          	addi	a0,sp,55
+10404318:	d3a6                	sw	s1,228(sp)
+1040431a:	d786                	sw	ra,236(sp)
+1040431c:	84b6                	mv	s1,a3
+1040431e:	43af20ef          	jal	104f6758 <memset>
+10404322:	8641a783          	lw	a5,-1948(gp) # 105410e4 <ofgl_depth_test.lto_priv.0>
+10404326:	4701                	li	a4,0
+10404328:	c791                	beqz	a5,10404334 <ofgl_setup_tri_state.isra.0+0x34>
+1040432a:	8601a703          	lw	a4,-1952(gp) # 105410e0 <ofgl_depth_mask.lto_priv.0>
+1040432e:	00e03733          	snez	a4,a4
+10404332:	0709                	addi	a4,a4,2
+10404334:	9fc1a783          	lw	a5,-1540(gp) # 1054127c <ofgl_blend_on.lto_priv.0>
+10404338:	c789                	beqz	a5,10404342 <ofgl_setup_tri_state.isra.0+0x42>
+1040433a:	0ff00793          	li	a5,255
+1040433e:	48f49f63          	bne	s1,a5,104047dc <ofgl_setup_tri_state.isra.0+0x4dc>
+10404342:	0a400513          	li	a0,164
+10404346:	8e2a                	mv	t3,a0
+10404348:	4681                	li	a3,0
+1040434a:	a581a783          	lw	a5,-1448(gp) # 105412d8 <ofq2_ready.lto_priv.0>
+1040434e:	48078063          	beqz	a5,104047ce <ofgl_setup_tri_state.isra.0+0x4ce>
+10404352:	9e41a783          	lw	a5,-1564(gp) # 10541264 <ofq2_caps.lto_priv.0>
+10404356:	0097d613          	srli	a2,a5,0x9
+1040435a:	02367613          	andi	a2,a2,35
+1040435e:	46060863          	beqz	a2,104047ce <ofgl_setup_tri_state.isra.0+0x4ce>
+10404362:	a3c19f83          	lh	t6,-1476(gp) # 105412bc <ofgl_vp_x>
+10404366:	a3819f03          	lh	t5,-1480(gp) # 105412b8 <ofgl_vp_y>
+1040436a:	8701a603          	lw	a2,-1936(gp) # 105410f0 <ofgl_vp_w>
+1040436e:	86c1a783          	lw	a5,-1940(gp) # 105410ec <ofgl_vp_h>
+10404372:	9e01a803          	lw	a6,-1568(gp) # 10541260 <ofq2_tristate_valid.lto_priv.0>
+10404376:	97fa                	add	a5,a5,t5
+10404378:	fff40593          	addi	a1,s0,-1
+1040437c:	967e                	add	a2,a2,t6
+1040437e:	fffa0893          	addi	a7,s4,-1
+10404382:	c9da                	sw	s6,208(sp)
+10404384:	c7de                	sw	s7,204(sp)
+10404386:	c5e2                	sw	s8,200(sp)
+10404388:	c3e6                	sw	s9,196(sp)
+1040438a:	c1ea                	sw	s10,192(sp)
+1040438c:	01079d13          	slli	s10,a5,0x10
+10404390:	01059b13          	slli	s6,a1,0x10
+10404394:	01061c93          	slli	s9,a2,0x10
+10404398:	08c2                	slli	a7,a7,0x10
+1040439a:	a701a283          	lw	t0,-1424(gp) # 105412f0 <ofgl_framebuffer.lto_priv.0>
+1040439e:	8901a783          	lw	a5,-1904(gp) # 10541110 <ofgl_fb_stride.lto_priv.0>
+104043a2:	9941ab83          	lw	s7,-1644(gp) # 10541214 <ofgl_z_base.lto_priv.0>
+104043a6:	9901ac03          	lw	s8,-1648(gp) # 10541210 <ofgl_z_major.lto_priv.0>
+104043aa:	010b5b13          	srli	s6,s6,0x10
+104043ae:	410cdc93          	srai	s9,s9,0x10
+104043b2:	410d5d13          	srai	s10,s10,0x10
+104043b6:	0108d893          	srli	a7,a7,0x10
+104043ba:	00080f63          	beqz	a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104043be:	10545637          	lui	a2,0x10545
+104043c2:	00060613          	mv	a2,a2
+104043c6:	29062803          	lw	a6,656(a2) # 10545290 <ofq2_tristate_cur.lto_priv.0>
+104043ca:	01029763          	bne	t0,a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104043ce:	29462803          	lw	a6,660(a2)
+104043d2:	5d078463          	beq	a5,a6,1040499a <ofgl_setup_tri_state.isra.0+0x69a>
+104043d6:	0001                	nop
+104043d8:	4609                	li	a2,2
+104043da:	9dc1a803          	lw	a6,-1572(gp) # 1054125c <_of_caps_ptr>
+104043de:	d502                	sw	zero,168(sp)
+104043e0:	d702                	sw	zero,172(sp)
+104043e2:	cf32                	sw	a2,156(sp)
+104043e4:	d8b2                	sw	a2,112(sp)
+104043e6:	4605                	li	a2,1
+104043e8:	c102                	sw	zero,128(sp)
+104043ea:	c302                	sw	zero,132(sp)
+104043ec:	c502                	sw	zero,136(sp)
+104043ee:	c702                	sw	zero,140(sp)
+104043f0:	c902                	sw	zero,144(sp)
+104043f2:	cb5e                	sw	s7,148(sp)
+104043f4:	cd62                	sw	s8,152(sp)
+104043f6:	0bf11023          	sh	t6,160(sp)
+104043fa:	0b911123          	sh	s9,162(sp)
+104043fe:	0be11223          	sh	t5,164(sp)
+10404402:	0ba11323          	sh	s10,166(sp)
+10404406:	0ad105a3          	sb	a3,171(sp)
+1040440a:	0ac106a3          	sb	a2,173(sp)
+1040440e:	02c82603          	lw	a2,44(a6)
+10404412:	d496                	sw	t0,104(sp)
+10404414:	d6be                	sw	a5,108(sp)
+10404416:	01465313          	srli	t1,a2,0x14
+1040441a:	dad6                	sw	s5,116(sp)
+1040441c:	07411c23          	sh	s4,120(sp)
+10404420:	07111d23          	sh	a7,122(sp)
+10404424:	07611e23          	sh	s6,124(sp)
+10404428:	07c10f23          	sb	t3,126(sp)
+1040442c:	06010fa3          	sb	zero,127(sp)
+10404430:	08e10023          	sb	a4,128(sp)
+10404434:	00537313          	andi	t1,t1,5
+10404438:	2e030f63          	beqz	t1,10404736 <ofgl_setup_tri_state.isra.0+0x436>
+1040443c:	9d81a303          	lw	t1,-1576(gp) # 10541258 <_gpu_batch_buf.lto_priv.0>
+10404440:	280305e3          	beqz	t1,10404eca <ofgl_setup_tri_state.isra.0+0xbca>
+10404444:	9d41a603          	lw	a2,-1580(gp) # 10541254 <_gpu_cmd_words.lto_priv.0>
+10404448:	6e85                	lui	t4,0x1
+1040444a:	01260393          	addi	t2,a2,18
+1040444e:	61d3fa63          	bgeu	t2,t4,10404a62 <ofgl_setup_tri_state.isra.0+0x762>
+10404452:	9cc1a803          	lw	a6,-1588(gp) # 1054124c <_gpu_known_rdptr.lto_priv.0>
+10404456:	9d01a483          	lw	s1,-1584(gp) # 10541250 <_gpu_wrptr.lto_priv.0>
+1040445a:	1871                	addi	a6,a6,-4
+1040445c:	40980833          	sub	a6,a6,s1
+10404460:	9c81a483          	lw	s1,-1592(gp) # 10541248 <_gpu_dbg_min_ring_free.lto_priv.0>
+10404464:	084a                	slli	a6,a6,0x12
+10404466:	01285813          	srli	a6,a6,0x12
+1040446a:	00987463          	bgeu	a6,s1,10404472 <ofgl_setup_tri_state.isra.0+0x172>
+1040446e:	9d01a423          	sw	a6,-1592(gp) # 10541248 <_gpu_dbg_min_ring_free.lto_priv.0>
+10404472:	04700493          	li	s1,71
+10404476:	1f04ee63          	bltu	s1,a6,10404672 <ofgl_setup_tri_state.isra.0+0x372>
+1040447a:	d1ca                	sw	s2,224(sp)
+1040447c:	df6e                	sw	s11,188(sp)
+1040447e:	6e060f63          	beqz	a2,10404b7c <ofgl_setup_tri_state.isra.0+0x87c>
+10404482:	cfce                	sw	s3,220(sp)
+10404484:	240300e3          	beqz	t1,10404ec4 <ofgl_setup_tri_state.isra.0+0xbc4>
+10404488:	8da6                	mv	s11,s1
+1040448a:	9b81a483          	lw	s1,-1608(gp) # 10541238 <_gpu_batch_index.lto_priv.0>
+1040448e:	9b41a803          	lw	a6,-1612(gp) # 10541234 <_gpu_cpu_ring.lto_priv.0>
+10404492:	cc26                	sw	s1,24(sp)
+10404494:	34081a63          	bnez	a6,104047e8 <ofgl_setup_tri_state.isra.0+0x4e8>
+10404498:	8581a483          	lw	s1,-1960(gp) # 105410d8 <_gpu_publish_uncached.lto_priv.0>
+1040449c:	0004da63          	bgez	s1,104044b0 <ofgl_setup_tri_state.isra.0+0x1b0>
+104044a0:	9dc1a483          	lw	s1,-1572(gp) # 1054125c <_of_caps_ptr>
+104044a4:	5c84                	lw	s1,56(s1)
+104044a6:	14f9                	addi	s1,s1,-2
+104044a8:	0014b493          	seqz	s1,s1
+104044ac:	8491ac23          	sw	s1,-1960(gp) # 105410d8 <_gpu_publish_uncached.lto_priv.0>
+104044b0:	881a                	mv	a6,t1
+104044b2:	6c048b63          	beqz	s1,10404b88 <ofgl_setup_tri_state.isra.0+0x888>
+104044b6:	9dc1a303          	lw	t1,-1572(gp) # 1054125c <_of_caps_ptr>
+104044ba:	00261413          	slli	s0,a2,0x2
+104044be:	9442                	add	s0,s0,a6
+104044c0:	05432483          	lw	s1,84(t1)
+104044c4:	05032303          	lw	t1,80(t1)
+104044c8:	892a                	mv	s2,a0
+104044ca:	8532                	mv	a0,a2
+104044cc:	406484b3          	sub	s1,s1,t1
+104044d0:	8636                	mv	a2,a3
+104044d2:	86ba                	mv	a3,a4
+104044d4:	873e                	mv	a4,a5
+104044d6:	87a2                	mv	a5,s0
+104044d8:	00082403          	lw	s0,0(a6)
+104044dc:	00980333          	add	t1,a6,s1
+104044e0:	0811                	addi	a6,a6,4
+104044e2:	00832023          	sw	s0,0(t1)
+104044e6:	fef819e3          	bne	a6,a5,104044d8 <ofgl_setup_tri_state.isra.0+0x1d8>
+104044ea:	87ba                	mv	a5,a4
+104044ec:	8736                	mv	a4,a3
+104044ee:	86b2                	mv	a3,a2
+104044f0:	862a                	mv	a2,a0
+104044f2:	854a                	mv	a0,s2
+104044f4:	0ff0000f          	fence
+104044f8:	9ac1a303          	lw	t1,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+104044fc:	c822                	sw	s0,16(sp)
+104044fe:	89a2                	mv	s3,s0
+10404500:	9c41a403          	lw	s0,-1596(gp) # 10541244 <_gpu_base.lto_priv.0>
+10404504:	fff30813          	addi	a6,t1,-1
+10404508:	00687833          	and	a6,a6,t1
+1040450c:	8922                	mv	s2,s0
+1040450e:	02080f63          	beqz	a6,1040454c <ofgl_setup_tri_state.isra.0+0x24c>
+10404512:	02faf437          	lui	s0,0x2faf
+10404516:	08040413          	addi	s0,s0,128 # 2faf080 <_start-0xd450f80>
+1040451a:	01490493          	addi	s1,s2,20
+1040451e:	4301                	li	t1,0
+10404520:	a021                	j	10404528 <ofgl_setup_tri_state.isra.0+0x228>
+10404522:	0305                	addi	t1,t1,1
+10404524:	1a8300e3          	beq	t1,s0,10404ec4 <ofgl_setup_tri_state.isra.0+0xbc4>
+10404528:	0004a803          	lw	a6,0(s1)
+1040452c:	04087813          	andi	a6,a6,64
+10404530:	fe0819e3          	bnez	a6,10404522 <ofgl_setup_tri_state.isra.0+0x222>
+10404534:	00030c63          	beqz	t1,1040454c <ofgl_setup_tri_state.isra.0+0x24c>
+10404538:	99c1a483          	lw	s1,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+1040453c:	0485                	addi	s1,s1,1
+1040453e:	9891ae23          	sw	s1,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+10404542:	9981a803          	lw	a6,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+10404546:	981a                	add	a6,a6,t1
+10404548:	9901ac23          	sw	a6,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+1040454c:	9a41a303          	lw	t1,-1628(gp) # 10541224 <_gpu_batch_dma_addr.lto_priv.0>
+10404550:	4805                	li	a6,1
+10404552:	ca22                	sw	s0,20(sp)
+10404554:	00692623          	sw	t1,12(s2)
+10404558:	00c92e23          	sw	a2,28(s2)
+1040455c:	03092623          	sw	a6,44(s2)
+10404560:	4442                	lw	s0,16(sp)
+10404562:	4362                	lw	t1,24(sp)
+10404564:	9c41a903          	lw	s2,-1596(gp) # 10541244 <_gpu_base.lto_priv.0>
+10404568:	9ac1a603          	lw	a2,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+1040456c:	006814b3          	sll	s1,a6,t1
+10404570:	01034333          	xor	t1,t1,a6
+10404574:	8cd1                	or	s1,s1,a2
+10404576:	00681633          	sll	a2,a6,t1
+1040457a:	9a01a823          	sw	zero,-1616(gp) # 10541230 <_gpu_unflushed_sync.lto_priv.0>
+1040457e:	c64a                	sw	s2,12(sp)
+10404580:	9c01aa23          	sw	zero,-1580(gp) # 10541254 <_gpu_cmd_words.lto_priv.0>
+10404584:	9a91a623          	sw	s1,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+10404588:	8e65                	and	a2,a2,s1
+1040458a:	01490813          	addi	a6,s2,20
+1040458e:	0a061ae3          	bnez	a2,10404e42 <ofgl_setup_tri_state.isra.0+0xb42>
+10404592:	00137313          	andi	t1,t1,1
+10404596:	9a81a483          	lw	s1,-1624(gp) # 10541228 <_gpu_batch_dma_base.lto_priv.0>
+1040459a:	9a61ac23          	sw	t1,-1608(gp) # 10541238 <_gpu_batch_index.lto_priv.0>
+1040459e:	00e31613          	slli	a2,t1,0xe
+104045a2:	9a01a303          	lw	t1,-1632(gp) # 10541220 <_gpu_batch_buf_base.lto_priv.0>
+104045a6:	4452                	lw	s0,20(sp)
+104045a8:	49fe                	lw	s3,220(sp)
+104045aa:	94b2                	add	s1,s1,a2
+104045ac:	9332                	add	t1,t1,a2
+104045ae:	9a91a223          	sw	s1,-1628(gp) # 10541224 <_gpu_batch_dma_addr.lto_priv.0>
+104045b2:	9c61ac23          	sw	t1,-1576(gp) # 10541258 <_gpu_batch_buf.lto_priv.0>
+104045b6:	02faf437          	lui	s0,0x2faf
+104045ba:	08040413          	addi	s0,s0,128 # 2faf080 <_start-0xd450f80>
+104045be:	4481                	li	s1,0
+104045c0:	a021                	j	104045c8 <ofgl_setup_tri_state.isra.0+0x2c8>
+104045c2:	0485                	addi	s1,s1,1
+104045c4:	0e848fe3          	beq	s1,s0,10404ec2 <ofgl_setup_tri_state.isra.0+0xbc2>
+104045c8:	00082603          	lw	a2,0(a6)
+104045cc:	8a11                	andi	a2,a2,4
+104045ce:	fa75                	bnez	a2,104045c2 <ofgl_setup_tri_state.isra.0+0x2c2>
+104045d0:	9a01a623          	sw	zero,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+104045d4:	c899                	beqz	s1,104045ea <ofgl_setup_tri_state.isra.0+0x2ea>
+104045d6:	99c1a403          	lw	s0,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+104045da:	0405                	addi	s0,s0,1
+104045dc:	9881ae23          	sw	s0,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+104045e0:	9981a803          	lw	a6,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+104045e4:	9826                	add	a6,a6,s1
+104045e6:	9901ac23          	sw	a6,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+104045ea:	9d01a403          	lw	s0,-1584(gp) # 10541250 <_gpu_wrptr.lto_priv.0>
+104045ee:	5871                	li	a6,-4
+104045f0:	6491                	lui	s1,0x4
+104045f2:	40880933          	sub	s2,a6,s0
+104045f6:	4432                	lw	s0,12(sp)
+104045f8:	8db2                	mv	s11,a2
+104045fa:	c62a                	sw	a0,12(sp)
+104045fc:	0441                	addi	s0,s0,16
+104045fe:	863a                	mv	a2,a4
+10404600:	8536                	mv	a0,a3
+10404602:	14fd                	addi	s1,s1,-1 # 3fff <_start-0x103fc001>
+10404604:	86be                	mv	a3,a5
+10404606:	4801                	li	a6,0
+10404608:	87ca                	mv	a5,s2
+1040460a:	8722                	mv	a4,s0
+1040460c:	a801                	j	1040461c <ofgl_setup_tri_state.isra.0+0x31c>
+1040460e:	02faf437          	lui	s0,0x2faf
+10404612:	0805                	addi	a6,a6,1
+10404614:	08040413          	addi	s0,s0,128 # 2faf080 <_start-0xd450f80>
+10404618:	0a8805e3          	beq	a6,s0,10404ec2 <ofgl_setup_tri_state.isra.0+0xbc2>
+1040461c:	4300                	lw	s0,0(a4)
+1040461e:	9c81a903          	lw	s2,-1592(gp) # 10541248 <_gpu_dbg_min_ring_free.lto_priv.0>
+10404622:	9c81a623          	sw	s0,-1588(gp) # 1054124c <_gpu_known_rdptr.lto_priv.0>
+10404626:	943e                	add	s0,s0,a5
+10404628:	8c65                	and	s0,s0,s1
+1040462a:	01247463          	bgeu	s0,s2,10404632 <ofgl_setup_tri_state.isra.0+0x332>
+1040462e:	9c81a423          	sw	s0,-1592(gp) # 10541248 <_gpu_dbg_min_ring_free.lto_priv.0>
+10404632:	04700913          	li	s2,71
+10404636:	fc897ce3          	bgeu	s2,s0,1040460e <ofgl_setup_tri_state.isra.0+0x30e>
+1040463a:	9c01ae83          	lw	t4,-1600(gp) # 10541240 <_gpu_dbg_ring_waits.lto_priv.0>
+1040463e:	87b6                	mv	a5,a3
+10404640:	0e85                	addi	t4,t4,1 # 1001 <_start-0x103fefff>
+10404642:	9dd1a023          	sw	t4,-1600(gp) # 10541240 <_gpu_dbg_ring_waits.lto_priv.0>
+10404646:	9bc1a483          	lw	s1,-1604(gp) # 1054123c <_gpu_dbg_ring_spin_iters.lto_priv.0>
+1040464a:	86aa                	mv	a3,a0
+1040464c:	4532                	lw	a0,12(sp)
+1040464e:	8732                	mv	a4,a2
+10404650:	9826                	add	a6,a6,s1
+10404652:	01871e93          	slli	t4,a4,0x18
+10404656:	00aee533          	or	a0,t4,a0
+1040465a:	9b01ae23          	sw	a6,-1604(gp) # 1054123c <_gpu_dbg_ring_spin_iters.lto_priv.0>
+1040465e:	80001837          	lui	a6,0x80001
+10404662:	866e                	mv	a2,s11
+10404664:	01056833          	or	a6,a0,a6
+10404668:	04030de3          	beqz	t1,10404ec2 <ofgl_setup_tri_state.isra.0+0xbc2>
+1040466c:	590e                	lw	s2,224(sp)
+1040466e:	5dfa                	lw	s11,188(sp)
+10404670:	a839                	j	1040468e <ofgl_setup_tri_state.isra.0+0x38e>
+10404672:	01871813          	slli	a6,a4,0x18
+10404676:	00a86833          	or	a6,a6,a0
+1040467a:	80001537          	lui	a0,0x80001
+1040467e:	00a86833          	or	a6,a6,a0
+10404682:	040304e3          	beqz	t1,10404eca <ofgl_setup_tri_state.isra.0+0xbca>
+10404686:	6505                	lui	a0,0x1
+10404688:	1579                	addi	a0,a0,-2 # ffe <_start-0x103ff002>
+1040468a:	04c560e3          	bltu	a0,a2,10404eca <ofgl_setup_tri_state.isra.0+0xbca>
+1040468e:	00160513          	addi	a0,a2,1
+10404692:	060a                	slli	a2,a2,0x2
+10404694:	9332                	add	t1,t1,a2
+10404696:	4a000637          	lui	a2,0x4a000
+1040469a:	9ca1aa23          	sw	a0,-1580(gp) # 10541254 <_gpu_cmd_words.lto_priv.0>
+1040469e:	0645                	addi	a2,a2,17 # 4a000011 <__bss_end+0x39165a71>
+104046a0:	00c32023          	sw	a2,0(t1)
+104046a4:	9d41a303          	lw	t1,-1580(gp) # 10541254 <_gpu_cmd_words.lto_priv.0>
+104046a8:	9d81a603          	lw	a2,-1576(gp) # 10541258 <_gpu_batch_buf.lto_priv.0>
+104046ac:	9d01a503          	lw	a0,-1584(gp) # 10541250 <_gpu_wrptr.lto_priv.0>
+104046b0:	00231e93          	slli	t4,t1,0x2
+104046b4:	9676                	add	a2,a2,t4
+104046b6:	01062c23          	sw	a6,24(a2)
+104046ba:	6811                	lui	a6,0x4
+104046bc:	5ea6                	lw	t4,104(sp)
+104046be:	187d                	addi	a6,a6,-1 # 3fff <_start-0x103fc001>
+104046c0:	0511                	addi	a0,a0,4
+104046c2:	01057533          	and	a0,a0,a6
+104046c6:	9ca1a823          	sw	a0,-1584(gp) # 10541250 <_gpu_wrptr.lto_priv.0>
+104046ca:	01d62023          	sw	t4,0(a2)
+104046ce:	5536                	lw	a0,108(sp)
+104046d0:	0345                	addi	t1,t1,17
+104046d2:	c248                	sw	a0,4(a2)
+104046d4:	5546                	lw	a0,112(sp)
+104046d6:	c608                	sw	a0,8(a2)
+104046d8:	5556                	lw	a0,116(sp)
+104046da:	c648                	sw	a0,12(a2)
+104046dc:	07815503          	lhu	a0,120(sp)
+104046e0:	ca08                	sw	a0,16(a2)
+104046e2:	07c15503          	lhu	a0,124(sp)
+104046e6:	07a15e83          	lhu	t4,122(sp)
+104046ea:	0542                	slli	a0,a0,0x10
+104046ec:	01d56533          	or	a0,a0,t4
+104046f0:	ca48                	sw	a0,20(a2)
+104046f2:	451a                	lw	a0,132(sp)
+104046f4:	ce48                	sw	a0,28(a2)
+104046f6:	453a                	lw	a0,140(sp)
+104046f8:	d208                	sw	a0,32(a2)
+104046fa:	452a                	lw	a0,136(sp)
+104046fc:	d248                	sw	a0,36(a2)
+104046fe:	454a                	lw	a0,144(sp)
+10404700:	d608                	sw	a0,40(a2)
+10404702:	455a                	lw	a0,148(sp)
+10404704:	d648                	sw	a0,44(a2)
+10404706:	456a                	lw	a0,152(sp)
+10404708:	da08                	sw	a0,48(a2)
+1040470a:	4efa                	lw	t4,156(sp)
+1040470c:	9d01a503          	lw	a0,-1584(gp) # 10541250 <_gpu_wrptr.lto_priv.0>
+10404710:	9c61aa23          	sw	t1,-1580(gp) # 10541254 <_gpu_cmd_words.lto_priv.0>
+10404714:	03d62a23          	sw	t4,52(a2)
+10404718:	530a                	lw	t1,160(sp)
+1040471a:	04450513          	addi	a0,a0,68
+1040471e:	01057533          	and	a0,a0,a6
+10404722:	02662c23          	sw	t1,56(a2)
+10404726:	581a                	lw	a6,164(sp)
+10404728:	9ca1a823          	sw	a0,-1584(gp) # 10541250 <_gpu_wrptr.lto_priv.0>
+1040472c:	03062e23          	sw	a6,60(a2)
+10404730:	0ab14503          	lbu	a0,171(sp)
+10404734:	c228                	sw	a0,64(a2)
+10404736:	98c1a603          	lw	a2,-1652(gp) # 1054120c <ofq2_stat_tristate>
+1040473a:	4509                	li	a0,2
+1040473c:	d23e                	sw	a5,36(sp)
+1040473e:	0605                	addi	a2,a2,1
+10404740:	4305                	li	t1,1
+10404742:	105457b7          	lui	a5,0x10545
+10404746:	02e10c23          	sb	a4,56(sp)
+1040474a:	06d101a3          	sb	a3,99(sp)
+1040474e:	d016                	sw	t0,32(sp)
+10404750:	d656                	sw	s5,44(sp)
+10404752:	03411823          	sh	s4,48(sp)
+10404756:	03111923          	sh	a7,50(sp)
+1040475a:	03611a23          	sh	s6,52(sp)
+1040475e:	03c10b23          	sb	t3,54(sp)
+10404762:	c6de                	sw	s7,76(sp)
+10404764:	c8e2                	sw	s8,80(sp)
+10404766:	05f11c23          	sh	t6,88(sp)
+1040476a:	05911d23          	sh	s9,90(sp)
+1040476e:	05e11e23          	sh	t5,92(sp)
+10404772:	05a11f23          	sh	s10,94(sp)
+10404776:	98c1a623          	sw	a2,-1652(gp) # 1054120c <ofq2_stat_tristate>
+1040477a:	d42a                	sw	a0,40(sp)
+1040477c:	caaa                	sw	a0,84(sp)
+1040477e:	066102a3          	sb	t1,101(sp)
+10404782:	29078793          	addi	a5,a5,656 # 10545290 <ofq2_tristate_cur.lto_priv.0>
+10404786:	1018                	addi	a4,sp,32
+10404788:	10b4                	addi	a3,sp,104
+1040478a:	00072303          	lw	t1,0(a4)
+1040478e:	00472883          	lw	a7,4(a4)
+10404792:	00872803          	lw	a6,8(a4)
+10404796:	4748                	lw	a0,12(a4)
+10404798:	4b0c                	lw	a1,16(a4)
+1040479a:	4b50                	lw	a2,20(a4)
+1040479c:	0067a023          	sw	t1,0(a5)
+104047a0:	0117a223          	sw	a7,4(a5)
+104047a4:	0107a423          	sw	a6,8(a5)
+104047a8:	c7c8                	sw	a0,12(a5)
+104047aa:	cb8c                	sw	a1,16(a5)
+104047ac:	cbd0                	sw	a2,20(a5)
+104047ae:	0761                	addi	a4,a4,24
+104047b0:	07e1                	addi	a5,a5,24
+104047b2:	fcd71ce3          	bne	a4,a3,1040478a <ofgl_setup_tri_state.isra.0+0x48a>
+104047b6:	4785                	li	a5,1
+104047b8:	9ef1a023          	sw	a5,-1568(gp) # 10541260 <ofq2_tristate_valid.lto_priv.0>
+104047bc:	a4f1aa23          	sw	a5,-1452(gp) # 105412d4 <ofq2_pending.lto_priv.0>
+104047c0:	8401ae23          	sw	zero,-1956(gp) # 105410dc <ofq2_tristate_dirty.lto_priv.0>
+104047c4:	4b4e                	lw	s6,208(sp)
+104047c6:	4bbe                	lw	s7,204(sp)
+104047c8:	4c2e                	lw	s8,200(sp)
+104047ca:	4c9e                	lw	s9,196(sp)
+104047cc:	4d0e                	lw	s10,192(sp)
+104047ce:	50be                	lw	ra,236(sp)
+104047d0:	542e                	lw	s0,232(sp)
+104047d2:	549e                	lw	s1,228(sp)
+104047d4:	4a6e                	lw	s4,216(sp)
+104047d6:	4ade                	lw	s5,212(sp)
+104047d8:	616d                	addi	sp,sp,240
+104047da:	8082                	ret
+104047dc:	0a600513          	li	a0,166
+104047e0:	0ff4f693          	zext.b	a3,s1
+104047e4:	8e2a                	mv	t3,a0
+104047e6:	b695                	j	1040434a <ofgl_setup_tri_state.isra.0+0x4a>
+104047e8:	89a2                	mv	s3,s0
+104047ea:	9c41a403          	lw	s0,-1596(gp) # 10541244 <_gpu_base.lto_priv.0>
+104047ee:	44bd                	li	s1,15
+104047f0:	c622                	sw	s0,12(sp)
+104047f2:	0411                	addi	s0,s0,4
+104047f4:	6cc4f563          	bgeu	s1,a2,10404ebe <ofgl_setup_tri_state.isra.0+0xbbe>
+104047f8:	84b2                	mv	s1,a2
+104047fa:	881a                	mv	a6,t1
+104047fc:	c81a                	sw	t1,16(sp)
+104047fe:	ca32                	sw	a2,20(sp)
+10404800:	ce2a                	sw	a0,28(sp)
+10404802:	8336                	mv	t1,a3
+10404804:	863e                	mv	a2,a5
+10404806:	853a                	mv	a0,a4
+10404808:	00082903          	lw	s2,0(a6)
+1040480c:	00482683          	lw	a3,4(a6)
+10404810:	00882703          	lw	a4,8(a6)
+10404814:	00c82783          	lw	a5,12(a6)
+10404818:	01242023          	sw	s2,0(s0)
+1040481c:	c014                	sw	a3,0(s0)
+1040481e:	c018                	sw	a4,0(s0)
+10404820:	c01c                	sw	a5,0(s0)
+10404822:	01082903          	lw	s2,16(a6)
+10404826:	01482683          	lw	a3,20(a6)
+1040482a:	01882703          	lw	a4,24(a6)
+1040482e:	01c82783          	lw	a5,28(a6)
+10404832:	01242023          	sw	s2,0(s0)
+10404836:	c014                	sw	a3,0(s0)
+10404838:	c018                	sw	a4,0(s0)
+1040483a:	c01c                	sw	a5,0(s0)
+1040483c:	02082903          	lw	s2,32(a6)
+10404840:	02482683          	lw	a3,36(a6)
+10404844:	02882703          	lw	a4,40(a6)
+10404848:	02c82783          	lw	a5,44(a6)
+1040484c:	01242023          	sw	s2,0(s0)
+10404850:	c014                	sw	a3,0(s0)
+10404852:	c018                	sw	a4,0(s0)
+10404854:	c01c                	sw	a5,0(s0)
+10404856:	03082903          	lw	s2,48(a6)
+1040485a:	03482683          	lw	a3,52(a6)
+1040485e:	03882703          	lw	a4,56(a6)
+10404862:	03c82783          	lw	a5,60(a6)
+10404866:	01242023          	sw	s2,0(s0)
+1040486a:	c014                	sw	a3,0(s0)
+1040486c:	c018                	sw	a4,0(s0)
+1040486e:	c01c                	sw	a5,0(s0)
+10404870:	14c1                	addi	s1,s1,-16
+10404872:	47bd                	li	a5,15
+10404874:	04080813          	addi	a6,a6,64
+10404878:	f897e8e3          	bltu	a5,s1,10404808 <ofgl_setup_tri_state.isra.0+0x508>
+1040487c:	87b2                	mv	a5,a2
+1040487e:	4652                	lw	a2,20(sp)
+10404880:	872a                	mv	a4,a0
+10404882:	869a                	mv	a3,t1
+10404884:	00f67813          	andi	a6,a2,15
+10404888:	4342                	lw	t1,16(sp)
+1040488a:	4572                	lw	a0,28(sp)
+1040488c:	0a080e63          	beqz	a6,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+10404890:	8211                	srli	a2,a2,0x4
+10404892:	061a                	slli	a2,a2,0x6
+10404894:	9332                	add	t1,t1,a2
+10404896:	00032403          	lw	s0,0(t1)
+1040489a:	44b2                	lw	s1,12(sp)
+1040489c:	fff80613          	addi	a2,a6,-1
+104048a0:	c0c0                	sw	s0,4(s1)
+104048a2:	c25d                	beqz	a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+104048a4:	00432903          	lw	s2,4(t1)
+104048a8:	4405                	li	s0,1
+104048aa:	0124a223          	sw	s2,4(s1)
+104048ae:	08860d63          	beq	a2,s0,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+104048b2:	00832403          	lw	s0,8(t1)
+104048b6:	460d                	li	a2,3
+104048b8:	c0c0                	sw	s0,4(s1)
+104048ba:	08c80763          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+104048be:	00c32403          	lw	s0,12(t1)
+104048c2:	4611                	li	a2,4
+104048c4:	c0c0                	sw	s0,4(s1)
+104048c6:	08c80163          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+104048ca:	01032403          	lw	s0,16(t1)
+104048ce:	4615                	li	a2,5
+104048d0:	c0c0                	sw	s0,4(s1)
+104048d2:	06c80b63          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+104048d6:	01432403          	lw	s0,20(t1)
+104048da:	4619                	li	a2,6
+104048dc:	c0c0                	sw	s0,4(s1)
+104048de:	06c80563          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+104048e2:	01832403          	lw	s0,24(t1)
+104048e6:	461d                	li	a2,7
+104048e8:	c0c0                	sw	s0,4(s1)
+104048ea:	04c80f63          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+104048ee:	01c32403          	lw	s0,28(t1)
+104048f2:	4621                	li	a2,8
+104048f4:	c0c0                	sw	s0,4(s1)
+104048f6:	04c80963          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+104048fa:	02032403          	lw	s0,32(t1)
+104048fe:	4625                	li	a2,9
+10404900:	c0c0                	sw	s0,4(s1)
+10404902:	04c80363          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+10404906:	02432403          	lw	s0,36(t1)
+1040490a:	4629                	li	a2,10
+1040490c:	c0c0                	sw	s0,4(s1)
+1040490e:	02c80d63          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+10404912:	02832403          	lw	s0,40(t1)
+10404916:	462d                	li	a2,11
+10404918:	c0c0                	sw	s0,4(s1)
+1040491a:	02c80763          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+1040491e:	02c32403          	lw	s0,44(t1)
+10404922:	4631                	li	a2,12
+10404924:	c0c0                	sw	s0,4(s1)
+10404926:	02c80163          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+1040492a:	03032403          	lw	s0,48(t1)
+1040492e:	4635                	li	a2,13
+10404930:	c0c0                	sw	s0,4(s1)
+10404932:	00c80b63          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+10404936:	03432403          	lw	s0,52(t1)
+1040493a:	4639                	li	a2,14
+1040493c:	c0c0                	sw	s0,4(s1)
+1040493e:	00c80563          	beq	a6,a2,10404948 <ofgl_setup_tri_state.isra.0+0x648>
+10404942:	03832603          	lw	a2,56(t1)
+10404946:	c0d0                	sw	a2,4(s1)
+10404948:	4632                	lw	a2,12(sp)
+1040494a:	10000813          	li	a6,256
+1040494e:	4a50                	lw	a2,20(a2)
+10404950:	30067613          	andi	a2,a2,768
+10404954:	57061863          	bne	a2,a6,10404ec4 <ofgl_setup_tri_state.isra.0+0xbc4>
+10404958:	4432                	lw	s0,12(sp)
+1040495a:	4621                	li	a2,8
+1040495c:	c010                	sw	a2,0(s0)
+1040495e:	4462                	lw	s0,24(sp)
+10404960:	9a81a603          	lw	a2,-1624(gp) # 10541228 <_gpu_batch_dma_base.lto_priv.0>
+10404964:	fff44493          	not	s1,s0
+10404968:	9a01a303          	lw	t1,-1632(gp) # 10541220 <_gpu_batch_buf_base.lto_priv.0>
+1040496c:	8885                	andi	s1,s1,1
+1040496e:	9c41a403          	lw	s0,-1596(gp) # 10541244 <_gpu_base.lto_priv.0>
+10404972:	9a91ac23          	sw	s1,-1608(gp) # 10541238 <_gpu_batch_index.lto_priv.0>
+10404976:	04ba                	slli	s1,s1,0xe
+10404978:	9626                	add	a2,a2,s1
+1040497a:	9326                	add	t1,t1,s1
+1040497c:	9ac1a223          	sw	a2,-1628(gp) # 10541224 <_gpu_batch_dma_addr.lto_priv.0>
+10404980:	9c61ac23          	sw	t1,-1576(gp) # 10541258 <_gpu_batch_buf.lto_priv.0>
+10404984:	49fe                	lw	s3,220(sp)
+10404986:	c622                	sw	s0,12(sp)
+10404988:	9c01aa23          	sw	zero,-1580(gp) # 10541254 <_gpu_cmd_words.lto_priv.0>
+1040498c:	01440813          	addi	a6,s0,20
+10404990:	9a01a823          	sw	zero,-1616(gp) # 10541230 <_gpu_unflushed_sync.lto_priv.0>
+10404994:	9a01a623          	sw	zero,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+10404998:	b939                	j	104045b6 <ofgl_setup_tri_state.isra.0+0x2b6>
+1040499a:	29862303          	lw	t1,664(a2)
+1040499e:	4809                	li	a6,2
+104049a0:	a3031ce3          	bne	t1,a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104049a4:	29c62803          	lw	a6,668(a2)
+104049a8:	a30a98e3          	bne	s5,a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104049ac:	2a065803          	lhu	a6,672(a2)
+104049b0:	a34814e3          	bne	a6,s4,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104049b4:	2a265803          	lhu	a6,674(a2)
+104049b8:	a31810e3          	bne	a6,a7,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104049bc:	2a465803          	lhu	a6,676(a2)
+104049c0:	a1681ce3          	bne	a6,s6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104049c4:	2a664803          	lbu	a6,678(a2)
+104049c8:	a1c818e3          	bne	a6,t3,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104049cc:	2a764803          	lbu	a6,679(a2)
+104049d0:	a00814e3          	bnez	a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104049d4:	2a864803          	lbu	a6,680(a2)
+104049d8:	a0e810e3          	bne	a6,a4,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+104049dc:	2ac62e83          	lw	t4,684(a2)
+104049e0:	85c1a803          	lw	a6,-1956(gp) # 105410dc <ofq2_tristate_dirty.lto_priv.0>
+104049e4:	2b062303          	lw	t1,688(a2)
+104049e8:	01d86833          	or	a6,a6,t4
+104049ec:	2b462e83          	lw	t4,692(a2)
+104049f0:	00686833          	or	a6,a6,t1
+104049f4:	2d062303          	lw	t1,720(a2)
+104049f8:	01d86833          	or	a6,a6,t4
+104049fc:	2b862e83          	lw	t4,696(a2)
+10404a00:	0322                	slli	t1,t1,0x8
+10404a02:	00835313          	srli	t1,t1,0x8
+10404a06:	01d86833          	or	a6,a6,t4
+10404a0a:	00686833          	or	a6,a6,t1
+10404a0e:	9c0815e3          	bnez	a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a12:	2bc62803          	lw	a6,700(a2)
+10404a16:	9d0b91e3          	bne	s7,a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a1a:	2c062803          	lw	a6,704(a2)
+10404a1e:	9b0c1de3          	bne	s8,a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a22:	2c462303          	lw	t1,708(a2)
+10404a26:	4809                	li	a6,2
+10404a28:	9b0318e3          	bne	t1,a6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a2c:	2c861803          	lh	a6,712(a2)
+10404a30:	9bf814e3          	bne	a6,t6,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a34:	2ca61803          	lh	a6,714(a2)
+10404a38:	9b9810e3          	bne	a6,s9,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a3c:	2cc61803          	lh	a6,716(a2)
+10404a40:	99e81ce3          	bne	a6,t5,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a44:	2ce61803          	lh	a6,718(a2)
+10404a48:	99a818e3          	bne	a6,s10,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a4c:	2d364803          	lbu	a6,723(a2)
+10404a50:	98d814e3          	bne	a6,a3,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a54:	2d465803          	lhu	a6,724(a2)
+10404a58:	10000613          	li	a2,256
+10404a5c:	96c81ee3          	bne	a6,a2,104043d8 <ofgl_setup_tri_state.isra.0+0xd8>
+10404a60:	b395                	j	104047c4 <ofgl_setup_tri_state.isra.0+0x4c4>
+10404a62:	df6e                	sw	s11,188(sp)
+10404a64:	8dae                	mv	s11,a1
+10404a66:	9b81a583          	lw	a1,-1608(gp) # 10541238 <_gpu_batch_index.lto_priv.0>
+10404a6a:	9b41ae83          	lw	t4,-1612(gp) # 10541234 <_gpu_cpu_ring.lto_priv.0>
+10404a6e:	cfce                	sw	s3,220(sp)
+10404a70:	c62e                	sw	a1,12(sp)
+10404a72:	180e9863          	bnez	t4,10404c02 <ofgl_setup_tri_state.isra.0+0x902>
+10404a76:	8581ae83          	lw	t4,-1960(gp) # 105410d8 <_gpu_publish_uncached.lto_priv.0>
+10404a7a:	0e0ec963          	bltz	t4,10404b6c <ofgl_setup_tri_state.isra.0+0x86c>
+10404a7e:	360e8763          	beqz	t4,10404dec <ofgl_setup_tri_state.isra.0+0xaec>
+10404a82:	05482e83          	lw	t4,84(a6)
+10404a86:	05082483          	lw	s1,80(a6)
+10404a8a:	881a                	mv	a6,t1
+10404a8c:	01d303b3          	add	t2,t1,t4
+10404a90:	409383b3          	sub	t2,t2,s1
+10404a94:	00261493          	slli	s1,a2,0x2
+10404a98:	406383b3          	sub	t2,t2,t1
+10404a9c:	949a                	add	s1,s1,t1
+10404a9e:	0001                	nop
+10404aa0:	00082303          	lw	t1,0(a6)
+10404aa4:	010385b3          	add	a1,t2,a6
+10404aa8:	0811                	addi	a6,a6,4
+10404aaa:	0065a023          	sw	t1,0(a1)
+10404aae:	ff0499e3          	bne	s1,a6,10404aa0 <ofgl_setup_tri_state.isra.0+0x7a0>
+10404ab2:	0ff0000f          	fence
+10404ab6:	9ac1a303          	lw	t1,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+10404aba:	c82e                	sw	a1,16(sp)
+10404abc:	fff30813          	addi	a6,t1,-1
+10404ac0:	00687833          	and	a6,a6,t1
+10404ac4:	9c41a383          	lw	t2,-1596(gp) # 10541244 <_gpu_base.lto_priv.0>
+10404ac8:	89ae                	mv	s3,a1
+10404aca:	02080d63          	beqz	a6,10404b04 <ofgl_setup_tri_state.isra.0+0x804>
+10404ace:	02fafeb7          	lui	t4,0x2faf
+10404ad2:	080e8e93          	addi	t4,t4,128 # 2faf080 <_start-0xd450f80>
+10404ad6:	01438493          	addi	s1,t2,20
+10404ada:	4301                	li	t1,0
+10404adc:	a021                	j	10404ae4 <ofgl_setup_tri_state.isra.0+0x7e4>
+10404ade:	0305                	addi	t1,t1,1
+10404ae0:	3fd30363          	beq	t1,t4,10404ec6 <ofgl_setup_tri_state.isra.0+0xbc6>
+10404ae4:	408c                	lw	a1,0(s1)
+10404ae6:	0405f593          	andi	a1,a1,64
+10404aea:	f9f5                	bnez	a1,10404ade <ofgl_setup_tri_state.isra.0+0x7de>
+10404aec:	00030c63          	beqz	t1,10404b04 <ofgl_setup_tri_state.isra.0+0x804>
+10404af0:	99c1a803          	lw	a6,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+10404af4:	0805                	addi	a6,a6,1
+10404af6:	9901ae23          	sw	a6,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+10404afa:	9981a803          	lw	a6,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+10404afe:	981a                	add	a6,a6,t1
+10404b00:	9901ac23          	sw	a6,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+10404b04:	9a41a803          	lw	a6,-1628(gp) # 10541224 <_gpu_batch_dma_addr.lto_priv.0>
+10404b08:	4305                	li	t1,1
+10404b0a:	ca2e                	sw	a1,20(sp)
+10404b0c:	0103a623          	sw	a6,12(t2)
+10404b10:	00c3ae23          	sw	a2,28(t2)
+10404b14:	0263a623          	sw	t1,44(t2)
+10404b18:	45c2                	lw	a1,16(sp)
+10404b1a:	44b2                	lw	s1,12(sp)
+10404b1c:	9ac1ae83          	lw	t4,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+10404b20:	00931633          	sll	a2,t1,s1
+10404b24:	0064c833          	xor	a6,s1,t1
+10404b28:	01d66633          	or	a2,a2,t4
+10404b2c:	01031333          	sll	t1,t1,a6
+10404b30:	9c01aa23          	sw	zero,-1580(gp) # 10541254 <_gpu_cmd_words.lto_priv.0>
+10404b34:	9ac1a623          	sw	a2,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+10404b38:	00c37333          	and	t1,t1,a2
+10404b3c:	9a01a823          	sw	zero,-1616(gp) # 10541230 <_gpu_unflushed_sync.lto_priv.0>
+10404b40:	32031f63          	bnez	t1,10404e7e <ofgl_setup_tri_state.isra.0+0xb7e>
+10404b44:	9a81a603          	lw	a2,-1624(gp) # 10541228 <_gpu_batch_dma_base.lto_priv.0>
+10404b48:	00187813          	andi	a6,a6,1
+10404b4c:	9a01a303          	lw	t1,-1632(gp) # 10541220 <_gpu_batch_buf_base.lto_priv.0>
+10404b50:	45d2                	lw	a1,20(sp)
+10404b52:	9b01ac23          	sw	a6,-1608(gp) # 10541238 <_gpu_batch_index.lto_priv.0>
+10404b56:	083a                	slli	a6,a6,0xe
+10404b58:	9642                	add	a2,a2,a6
+10404b5a:	9ac1a223          	sw	a2,-1628(gp) # 10541224 <_gpu_batch_dma_addr.lto_priv.0>
+10404b5e:	9342                	add	t1,t1,a6
+10404b60:	9c61ac23          	sw	t1,-1576(gp) # 10541258 <_gpu_batch_buf.lto_priv.0>
+10404b64:	49fe                	lw	s3,220(sp)
+10404b66:	5dfa                	lw	s11,188(sp)
+10404b68:	4601                	li	a2,0
+10404b6a:	b0e5                	j	10404452 <ofgl_setup_tri_state.isra.0+0x152>
+10404b6c:	03882e83          	lw	t4,56(a6)
+10404b70:	1ef9                	addi	t4,t4,-2
+10404b72:	001ebe93          	seqz	t4,t4
+10404b76:	85d1ac23          	sw	t4,-1960(gp) # 105410d8 <_gpu_publish_uncached.lto_priv.0>
+10404b7a:	b711                	j	10404a7e <ofgl_setup_tri_state.isra.0+0x77e>
+10404b7c:	9c41a603          	lw	a2,-1596(gp) # 10541244 <_gpu_base.lto_priv.0>
+10404b80:	c632                	sw	a2,12(sp)
+10404b82:	01460813          	addi	a6,a2,20
+10404b86:	bc05                	j	104045b6 <ofgl_setup_tri_state.isra.0+0x2b6>
+10404b88:	00261493          	slli	s1,a2,0x2
+10404b8c:	0ff0000f          	fence
+10404b90:	fc037813          	andi	a6,t1,-64
+10404b94:	9326                	add	t1,t1,s1
+10404b96:	00687b63          	bgeu	a6,t1,10404bac <ofgl_setup_tri_state.isra.0+0x8ac>
+10404b9a:	0001                	nop
+10404b9c:	00000013          	nop
+10404ba0:	0028200f          	.insn	4, 0x0028200f
+10404ba4:	04080813          	addi	a6,a6,64
+10404ba8:	fe686ce3          	bltu	a6,t1,10404ba0 <ofgl_setup_tri_state.isra.0+0x8a0>
+10404bac:	0ff0000f          	fence
+10404bb0:	9d81a903          	lw	s2,-1576(gp) # 10541258 <_gpu_batch_buf.lto_priv.0>
+10404bb4:	0024d413          	srli	s0,s1,0x2
+10404bb8:	89a2                	mv	s3,s0
+10404bba:	c62a                	sw	a0,12(sp)
+10404bbc:	8432                	mv	s0,a2
+10404bbe:	8536                	mv	a0,a3
+10404bc0:	863a                	mv	a2,a4
+10404bc2:	86be                	mv	a3,a5
+10404bc4:	4301                	li	t1,0
+10404bc6:	4801                	li	a6,0
+10404bc8:	874a                	mv	a4,s2
+10404bca:	87a6                	mv	a5,s1
+10404bcc:	00000013          	nop
+10404bd0:	010704b3          	add	s1,a4,a6
+10404bd4:	4084                	lw	s1,0(s1)
+10404bd6:	04080813          	addi	a6,a6,64
+10404bda:	00934333          	xor	t1,t1,s1
+10404bde:	fef869e3          	bltu	a6,a5,10404bd0 <ofgl_setup_tri_state.isra.0+0x8d0>
+10404be2:	00299813          	slli	a6,s3,0x2
+10404be6:	010904b3          	add	s1,s2,a6
+10404bea:	ffc4a803          	lw	a6,-4(s1)
+10404bee:	87b6                	mv	a5,a3
+10404bf0:	8732                	mv	a4,a2
+10404bf2:	86aa                	mv	a3,a0
+10404bf4:	8622                	mv	a2,s0
+10404bf6:	4532                	lw	a0,12(sp)
+10404bf8:	01034333          	xor	t1,t1,a6
+10404bfc:	0ff0000f          	fence
+10404c00:	b8e5                	j	104044f8 <ofgl_setup_tri_state.isra.0+0x1f8>
+10404c02:	9c41a483          	lw	s1,-1596(gp) # 10541244 <_gpu_base.lto_priv.0>
+10404c06:	83b2                	mv	t2,a2
+10404c08:	881a                	mv	a6,t1
+10404c0a:	00448e93          	addi	t4,s1,4
+10404c0e:	89b2                	mv	s3,a2
+10404c10:	c826                	sw	s1,16(sp)
+10404c12:	ca2a                	sw	a0,20(sp)
+10404c14:	849a                	mv	s1,t1
+10404c16:	d1ca                	sw	s2,224(sp)
+10404c18:	45bd                	li	a1,15
+10404c1a:	863e                	mv	a2,a5
+10404c1c:	8336                	mv	t1,a3
+10404c1e:	853a                	mv	a0,a4
+10404c20:	00082903          	lw	s2,0(a6)
+10404c24:	00482683          	lw	a3,4(a6)
+10404c28:	00882703          	lw	a4,8(a6)
+10404c2c:	00c82783          	lw	a5,12(a6)
+10404c30:	012ea023          	sw	s2,0(t4)
+10404c34:	00dea023          	sw	a3,0(t4)
+10404c38:	00eea023          	sw	a4,0(t4)
+10404c3c:	00fea023          	sw	a5,0(t4)
+10404c40:	01082903          	lw	s2,16(a6)
+10404c44:	01482683          	lw	a3,20(a6)
+10404c48:	01882703          	lw	a4,24(a6)
+10404c4c:	01c82783          	lw	a5,28(a6)
+10404c50:	012ea023          	sw	s2,0(t4)
+10404c54:	00dea023          	sw	a3,0(t4)
+10404c58:	00eea023          	sw	a4,0(t4)
+10404c5c:	00fea023          	sw	a5,0(t4)
+10404c60:	02082903          	lw	s2,32(a6)
+10404c64:	02482683          	lw	a3,36(a6)
+10404c68:	02882703          	lw	a4,40(a6)
+10404c6c:	02c82783          	lw	a5,44(a6)
+10404c70:	012ea023          	sw	s2,0(t4)
+10404c74:	00dea023          	sw	a3,0(t4)
+10404c78:	00eea023          	sw	a4,0(t4)
+10404c7c:	00fea023          	sw	a5,0(t4)
+10404c80:	03082903          	lw	s2,48(a6)
+10404c84:	03482683          	lw	a3,52(a6)
+10404c88:	03882703          	lw	a4,56(a6)
+10404c8c:	03c82783          	lw	a5,60(a6)
+10404c90:	012ea023          	sw	s2,0(t4)
+10404c94:	00dea023          	sw	a3,0(t4)
+10404c98:	00eea023          	sw	a4,0(t4)
+10404c9c:	13c1                	addi	t2,t2,-16
+10404c9e:	00fea023          	sw	a5,0(t4)
+10404ca2:	04080813          	addi	a6,a6,64
+10404ca6:	f675ede3          	bltu	a1,t2,10404c20 <ofgl_setup_tri_state.isra.0+0x920>
+10404caa:	00f9f813          	andi	a6,s3,15
+10404cae:	872a                	mv	a4,a0
+10404cb0:	869a                	mv	a3,t1
+10404cb2:	4552                	lw	a0,20(sp)
+10404cb4:	8326                	mv	t1,s1
+10404cb6:	87b2                	mv	a5,a2
+10404cb8:	44c2                	lw	s1,16(sp)
+10404cba:	0e080363          	beqz	a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404cbe:	0049d813          	srli	a6,s3,0x4
+10404cc2:	187d                	addi	a6,a6,-1
+10404cc4:	00681e93          	slli	t4,a6,0x6
+10404cc8:	04030313          	addi	t1,t1,64
+10404ccc:	9376                	add	t1,t1,t4
+10404cce:	00032e83          	lw	t4,0(t1)
+10404cd2:	0812                	slli	a6,a6,0x4
+10404cd4:	41098633          	sub	a2,s3,a6
+10404cd8:	01d4a223          	sw	t4,4(s1)
+10404cdc:	fef60813          	addi	a6,a2,-17
+10404ce0:	0c080063          	beqz	a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404ce4:	00432383          	lw	t2,4(t1)
+10404ce8:	4e85                	li	t4,1
+10404cea:	0074a223          	sw	t2,4(s1)
+10404cee:	0bd80963          	beq	a6,t4,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404cf2:	00832e83          	lw	t4,8(t1)
+10404cf6:	484d                	li	a6,19
+10404cf8:	01d4a223          	sw	t4,4(s1)
+10404cfc:	0b060263          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d00:	00c32e83          	lw	t4,12(t1)
+10404d04:	4851                	li	a6,20
+10404d06:	01d4a223          	sw	t4,4(s1)
+10404d0a:	09060b63          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d0e:	01032e83          	lw	t4,16(t1)
+10404d12:	4855                	li	a6,21
+10404d14:	01d4a223          	sw	t4,4(s1)
+10404d18:	09060463          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d1c:	01432e83          	lw	t4,20(t1)
+10404d20:	4859                	li	a6,22
+10404d22:	01d4a223          	sw	t4,4(s1)
+10404d26:	07060d63          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d2a:	01832e83          	lw	t4,24(t1)
+10404d2e:	485d                	li	a6,23
+10404d30:	01d4a223          	sw	t4,4(s1)
+10404d34:	07060663          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d38:	01c32e83          	lw	t4,28(t1)
+10404d3c:	4861                	li	a6,24
+10404d3e:	01d4a223          	sw	t4,4(s1)
+10404d42:	05060f63          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d46:	02032e83          	lw	t4,32(t1)
+10404d4a:	4865                	li	a6,25
+10404d4c:	01d4a223          	sw	t4,4(s1)
+10404d50:	05060863          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d54:	02432e83          	lw	t4,36(t1)
+10404d58:	4869                	li	a6,26
+10404d5a:	01d4a223          	sw	t4,4(s1)
+10404d5e:	05060163          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d62:	02832e83          	lw	t4,40(t1)
+10404d66:	486d                	li	a6,27
+10404d68:	01d4a223          	sw	t4,4(s1)
+10404d6c:	03060a63          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d70:	02c32e83          	lw	t4,44(t1)
+10404d74:	4871                	li	a6,28
+10404d76:	01d4a223          	sw	t4,4(s1)
+10404d7a:	03060363          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d7e:	03032e83          	lw	t4,48(t1)
+10404d82:	4875                	li	a6,29
+10404d84:	01d4a223          	sw	t4,4(s1)
+10404d88:	01060c63          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d8c:	03432e83          	lw	t4,52(t1)
+10404d90:	4879                	li	a6,30
+10404d92:	01d4a223          	sw	t4,4(s1)
+10404d96:	01060563          	beq	a2,a6,10404da0 <ofgl_setup_tri_state.isra.0+0xaa0>
+10404d9a:	03832603          	lw	a2,56(t1)
+10404d9e:	c0d0                	sw	a2,4(s1)
+10404da0:	48d0                	lw	a2,20(s1)
+10404da2:	10000813          	li	a6,256
+10404da6:	30067613          	andi	a2,a2,768
+10404daa:	11061d63          	bne	a2,a6,10404ec4 <ofgl_setup_tri_state.isra.0+0xbc4>
+10404dae:	4621                	li	a2,8
+10404db0:	c090                	sw	a2,0(s1)
+10404db2:	4632                	lw	a2,12(sp)
+10404db4:	9a81a803          	lw	a6,-1624(gp) # 10541228 <_gpu_batch_dma_base.lto_priv.0>
+10404db8:	9a01a303          	lw	t1,-1632(gp) # 10541220 <_gpu_batch_buf_base.lto_priv.0>
+10404dbc:	fff64613          	not	a2,a2
+10404dc0:	8a05                	andi	a2,a2,1
+10404dc2:	9ac1ac23          	sw	a2,-1608(gp) # 10541238 <_gpu_batch_index.lto_priv.0>
+10404dc6:	063a                	slli	a2,a2,0xe
+10404dc8:	9832                	add	a6,a6,a2
+10404dca:	9332                	add	t1,t1,a2
+10404dcc:	9c01aa23          	sw	zero,-1580(gp) # 10541254 <_gpu_cmd_words.lto_priv.0>
+10404dd0:	9a01a623          	sw	zero,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+10404dd4:	590e                	lw	s2,224(sp)
+10404dd6:	49fe                	lw	s3,220(sp)
+10404dd8:	5dfa                	lw	s11,188(sp)
+10404dda:	9b01a223          	sw	a6,-1628(gp) # 10541224 <_gpu_batch_dma_addr.lto_priv.0>
+10404dde:	9c61ac23          	sw	t1,-1576(gp) # 10541258 <_gpu_batch_buf.lto_priv.0>
+10404de2:	9a01a823          	sw	zero,-1616(gp) # 10541230 <_gpu_unflushed_sync.lto_priv.0>
+10404de6:	4601                	li	a2,0
+10404de8:	e6aff06f          	j	10404452 <ofgl_setup_tri_state.isra.0+0x152>
+10404dec:	00261393          	slli	t2,a2,0x2
+10404df0:	0ff0000f          	fence
+10404df4:	fc037813          	andi	a6,t1,-64
+10404df8:	931e                	add	t1,t1,t2
+10404dfa:	00687963          	bgeu	a6,t1,10404e0c <ofgl_setup_tri_state.isra.0+0xb0c>
+10404dfe:	0001                	nop
+10404e00:	0028200f          	.insn	4, 0x0028200f
+10404e04:	04080813          	addi	a6,a6,64
+10404e08:	fe686ce3          	bltu	a6,t1,10404e00 <ofgl_setup_tri_state.isra.0+0xb00>
+10404e0c:	0ff0000f          	fence
+10404e10:	ca0383e3          	beqz	t2,10404ab6 <ofgl_setup_tri_state.isra.0+0x7b6>
+10404e14:	9d81a483          	lw	s1,-1576(gp) # 10541258 <_gpu_batch_buf.lto_priv.0>
+10404e18:	0023de93          	srli	t4,t2,0x2
+10404e1c:	4301                	li	t1,0
+10404e1e:	4801                	li	a6,0
+10404e20:	010485b3          	add	a1,s1,a6
+10404e24:	418c                	lw	a1,0(a1)
+10404e26:	04080813          	addi	a6,a6,64
+10404e2a:	00b34333          	xor	t1,t1,a1
+10404e2e:	fe7869e3          	bltu	a6,t2,10404e20 <ofgl_setup_tri_state.isra.0+0xb20>
+10404e32:	002e9813          	slli	a6,t4,0x2
+10404e36:	94c2                	add	s1,s1,a6
+10404e38:	ffc4a803          	lw	a6,-4(s1)
+10404e3c:	01034333          	xor	t1,t1,a6
+10404e40:	b98d                	j	10404ab2 <ofgl_setup_tri_state.isra.0+0x7b2>
+10404e42:	02faf437          	lui	s0,0x2faf
+10404e46:	08040413          	addi	s0,s0,128 # 2faf080 <_start-0xd450f80>
+10404e4a:	4481                	li	s1,0
+10404e4c:	a021                	j	10404e54 <ofgl_setup_tri_state.isra.0+0xb54>
+10404e4e:	0485                	addi	s1,s1,1
+10404e50:	06848a63          	beq	s1,s0,10404ec4 <ofgl_setup_tri_state.isra.0+0xbc4>
+10404e54:	00082603          	lw	a2,0(a6)
+10404e58:	8a11                	andi	a2,a2,4
+10404e5a:	fa75                	bnez	a2,10404e4e <ofgl_setup_tri_state.isra.0+0xb4e>
+10404e5c:	4642                	lw	a2,16(sp)
+10404e5e:	9a01a623          	sw	zero,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+10404e62:	f2048863          	beqz	s1,10404592 <ofgl_setup_tri_state.isra.0+0x292>
+10404e66:	99c1a903          	lw	s2,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+10404e6a:	0905                	addi	s2,s2,1
+10404e6c:	9921ae23          	sw	s2,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+10404e70:	9981a603          	lw	a2,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+10404e74:	9626                	add	a2,a2,s1
+10404e76:	98c1ac23          	sw	a2,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+10404e7a:	f18ff06f          	j	10404592 <ofgl_setup_tri_state.isra.0+0x292>
+10404e7e:	9c41ae83          	lw	t4,-1596(gp) # 10541244 <_gpu_base.lto_priv.0>
+10404e82:	02faf3b7          	lui	t2,0x2faf
+10404e86:	08038393          	addi	t2,t2,128 # 2faf080 <_start-0xd450f80>
+10404e8a:	0ed1                	addi	t4,t4,20
+10404e8c:	4301                	li	t1,0
+10404e8e:	a021                	j	10404e96 <ofgl_setup_tri_state.isra.0+0xb96>
+10404e90:	0305                	addi	t1,t1,1
+10404e92:	02730a63          	beq	t1,t2,10404ec6 <ofgl_setup_tri_state.isra.0+0xbc6>
+10404e96:	000ea603          	lw	a2,0(t4)
+10404e9a:	8a11                	andi	a2,a2,4
+10404e9c:	fa75                	bnez	a2,10404e90 <ofgl_setup_tri_state.isra.0+0xb90>
+10404e9e:	4642                	lw	a2,16(sp)
+10404ea0:	9a01a623          	sw	zero,-1620(gp) # 1054122c <_gpu_batch_inflight_mask.lto_priv.0>
+10404ea4:	ca0300e3          	beqz	t1,10404b44 <ofgl_setup_tri_state.isra.0+0x844>
+10404ea8:	99c1a603          	lw	a2,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+10404eac:	0605                	addi	a2,a2,1
+10404eae:	98c1ae23          	sw	a2,-1636(gp) # 1054121c <_gpu_dbg_dma_waits.lto_priv.0>
+10404eb2:	9981a603          	lw	a2,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+10404eb6:	961a                	add	a2,a2,t1
+10404eb8:	98c1ac23          	sw	a2,-1640(gp) # 10541218 <_gpu_dbg_dma_spin_iters.lto_priv.0>
+10404ebc:	b161                	j	10404b44 <ofgl_setup_tri_state.isra.0+0x844>
+10404ebe:	8832                	mv	a6,a2
+10404ec0:	bad9                	j	10404896 <ofgl_setup_tri_state.isra.0+0x596>
+10404ec2:	cfce                	sw	s3,220(sp)
+10404ec4:	9002                	ebreak
+10404ec6:	d1ca                	sw	s2,224(sp)
+10404ec8:	9002                	ebreak
+10404eca:	d1ca                	sw	s2,224(sp)
+10404ecc:	cfce                	sw	s3,220(sp)
+10404ece:	df6e                	sw	s11,188(sp)
+10404ed0:	9002                	ebreak

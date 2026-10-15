@@ -1,0 +1,50 @@
+{
+  "files": {
+    "src/quake2/Makefile": {
+      "v1_sha256": "510c5300e4029b382b02ead7c0c0e8f0167d5cf76bf2a100bcba73134350b05d",
+      "final_sha256": "510c5300e4029b382b02ead7c0c0e8f0167d5cf76bf2a100bcba73134350b05d"
+    },
+    "src/quake2/src/common/header/of_mathf.h": {
+      "v1_sha256": "28c64652c2e87f9b61d9adf33fec10e348443bb9f17da9d799013fd4064c1ca5",
+      "final_sha256": "181bb8539dee11b8856f1bc33dc8f79dad1cd5ccfe6bf3a10a4684891e28e0dc"
+    },
+    "src/quake2/openfpga/of_trig.c": {
+      "v1_sha256": "61d4811430af918f7ec367ea60e864982ac9bb73ec98a72a27f71eec4aacb870",
+      "final_sha256": "cf9cc2bcedb4a6bec4bbcad70d5ea5399c1fe0c2788ce4d00f65a51238c660eb"
+    }
+  },
+  "v1_candidate_elf_sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+  "v1_preprocessed_sha256": "b561fa57e51e1d560addb86f3eb72a1579daa9bebfb11b8230c2683f6df19e9a",
+  "v1_preprocess_argv": [
+    "riscv64-elf-gcc",
+    "-E",
+    "-P",
+    "-march=rv32imafc",
+    "-mabi=ilp32f",
+    "-nostdinc",
+    "-I/home/alberto/Repos/Quake2/src/sdk/include",
+    "-isystem",
+    "/home/alberto/Repos/Quake2/src/sdk/musl/include",
+    "-DYQ2_OPENFPGA=1",
+    "-include",
+    "/tmp/quake2-cpu-opt-20261014/trig/src/quake2/src/common/header/of_mathf.h",
+    "/tmp/quake2-cpu-opt-20261014/trig/src/quake2/openfpga/of_trig.c"
+  ],
+  "final_preprocessed_sha256": "b561fa57e51e1d560addb86f3eb72a1579daa9bebfb11b8230c2683f6df19e9a",
+  "final_preprocess_argv": [
+    "riscv64-elf-gcc",
+    "-E",
+    "-P",
+    "-march=rv32imafc",
+    "-mabi=ilp32f",
+    "-nostdinc",
+    "-I/home/alberto/Repos/Quake2/src/sdk/include",
+    "-isystem",
+    "/home/alberto/Repos/Quake2/src/sdk/musl/include",
+    "-DYQ2_OPENFPGA=1",
+    "-include",
+    "/home/alberto/Repos/Quake2/src/quake2/src/common/header/of_mathf.h",
+    "/home/alberto/Repos/Quake2/src/quake2/openfpga/of_trig.c"
+  ],
+  "rv32_preprocessed_source_exact": true
+}

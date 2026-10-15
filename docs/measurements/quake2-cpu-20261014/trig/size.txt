@@ -1,0 +1,3 @@
+   text	   data	    bss	    dec	    hex	filename
+1219892	  99428	9790880	11110200	 a98738	/tmp/quake2-cpu-opt-20261014/baseline-obj/app.elf
+1219468	  99436	9790880	11109784	 a98598	/tmp/quake2-cpu-opt-20261014/trig/obj/app.elf

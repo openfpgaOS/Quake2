@@ -1,0 +1,57 @@
+[
+  {
+    "path": "src/quake2/openfpga/of_emit_q2.h",
+    "before": "a6ad0f9cf478c8908d745312b7966e83510086be914ea3ce15fd0cadc84f2aea",
+    "after": "a3a9db56c489c0109f0fc8830d4465ece2104e5f72271b7b4317f1b2b9ef0a7a"
+  },
+  {
+    "path": "src/quake2/openfpga/of_emit_q2.c",
+    "before": "c4940772063bc02ff02cb5a2a60f4cfc01f2fc69f884766a2524513ac72e640e",
+    "after": "0a309cb7f17780eaf7bec21c1946c152a07269688362537d4473f583b4ab5de8"
+  },
+  {
+    "path": "src/quake2/openfpga/of_gl1.c",
+    "before": "85cf939bf98ccae03dc4d4308b945c244d343a5166af6941d30ba8d1ffa4d0bb",
+    "after": "8fc017db0b4fcfba83a3c1eb154009b6b173557b566dbb2d72f26ce3f2f90d5c"
+  },
+  {
+    "path": "src/quake2/openfpga/of_world.h",
+    "before": "66cb8327a305f397422f599a3ce0d6bd4eb200062366c0598bead833d646ee20",
+    "after": "6b135fd65e23d4d1f287dbc121e8ec78477a0e82cfb2300f401a8ba5858cbe52"
+  },
+  {
+    "path": "src/quake2/src/client/refresh/gl1/gl1_buffer.c",
+    "before": "ff67315ac677dde3769bd38c8b01f6ce3c1ee3e550cfb0ad2a35e75fb9492900",
+    "after": "ff9e163dc7ea8dadc2b6a9852f3411af4439bec03d428d252bff39e406d08198"
+  },
+  {
+    "path": "src/quake2/src/client/refresh/gl1/gl1_surf.c",
+    "before": "aefc97415c69bdaae613f651e398cecaa485dde5e371ef7d4eda94edd338076d",
+    "after": "8fae9e2857a2a23808197d5603068c8a6f9176fd6a46fd43a422790f1bb0a5db"
+  },
+  {
+    "path": "tools/check_quake2_renderer.py",
+    "before": "63c4fbbfa55c6c12a6b32915279c311d627e876828d1e8f9334df3f0e2c11f0f",
+    "after": "5947a04de98f730c061035f666143f3c7bc743dfcef0a359e152d6be128cc687"
+  },
+  {
+    "path": "tools/tests/quake2_renderer_test.c",
+    "before": "c7d7085f99189ac8b259d392d687f445e54f0cd15581c5c3102f7ff5cf7ce369",
+    "after": "17eadba8a32fbd705c6c048f4de0218ceca5aa9bf0165bf0599d18981ea80c70"
+  },
+  {
+    "path": "tools/check_quake2_geometry.py",
+    "before": null,
+    "after": "c0d46351a28e28b8a35bb52bc4a654d5ba8d0539914ac9dfb483d0c8414f6a9e"
+  },
+  {
+    "path": "tools/tests/quake2_geometry_test.c",
+    "before": null,
+    "after": "d01ffa829e9b13948ad6329a142d509031080213f1989d82740dbb7834884a9b"
+  },
+  {
+    "path": "tools/tests/quake2_worldgeometry_test.c",
+    "before": null,
+    "after": "0f286befd9e3f54cbaa42faef0e89bf9f2696d9fcc169c91892a183c309a2f11"
+  }
+]

@@ -1,0 +1,48 @@
+[
+  {
+    "capture": "baseline",
+    "benchmark": "baseline-20261014",
+    "frames": 302,
+    "frame_fields": [
+      "frame",
+      "host_framecount",
+      "buffer",
+      "insns",
+      "gpu_cmd_words",
+      "hash_cmd",
+      "hash_px",
+      "hash_z",
+      "hash_pal",
+      "mem_hazards"
+    ],
+    "frame_mismatches": [],
+    "commands_frame_0_to_301_exact": true,
+    "command_records": 713233,
+    "command_scope_sha256": "0b68f168fbabbf38a8fe6110956c09019aa243a44d277896bdd882cc0e914101",
+    "complete_cpu_framebuffers_exact": true,
+    "passed": true
+  },
+  {
+    "capture": "trig-v1",
+    "benchmark": "trig-v1",
+    "frames": 302,
+    "frame_fields": [
+      "frame",
+      "host_framecount",
+      "buffer",
+      "insns",
+      "gpu_cmd_words",
+      "hash_cmd",
+      "hash_px",
+      "hash_z",
+      "hash_pal",
+      "mem_hazards"
+    ],
+    "frame_mismatches": [],
+    "commands_frame_0_to_301_exact": true,
+    "command_records": 713233,
+    "command_scope_sha256": "0b68f168fbabbf38a8fe6110956c09019aa243a44d277896bdd882cc0e914101",
+    "complete_cpu_framebuffers_exact": true,
+    "passed": true
+  }
+]

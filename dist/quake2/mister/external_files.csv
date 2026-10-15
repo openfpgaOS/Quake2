@@ -1,0 +1,30 @@
+# openfpgaOS — Quake II freeware asset list for the MiSTer Downloader database.
+#
+# THIS IS A BUILD INPUT, NOT A DEVICE FILE.  The device never reads it.  It is
+# consumed by  src/sdk/platforms/mister/mkdb.py  at package time, which folds
+# each valid row into the generated  quake2.json.zip  (the real Downloader
+# custom-database artifact).  The MiSTer Downloader then fetches these files
+# straight from their own absolute URLs onto the SD card at the given sd_path.
+#
+# Only FREEWARE, directly-hotlinkable files belong here.  The retail Quake II
+# game data (baseq2/pak0.pak from the CD, plus pak1.pak / pak2.pak from the
+# 3.20 point release) can NOT be redistributed — the user copies those into
+#   games/OpenfpgaOS/Quake2/wads/
+# by hand and runs setup.sh, which injects them into boot.vhd's /Quake2/common.
+#
+# Format — one file per row, comma-separated:
+#   sd_path , url , size , md5 , tags
+#     sd_path : on-SD path relative to /media/fat (mirrors the DB layout)
+#     url     : absolute http(s) source for the exact hosted file
+#     size    : file size in bytes (integer)
+#     md5     : lowercase 32-hex MD5 of the hosted file
+#     tags    : space-separated Downloader filter tags (users can filter these
+#               out of the sync, e.g. add  filter = !freeware  in downloader.ini)
+#
+# TODO(maintainer): no freeware Quake II payload is listed yet.  If a
+# redistributable demo/shareware pak is added, its size + md5 MUST be pinned
+# against the exact hosted artifact first — rows with a TODO_ field are SKIPPED
+# by mkdb.py (with a warning), and hashes are never invented.  A row-less file
+# is valid: the DB is generated with zero external entries.
+#
+sd_path,url,size,md5,tags

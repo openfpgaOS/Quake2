@@ -1,0 +1,5 @@
+{
+  "tools/check_quake2_trig.py": "f221283330a6cd954016cb28c8bbcb91e2188560e1e6f86fa494abb865e9efed",
+  "tools/tests/quake2_trig_oracle.c": "81a0aabae2c37bded4ab899b1f07b40b7cb10f7941a0f88e21fbf98e1f863ba4",
+  "tools/tests/quake2_trig_runner.c": "806dca2215aeae783f967c3240f9e5ea23702e28171b1815445cf8b3626eb6a8"
+}

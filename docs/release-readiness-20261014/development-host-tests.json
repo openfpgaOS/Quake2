@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "check": "renderer",
+      "passed": true,
+      "returncode": 0,
+      "command": [
+        "python3",
+        "tools/check_quake2_renderer.py"
+      ],
+      "log_sha256": "64896747f822a59fedf03299f3190d4853edcee2bd6a4cae52fee845eff1543a"
+    },
+    {
+      "check": "geometry",
+      "passed": true,
+      "returncode": 0,
+      "command": [
+        "python3",
+        "tools/check_quake2_geometry.py"
+      ],
+      "log_sha256": "1e251892c9f48029b8b744249037c105a4e32ef3ab1bf118cb6552ac60443301"
+    }
+  ]
+}

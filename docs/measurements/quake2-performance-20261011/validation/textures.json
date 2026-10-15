@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "candidate_root": "/home/alberto/Repos/Quake2",
+  "test_stdout": "PASS: 65 exact source lengths, padded tails, alignment, one clean per create\nPASS: bounded capacity fallback and caps v2/v3/v4 SDRAM-only lifecycle\nPASS: startup stale route, reset/reinit drain-before-reuse, shutdown route, stable binds\n",
+  "extracted_functions": [
+    "ofq2_texture_route_sdram",
+    "OFQ2_Init",
+    "OFQ2_TexInit",
+    "OFQ2_TexReset",
+    "OFQ2_TexCreate",
+    "OFQ2_TexBindDomain",
+    "OFQ2_Shutdown"
+  ],
+  "extracted_sha256": "7337214436b56a30c14f274db871464696f27d6e479a0129a5e0db213474f32f",
+  "inputs": {
+    "/home/alberto/Repos/Quake2/src/quake2/openfpga/of_emit_q2.c": "c4940772063bc02ff02cb5a2a60f4cfc01f2fc69f884766a2524513ac72e640e",
+    "/home/alberto/Repos/Quake2/src/sdk/include/of_texture.h": "e7023575e98857e011c1bb3514f3d832a1fe067d91e33a265e85bfce6d529775",
+    "/home/alberto/Repos/Quake2/src/quake2/openfpga/of_emit_q2.h": "a6ad0f9cf478c8908d745312b7966e83510086be914ea3ce15fd0cadc84f2aea",
+    "/home/alberto/Repos/Quake2/src/sdk/include/of_caps.h": "c58c9b3418099cd55c41d118768b7bf0b1b33abdaf95473ebe8d65467ce33ad1",
+    "/home/alberto/Repos/Quake2/tools/tests/quake2_texture_test.c": "16cc9c6cfa8e89b2b68a247a783a37090ed0ca66a6b626e3883717a5b25d336f",
+    "/home/alberto/Repos/Quake2/tools/check_quake2_textures.py": "68265cbdb26ff110ce4cc1b73d6c0c954f577b955876d7bd6ebfb1bfc918f91a"
+  },
+  "limitations": [
+    "Records MMIO leaf actions; not a cycle-accurate GPU/cache model.",
+    "Does not prove device FPS or sustained performance."
+  ]
+}

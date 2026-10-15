@@ -1,0 +1,104 @@
+SM64 / os30 findings transferred to Quake2, 2026-10-06
+
+What is already present
+
+Quake2's active GL1 renderer already places static RGB565 textures in the
+capability-reported dedicated texture tier. It already reuses transformed
+vertices, uses compact sticky GPU state, and keeps one GPU submit owner.
+Fast-resident GL1 textures free their SDRAM copies. SM64's resident texture
+allocator and permanent SDRAM fallback therefore cannot be copied here.
+Quake2 retains its current core, OS, clocks, rendering math and capability gates.
+The packaged os30 core is b4d55466283320c798047effa1dd9895d990fd6f297857e52ad99ec9bbf3778d;
+it differs from SM64's retained A core d3d90e20c7116304108a2f94b65d3a69335347603fab388b905cafc3fc6f5f9f.
+The OS matches 054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7.
+No core swap is justified without checking Quake2's required capabilities and
+actual rendering on that core. Configured clock is not proof of timing closure.
+
+Applied normal-build changes
+
+- Remove three duplicate texture cache flush/readbacks in the mini-GL layer.
+  OFQ2_TexCreate still performs the visibility handoff exactly once. This cuts
+  upload-time work; no sustained frame-rate improvement has been measured.
+- Pad partial final upload words instead of reading beyond the source. A
+  1x1 RGB565 texture has only two bytes, while the physical upload port takes
+  four-byte words. Aligned upload bodies retain their single-call path.
+- Restore SDRAM texture routing after initialization and before shutdown,
+  since GPU reset alone does not reset that persistent route register.
+- Drain queued references before texture allocator reset/reinitialization.
+  Existing mixed-domain bind fences remain necessary. GL1 does not reset its
+  allocator while fast-only handles are live; that ownership model is retained.
+
+Diagnostics: opt-in and separate from the normal package
+
+  make -C src/quake2 GPU_PROFILE=1
+
+produces build/diagnostics/quake2-gpuprofile.elf and keeps the normal packaged
+quake2.elf unchanged. GPU_PROFILE=0 is the default, using .obj/quake2;
+GPU_PROFILE=1 uses .obj/quake2-gpuprofile. Only 0 and 1 are accepted.
+A fresh full-ELF comparison proved adding these hooks with profiling disabled
+was byte-identical to the pre-update source build before the texture changes.
+
+Use the diagnostic ELF in place of the game ELF only for a measurement. Enter
+normal gameplay, stay in the desired area for at least five seconds, then
+hold L+R and press Select. The Q2 P1 GPU SNAPSHOT panel freezes the latest
+complete two-second window. Repeat the chord to hide it and resume collection;
+allow another complete window before taking another snapshot. Menus, loading screens, pauses and cinematics
+reset collection. This update does not deploy the diagnostic to an SD card.
+
+All times are milliseconds per rendered frame, truncated to 0.1 ms:
+- FPS/FRAME: elapsed end-of-frame intervals, including game/audio/presentation.
+- RING/DMA/FENC: disjoint blocked SDK episodes. Two timer reads per blocked
+  episode, zero timer reads on ready wait paths. Poll counts are not time.
+- COPY: two timer reads per submitted batch, never per command word. In MODE
+  CPU it includes staging loads, serial command MMIO stores, status check and
+  publish. In MODE DMA it measures source copy/cache visibility preparation;
+  descriptor and idle blocking are in DMA, not COPY.
+- WORDS/BATCH: averages per frame; TEX FREE: remaining dedicated arena space.
+
+No new GPU barrier is inserted for measurement. The overlay draws only after
+collection stops, so its CPU text blits do not contaminate the captured window.
+Timers and counter updates can still change measured execution; compare the
+normal executable separately. FENC omits application/kernel presentation waits.
+Texture/LUT uploads, translucency-table waits, nonblocking probes and game/CPU
+work are not classified here. Zero RING does not establish GPU idleness or
+prove the CPU/SDRAM/command-port path is free of stalls. Do not add overlapped
+CPU and GPU component times to predict FPS.
+
+Evidence that motivated the transfer
+
+SM64 F6 single Pocket MAP9 snapshot: 27.4 FPS, 26.6 ms render, 29.9 Hz simulation;
+prior F5: 22.2 FPS, 33.8 ms render. This clears the 25 FPS target for that
+snapshot. It was not a controlled same-state repeated A/B and does not establish
+an equivalent Quake2 improvement. F6 enabled fast texture memory already
+present in Quake2. GPU component replays predicted only 2.5-2.8%, which must not
+be presented as a complete physical frame model.
+
+SM64 F7 snapshot: 21.8 FPS, 34.8 ms render/HOST, explicit ring/DMA/fence/acquire
+waits each below the 0.1 ms display resolution; three sampled frames showed
+12.2 ms vertex and 20.6 ms triangle preparation/submission. HOST includes cache
+stalls and command-store latency, not just arithmetic. Its observed FPS differs
+from F6, confounded by scene and instrumentation; the modeled 0.84% overhead is
+not a physical guarantee. Batched command transfer timing addresses this gap.
+
+Keep the simple core as the reference. Dual issue, geometry workers and faster
+clock experiments did not establish reliable end-to-end gains for the measured
+SM64 scene. Do not enable them by analogy. Division was a smaller full-frame
+contributor than preparation, cache behavior and transport. Preserve Quake2's
+existing float math and texture/material behavior; retained hardware FMA differs
+from IEEE functional simulation, so numerical equivalence needs real evidence.
+
+Reproducible focused checks (run from repository root)
+
+  python3 tools/check_quake2_renderer.py
+  python3 tools/check_quake2_textures.py . --report /tmp/q2-textures.json
+  python3 tools/check_quake2_gpu_profile.py . . /tmp/q2-gpu-profile-tests
+
+The texture helper suite uses ASan/UBSan, exact source lengths 1-65, capacity
+fallback, old capabilities, lifecycle ordering and stable-domain bindings.
+The profiling tests exercise actual extracted SDK/helper code with recording
+MMIO/timer substitutes: poll order, ready paths, blocked episodes, batched
+transport, counter wrap, frozen overlay, window units and chord release.
+Existing eight renderer/loader/audio regression suites pass. Normal and
+separate diagnostic RISC-V builds pass with the existing pinned GCC13.2.0.
+These tests do not simulate an entire Quake2 level or prove device FPS. No FPGA
+fits, timing sweep, clock change, SD deployment or git commit was performed.

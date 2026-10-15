@@ -1,0 +1,75 @@
+{
+  "selected": "combined-no-world",
+  "selection_reason": "Exact outputs in all three workloads; nearly matches no-RNG combined gains while avoiding the 8192-byte world cache and 8352 bytes of text. Sound workload is faster. Shared flush, active texture chains and scalar RNG only.",
+  "baseline_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+  "normal_elf_sha256": "b0d6929cdffe5aa426443f46dcf10de29dc1a636010940de716c5fd55554cb6d",
+  "profile_elf_sha256": "ad1f2966b7da612393fe8fb5f68223aabcace810064b2c7146582877bdf93d97",
+  "cpu_model": {
+    "main": {
+      "baseline_cycles_per_frame": 4834583.0264705885,
+      "candidate_cycles_per_frame": 4659267.305882353,
+      "change_percent": -3.6262842033808584,
+      "passed": true
+    },
+    "sound": {
+      "baseline_cycles_per_frame": 5853759.64,
+      "candidate_cycles_per_frame": 5672017.52,
+      "change_percent": -3.1047075926745826,
+      "passed": true
+    },
+    "live": {
+      "baseline_cycles_per_frame": 5094101.02,
+      "candidate_cycles_per_frame": 4944925.69,
+      "change_percent": -2.928393634408122,
+      "passed": true
+    }
+  },
+  "sizes": {
+    "baseline": {
+      "text": 1225868,
+      "data": 99436,
+      "bss": 9790880
+    },
+    "selected": {
+      "text": 1197972,
+      "data": 99436,
+      "bss": 9785048
+    }
+  },
+  "sanitizer_groups": 18,
+  "exact_workload_frames": 600,
+  "exact_rtl_frames": [
+    20,
+    80,
+    180,
+    300
+  ],
+  "profile_main_exact": true,
+  "physical_Pocket_tested": false,
+  "timing_qualified": false,
+  "configured_clock_MHz": 100,
+  "worst_setup_slack_ns": -1.038,
+  "core_sha256": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+  "zip_sha256": "39eb6f7d3042571ce55cb1c0e8132b66c24fc427334c8225069228b3b84b038a",
+  "deployed": true,
+  "limits": [
+    "Scalar OS25-derived CPU/cache estimates with OS30 cache sizes; not Vexii measurements or Pocket FPS.",
+    "Fixed guest clock is 5000000 + ceil(flips*1000000/30), independent of instruction counts.",
+    "GPU functional model records 3D commands but does not rasterize them; full RGB565 capture covers CPU framebuffer output.",
+    "Physical GPU/audio/CPU/scanout contention and kernel timing are not modeled; sound services use functional stubs.",
+    "Main/sound use timedemo; live uses fixedtime33334 and +forward from demo1 spawn, not prolonged combat.",
+    "Texture uploads are instantaneous; identical commands and framebuffer bytes do not alone prove texture-memory equality.",
+    "Startup is excluded from CPU metrics; exact output checks include startup and trailing command records.",
+    "GPU-on and GPU-off commands differ; run completion and CPU framebuffer equality are not a geometry correctness gate. Separate RTL output validation is required."
+  ],
+  "evidence_directory": "docs/measurements/quake2-other-20261014",
+  "package_audit_passed": true,
+  "protected_artifacts_unchanged": 121,
+  "withdrawn": true,
+  "physical_user_report": "Approximately half the previous speed after this installation",
+  "deployment_baseline_mismatch": true,
+  "deployment_receipt": "quake2-physical-regression-20261014/deployment-receipt.json",
+  "recovery_report": "docs/quake2-physical-regression-20261014.txt",
+  "withdrawn_zip_sha256": "411077f038b1a9be018c4f7ebdc13f966b1f65af318e3f45ef969da79b638a17",
+  "original_zip_preserved_at": "docs/measurements/quake2-physical-regression-20261014/original-package/quake2-other-experimental-update.zip"
+}

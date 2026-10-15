@@ -1,0 +1,56 @@
+{
+  "main": {
+    "baseline": {
+      "insns": 2393456.405882353,
+      "est_cycles": 4834583.0264705885,
+      "icache_miss_sdram": 2511.2382352941177,
+      "icache_miss_bram": 0.0,
+      "dcache_miss": 13920.173529411764,
+      "mispredict": 22652.00294117647
+    },
+    "models-flush-v2": {
+      "insns": 2367559.055882353,
+      "est_cycles": 4695607.908823529,
+      "icache_miss_sdram": 1537.3088235294117,
+      "icache_miss_bram": 0.0,
+      "dcache_miss": 13501.576470588236,
+      "mispredict": 22994.54117647059
+    }
+  },
+  "sound": {
+    "baseline": {
+      "insns": 2961019.63,
+      "est_cycles": 5853759.64,
+      "icache_miss_sdram": 2754.04,
+      "icache_miss_bram": 0.0,
+      "dcache_miss": 15497.09,
+      "mispredict": 27312.12
+    },
+    "models-flush-v2": {
+      "insns": 2926132.82,
+      "est_cycles": 5716874.2,
+      "icache_miss_sdram": 1671.35,
+      "icache_miss_bram": 0.0,
+      "dcache_miss": 15101.04,
+      "mispredict": 28112.92
+    }
+  },
+  "live": {
+    "baseline": {
+      "insns": 2369939.36,
+      "est_cycles": 5094101.02,
+      "icache_miss_sdram": 2692.2,
+      "icache_miss_bram": 0.0,
+      "dcache_miss": 17073.78,
+      "mispredict": 26803.17
+    },
+    "models-flush-v2": {
+      "insns": 2343852.4,
+      "est_cycles": 4961011.4,
+      "icache_miss_sdram": 1974.62,
+      "icache_miss_bram": 0.0,
+      "dcache_miss": 16722.32,
+      "mispredict": 27229.55
+    }
+  }
+}

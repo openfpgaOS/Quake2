@@ -1,0 +1,113 @@
+--- a/src/quake2/src/client/refresh/gl1/gl1_model.c
++++ b/src/quake2/src/client/refresh/gl1/gl1_model.c
+@@ -636,6 +636,26 @@
+ 	}
+ }
+ 
++#ifdef YQ2_OPENFPGA
++static void
++Mod_BuildVisibilityLinks(model_t *model)
++{
++	int count = model->numnodes + model->numleafs;
++	of_vislink_t *links = Hunk_Alloc(count * sizeof(*links));
++	short *clusters = Hunk_Alloc(model->numleafs * sizeof(*clusters));
++	model->of_vislinks = links;
++	model->of_leafclusters = clusters;
++	for (int i = 0; i < count; i++)
++	{
++		mnode_t *node = i < model->numnodes ? model->nodes + i :
++			(mnode_t *)(model->leafs + i - model->numnodes);
++		links[i].stamp = &node->visframe;
++		links[i].parent = node->parent ? links + (node->parent - model->nodes) : NULL;
++	}
++	for (int i = 0; i < model->numleafs; i++) clusters[i] = model->leafs[i].cluster;
++}
++#endif
++
+ static void
+ Mod_LoadMarksurfaces(model_t *loadmodel, byte *mod_base, lump_t *l)
+ {
+@@ -716,6 +736,12 @@
+ 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_VISIBILITY], 1, 1, 0);
+ 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_LEAFS], sizeof(dleaf_t), sizeof(mleaf_t), 0);
+ 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_NODES], sizeof(dnode_t), sizeof(mnode_t), 0);
++#ifdef YQ2_OPENFPGA
++	/* Two compact arrays owned and freed with this map's existing hunk. */
++	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_LEAFS], sizeof(dleaf_t), sizeof(short), 0);
++	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_LEAFS], sizeof(dleaf_t), sizeof(of_vislink_t), 0);
++	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_NODES], sizeof(dnode_t), sizeof(of_vislink_t), 0);
++#endif
+ 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_MODELS], sizeof(dmodel_t), sizeof(model_t), 0);
+ 
+ 	mod->extradata = Hunk_Begin(hunkSize);
+@@ -741,6 +767,9 @@
+ 	Mod_LoadNodes(mod->name, mod->planes, mod->numplanes, mod->leafs,
+ 		mod->numleafs, &mod->nodes, &mod->numnodes, mod_base,
+ 		&header->lumps[LUMP_NODES]);
++#ifdef YQ2_OPENFPGA
++	Mod_BuildVisibilityLinks(mod);
++#endif
+ 	Mod_LoadSubmodels (mod, mod_base, &header->lumps[LUMP_MODELS]);
+ 	mod->numframes = 2; /* regular and alternate animation */
+ }
+--- a/src/quake2/src/client/refresh/gl1/header/model.h
++++ b/src/quake2/src/client/refresh/gl1/header/model.h
+@@ -95,6 +95,16 @@
+ 
+ /* Whole model */
+ 
++#ifdef YQ2_OPENFPGA
++/* Immutable map topology kept together for PVS marking. The stamp still lives
++ * in the original node/leaf, so traversal and other consumers are unchanged. */
++typedef struct of_vislink_s
++{
++	int *stamp;
++	struct of_vislink_s *parent;
++} of_vislink_t;
++#endif
++
+ typedef struct model_s
+ {
+ #ifdef YQ2_OPENFPGA
+@@ -129,6 +139,10 @@
+ 
+ 	int numleafs; /* number of visible leafs, not counting 0 */
+ 	mleaf_t *leafs;
++#ifdef YQ2_OPENFPGA
++	short *of_leafclusters;
++	of_vislink_t *of_vislinks; /* nodes first, then leaves */
++#endif
+ 
+ 	int numvertexes;
+ 	mvertex_t *vertexes;
+--- a/src/quake2/src/client/refresh/gl1/gl1_surf.c
++++ b/src/quake2/src/client/refresh/gl1/gl1_surf.c
+@@ -1439,6 +1508,28 @@
+ 		vis = fatvis;
+ 	}
+ 
++#ifdef YQ2_OPENFPGA
++	if (r_worldmodel->of_vislinks && r_worldmodel->of_leafclusters)
++	{
++		/* Preserve leaf order, exact live stamp checks and parent stopping.
++		 * Cold invisible leaves no longer pull a complete leaf cache line;
++		 * neighboring topology entries share a line while walking parents. */
++		for (i = 0; i < r_worldmodel->numleafs; i++)
++		{
++			cluster = r_worldmodel->of_leafclusters[i];
++			if (cluster == -1 || !(vis[cluster >> 3] & (1 << (cluster & 7)))) continue;
++			of_vislink_t *link = r_worldmodel->of_vislinks + r_worldmodel->numnodes + i;
++			do
++			{
++				if (*link->stamp == r_visframecount) break;
++				*link->stamp = r_visframecount;
++				link = link->parent;
++			} while (link);
++		}
++		return;
++	}
++#endif
++
+ 	for (i = 0, leaf = r_worldmodel->leafs;
+ 		 i < r_worldmodel->numleafs;
+ 		 i++, leaf++)

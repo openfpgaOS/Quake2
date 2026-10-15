@@ -1,0 +1,19 @@
+{
+  "elf_sha256": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9",
+  "reused_from": "/tmp/quake2-vertices-20261014/raster",
+  "pins": {
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/frame_00180.rgb565": "7f4a3191fb6b7e59685d4d27b61b96cb3e1c7b85f44abe0536c24da3a31a1adc",
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/frame_00300.rgb565": "bc44251a648d125b7eea685bdac1ecf9bdb10dfa8bf4ed2ec308bb9753ef35fe",
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/frame_00080.rgb565": "07bc33670a457532f5d5cd548bd0fd8f37297dff6ce5f1b963de02330eec1c2f",
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/frame_00020.rgb565": "2db82b0ed70fd158cd5db9a8fdcbe4b87cd576cf0b00e2b0ca7e519492b31829",
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/frame_00180.depth": "2403ffab168ed03973f8029695f31dda0ad8bc86793ec474d2615f850cb40c08",
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/frame_00300.depth": "813b8bb0381093e87bd8758c6c14c3f997ace555d550eb69730c75dce5ce975e",
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/frame_00080.depth": "cc457c900b4647ed05743dfa17e8bccf47e4f5f9dfd69c30eab6e4c2f1b922bc",
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/frame_00020.depth": "5f46f274cbf3cc91362ed1d8e158f207bdc926bbab6056c8834570283e00348a",
+    "/tmp/quake2-vertices-20261014/raster/replays/combined/result.json": "71a7804d4ae1818b1374bdf3211611668a9436a740c37f3ba52f9017e8abf6e1",
+    "/tmp/quake2-vertices-20261014/raster/captures/combined/commands.bin": "0b68f168fbabbf38a8fe6110956c09019aa243a44d277896bdd882cc0e914101",
+    "/tmp/quake2-vertices-20261014/raster/captures/combined/pixels.bin": "09bc49ad50b508113426958ecd15eb222992867bc35f64fb05eedf491d41bb80",
+    "/tmp/quake2-vertices-20261014/raster/captures/combined/result.json": "f62d5d08f113120c1b8b2cbcb38013d2d0281f5c160e916bf49cebbb5f7500ee"
+  },
+  "reason": "Fresh ELF reproduces preceding selected ELF exactly; fresh CPU benchmark repeats previous metrics. Final capture crosscheck will bind first302frames."
+}

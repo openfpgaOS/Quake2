@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "label": "world-shared-v1",
+  "elf_sha256": "38a8b905c7a276083e67162873091e04b51d131a1ad6823b480c4586a0cdf0c6",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 5533079.614705882,
+      "words_per_frame": 36137.07352941176
+    }
+  ]
+}

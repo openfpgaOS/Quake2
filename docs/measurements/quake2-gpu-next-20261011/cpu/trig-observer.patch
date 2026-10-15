@@ -1,0 +1,38 @@
+--- a/cpu.c
++++ b/cpu.c
+@@ -811,6 +811,24 @@
+ /* ------------------------------------------------------------------------ */
+ /* interpreters                                                              */
+ 
++/* Passive exact-argument observer; never modifies guest/model state. */
++static void q2_observe_trig(qsim_cpu *cpu, uint32_t target, uint32_t caller)
++{
++    static FILE *output;
++    static int initialized;
++    if (!initialized) {
++        const char *path = getenv("Q2_TRIG_LOG");
++        if (path) output = fopen(path, "wb");
++        initialized = 1;
++    }
++    if (output) {
++        uint32_t words[4] = {target, cpu->f[10], caller, cpu->frm};
++        unsigned mxcsr = _mm_getcsr();
++        if (fwrite(words, sizeof(words), 1, output) != 1) abort();
++        _mm_setcsr(mxcsr);
++    }
++}
++
+ enum { EXEC_BUDGET, EXEC_ASYNC, EXEC_TRAPSTOP };
+ 
+ #define QX_PROF 0
+--- a/cpu_exec.h
++++ b/cpu_exec.h
+@@ -101,6 +101,8 @@
+ #define MMEM(a, s)  qsim_model_mem(m, (a), (s))
+ #define PBR(tk, tgt) qsim_model_branch(m, e->pc, (unsigned)e->lf << 1, (tk), (tgt))
+ #define PJUMP(te, tpc, isr) do { \
++        if ((tpc) == 0x104f2038u || (tpc) == 0x104f2c26u || (tpc) == 0x104f2de6u) \
++            q2_observe_trig(cpu, (tpc), e->pc); \
+         qsim_model_jump(m, e->pc, (unsigned)e->lf << 1, e->rd, (isr) ? e->rs1 : 0, (tpc), (isr)); \
+         size_t _ti = (size_t)((te) - arena); \
+         if (e->rd == 1 || e->rd == 5) { \

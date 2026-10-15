@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "label": "triangles-floor-v1",
+  "elf_sha256": "57cd41b648ff4f46e1da3bacb8e398c7c762ae4d91987fbffab832891cadd552",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 5154335.69117647,
+      "words_per_frame": 36137.07352941176
+    }
+  ]
+}

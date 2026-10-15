@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "label": "selected",
+  "bench_label": "combined-no-world",
+  "elf_sha256": "b0d6929cdffe5aa426443f46dcf10de29dc1a636010940de716c5fd55554cb6d",
+  "frames": 302,
+  "fields": [
+    "frame",
+    "host_framecount",
+    "buffer",
+    "insns",
+    "gpu_cmd_words",
+    "gpu_pixels",
+    "hash_cmd",
+    "hash_px",
+    "hash_z",
+    "hash_pal",
+    "mem_hazards",
+    "gpu_barriers",
+    "gpu_wait_px"
+  ],
+  "command_records_frame_below_302_exact": true,
+  "full_cpu_rgb565_exact": true,
+  "capture_command_sha256": "0b68f168fbabbf38a8fe6110956c09019aa243a44d277896bdd882cc0e914101"
+}

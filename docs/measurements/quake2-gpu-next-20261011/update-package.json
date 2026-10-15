@@ -1,0 +1,17 @@
+{
+  "path": "build/experimental/quake2-gpu-20261011/quake2-gpu-experimental-update.zip",
+  "sha256": "27fd9531dd12a454bfb67900759faae4ba9b33b6afd8d0e7362e1105ac4e5c04",
+  "bytes": 2779677,
+  "files": {
+    "install.py": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2",
+    "README.txt": "a545eb6d1481b90ecaeacb0f60f38b0a8cf8a9ca7bd6c89ed02bac664765ece4",
+    "manifest.json": "ad4b132e1939c40ecd0fb44f42baf6eec63752486a5358289b805f7a2e5c20a9",
+    "quake2.elf": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+    "quake2-gpuprofile.elf": "1e4c99d55e624aa3e58e2f08b38ee7d576a07619f87bc677ed465d0f8bd56383",
+    "os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+    "core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+  },
+  "contains_proprietary_game_data": false,
+  "timing_qualified": false,
+  "deployed": false
+}

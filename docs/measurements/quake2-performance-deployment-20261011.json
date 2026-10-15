@@ -1,0 +1,10 @@
+{
+  "attempted_at_utc": "2026-10-12T01:13:46.757871+00:00",
+  "mount": "/run/media/alberto/POCKETDEV",
+  "copied_to_SD": false,
+  "copied_files": [],
+  "reason": "The mounted vfat filesystem is read-only (findmnt reports ro); creating the temporary update file failed with EROFS. Card ELF remains unchanged.",
+  "card_elf_sha256": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+  "verified_backup": "/home/alberto/Repos/Quake2/build/backups/quake2-before-performance-22ebcf661687d17f.elf",
+  "intended_elf_sha256": "325145993d027d237bb8be872bed540f8998094145d78cb8fe99ea8298155183"
+}

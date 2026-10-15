@@ -1,0 +1,130 @@
+{
+  "performance_observer": {
+    "binary": {
+      "sha256": "a458b651273b7bd10d8351b1689c2d60971cd170f06e4b5c26ea5d41bb52fcc2",
+      "bytes": 1009768
+    },
+    "source_manifest": "prepared.json",
+    "parent_manifest": "/home/alberto/Repos/openfpgaCore/docs/measurements/quake2-comprehensive-20261008/frame-pixels-v2",
+    "parent_manifest_sha256": "3b7d14d4fb84c1ef16cba0546638e8739379c517e427b20f34775b84e2d876a6",
+    "immutable_observer": true
+  },
+  "benchmark_script": {
+    "sha256": "8a645acb2888cf6af1fc21a1066cc261e6e8af7885449cb34e05b7aecd34c37f",
+    "bytes": 13083
+  },
+  "inputs_manifest": "prepared.json",
+  "toolchain": "riscv64-elf-gcc 15.2.0, RV32 release, GPU_PROFILE=0, USE_SDK_CONTAINER=0",
+  "normal_build_command": "make -C src/quake2 -j8 USE_SDK_CONTAINER=0 OBJ_DIR=/home/alberto/Repos/Quake2/.obj/quake2-perf-20261011 release",
+  "diagnostic_build_command": "make -C src/quake2 -j8 USE_SDK_CONTAINER=0 GPU_PROFILE=1 OBJ_DIR=/home/alberto/Repos/Quake2/.obj/quake2-perf-20261011-gpuprofile release",
+  "source_and_test_hashes": {
+    "src/quake2/src/client/refresh/gl1/gl1_surf.c": {
+      "sha256": "aefc97415c69bdaae613f651e398cecaa485dde5e371ef7d4eda94edd338076d",
+      "bytes": 31547
+    },
+    "src/quake2/src/client/refresh/gl1/gl1_light.c": {
+      "sha256": "b9aaa10709e0a200e30ac13fd3856899a035127c813527781b3c1ae0919a3d60",
+      "bytes": 13232
+    },
+    "src/quake2/openfpga/of_gl1.c": {
+      "sha256": "85cf939bf98ccae03dc4d4308b945c244d343a5166af6941d30ba8d1ffa4d0bb",
+      "bytes": 114345
+    },
+    "src/quake2/Makefile": {
+      "sha256": "af18bb2ba1b70482a7b7fe44d7e6ce4ab941aaff9b3c4ae3c3df993c215b0fc6",
+      "bytes": 14809
+    },
+    "tools/check_quake2_renderer.py": {
+      "sha256": "63c4fbbfa55c6c12a6b32915279c311d627e876828d1e8f9334df3f0e2c11f0f",
+      "bytes": 1813
+    },
+    "tools/tests/quake2_lightmap_history_test.c": {
+      "sha256": "95a67e2658996ce1d003ca72c8ee75f53a9fec42a34c5783be1a5a5b8e810662",
+      "bytes": 10443
+    },
+    "tools/tests/quake2_lightmap_bridge.c": {
+      "sha256": "bec2980a7a59f352b1240f539fa9f5dd469e31a4d81cabe636501b605b5dbb3c",
+      "bytes": 491
+    },
+    "tools/check_quake2_textures.py": {
+      "sha256": "68265cbdb26ff110ce4cc1b73d6c0c954f577b955876d7bd6ebfb1bfc918f91a",
+      "bytes": 3284
+    },
+    "tools/check_release_packaging.py": {
+      "sha256": "aea6a2c80eaaa7323948d0f4bdd21439a94f9eaead3b2496d19a9a240cffc3c2",
+      "bytes": 8341
+    },
+    "tools/check_quake2_gpu_profile.py": {
+      "sha256": "1aa93f4b9aff1fc69e63cd5aaef36e8673186f44d01d30e8c6f9003935bb211b",
+      "bytes": 17541
+    }
+  },
+  "build_log_hashes": {
+    "release-build.log": {
+      "sha256": "a2740a0038ab3cd983df859a387318ca7e82d5d1e042c832ed41ff6eb3abf6a9",
+      "bytes": 210441
+    },
+    "profile-build.log": {
+      "sha256": "7fd7a7acd2b78e3c123feacc8f23b288d92ee507006e40ada59601ff999c3d46",
+      "bytes": 213606
+    }
+  },
+  "baseline_lightmap_source": {
+    "sha256": "a74ba745203eb95a60387ceed5bf2cfb866f9fee519b50bcb5de1c756ca8e716",
+    "bytes": 31099
+  },
+  "ui_observer": {
+    "purpose": "Diagnostic chord/overlay and strict memory smoke test only; not used for candidate performance comparison.",
+    "binary": {
+      "sha256": "871ecea5204a3d80151cd63e272ad0d11bf7a9d0e6d060b84434b0436534d842",
+      "bytes": 1015360
+    },
+    "source_hashes": {
+      "app.c": "cae7c4701b4725f1a21ce1ecc5d0d964dc21c201efd58c28c666b74543f717d1",
+      "app.h": "d444dbf3d087815cc7d34d4a4c1a9917faf812b2f775c87d1e986911e278d69e",
+      "cache.c": "89bd4dd46a6b5b12677060d0aebb740094ebf5d3c59a677a6d51ed3f79a9e852",
+      "cache.h": "206412ae3cd9f48d859247f9c0255a36e544223adfbbb93ee6ee67bb93380c81",
+      "cpu.c": "9b5bf6362ffa349046e6ff851324d4bd507331df35699cfc895021fbf873fd7b",
+      "cpu.h": "186722f002e5c4a29e2cc122f9a165833dc7b102cfe3175269fa98538bea0815",
+      "cpu_exec.h": "84f9ec054ba8d722b6a5f58ac6bf8df7832ccd92f282447b3be1383c8ff1e478",
+      "cpu_ops.h": "4c8ffb042a49ce624320989ba4636770996426aecbf814fe003a07bbc6d2502f",
+      "env.c": "def67ebc198dace0a38816141204d5cfc162bbba039894cbd52bbc2085148c68",
+      "env.h": "0d6b5d61f42e902ac62a1d5876a732e135443ff3656d4dc41bad817dedcf8152",
+      "fpu.c": "34a01ce31d3ce85e4ad1924e0fc96ae8a01342f72827b943e70146aca4900fc0",
+      "fpu.h": "d202379c50462fad82d458cde5853f55a67b8caf1216a4f30cd6543c5f357ba3",
+      "fpu_fast.h": "07937e87d7d05c0209d80ffe37a436e58344676f1a6dd9825021f038c76281c9",
+      "gpu.c": "490262d55bb4c77c0a6b547e5e3ac73da78b433fae4042b9f22d84b19f058633",
+      "gpu.h": "275ab8b7d1ad3359d410243ebd7d0d82f7ee57e3ec684b62457762c2a7cfda38",
+      "gputest.c": "56b70f017f0b14ebece84660df07542d49564b2042e595f410cdbfa506d2a426",
+      "gpuvec.h": "e7e831555b366ff5852c13f6356f7344558232a318e2e3249629599765aa1b5f",
+      "lint.c": "c7bcba4b41ebcac1a80914d340c72e0e5ee19ef23266ccc925dfa6afa45b801c",
+      "lint.h": "357e975cc5507df08f5791b27a2071383ed78dc87eac57970cbdfd11edac9cf7",
+      "main.c": "6dedd343c655a4c2a8f529a70eef4a4f347be56ffb9035f8ec5c0890a85695b1",
+      "prof.c": "ade62acb8a0b997b319b96d8436eb5b0f045ff42b573e99fc9b9f1fd2b602271",
+      "prof.h": "7f3f0d7bf81efe6c5544c38ab042bb54c906df3afc4648a495aeeefbeb03a946",
+      "qelf.c": "9bb376ef503527aed0aaa93c6dccff7fa01d00dd513f28a8ac478b9c66f3f35f",
+      "qelf.h": "4e6b6e08715c550e9f27778b1716752a8ed210ba72959a3ed2b77c3942666669"
+    },
+    "command": "env -u SM64_GEOMETRY_CAP Q2_MENU_INPUT=220:17152,223:0 /tmp/quake2-menus/qsim/qsim .obj/quake2-perf-20261011-gpuprofile/app.elf --app /tmp/quake2-boot/demo.app --data-dir /tmp/quake2-menus/data-demo --out /tmp/quake2-perf-20261011/profile-ui --frames 230 --profile --mem strict --gpu-sched lazy --check-strict-invariant --ppm-start 228 --ppm-every 1",
+    "cwd": "/home/alberto/Repos/Quake2",
+    "inputs": {
+      "/tmp/quake2-boot/demo.app": {
+        "sha256": "7db2b4401c5a6201f71412d9d58c29bba98ec9162d70867b30dbc0ea9f0e276f",
+        "bytes": 276
+      },
+      "/tmp/quake2-menus/data-demo/config.cfg": {
+        "sha256": "907330935a4da2ad8ebf0d513e754a967a93b010f86370bb30700b7086d553c5",
+        "bytes": 518
+      },
+      "/tmp/quake2-menus/data-demo/pak0.pak": {
+        "sha256": "cae257182f34d3913f3d663e1d7cf865d668feda6af393d4ecf3e9e408b48d09",
+        "bytes": 49951322
+      }
+    },
+    "raw_summary_sha256": "8b225b5bfe62ad70c8ffa0c0b258504be167e3702b263e273f8a14eea97444ce",
+    "raw_frames_sha256": "e423c28251e805b5e359a86615dbd86e1eee7a51c312a747349ecf80cf015e00",
+    "raw_console_sha256": "ea1541e517eeefcf85d66c78af21140a6186626e8cdf1002cf9bf4e6af613489"
+  },
+  "raw_working_archive": "/tmp/quake2-perf-20261011",
+  "archive_policy": "No executable, game PAK, command trace or complete framebuffer trace is copied into this evidence directory. Their SHA-256 hashes and sizes are retained."
+}

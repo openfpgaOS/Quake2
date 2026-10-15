@@ -1,0 +1,166 @@
+--- a/src/quake2/src/common/shared/rand.c
++++ b/src/quake2/src/common/shared/rand.c
+@@ -25,13 +25,15 @@
+ #define QSIZE 0x200000
+ #endif
+ #define CNG (cng = 6906969069ULL * cng + 13579)
+-#define XS (xs ^= (xs << 13), xs ^= (xs >> 17), xs ^= (xs << 43))
+-#define KISS (B64MWC() + CNG + XS)
++/* xs was static-zero-initialized and was never assigned a nonzero seed.
++ * Its xorshift recurrence therefore returned zero on every call, including
++ * every reseed. Omit that dead component while preserving the complete MWC
++ * and CNG state (and thus the exact sequence across future randk_seed calls). */
++#define KISS (B64MWC() + CNG)
+ 
+ static uint64_t QARY[QSIZE];
+ static int j;
+ static uint64_t carry;
+-static uint64_t xs;
+ static uint64_t cng;
+ 
+ static uint64_t
+@@ -46,19 +48,52 @@
+ 	return QARY[j] = t - x;
+ }
+ 
++/* Preserve the original RV32 two's-complement result for INT32_MIN
++ * without invoking signed-negation overflow. The bit copy also avoids an
++ * implementation-defined out-of-range unsigned-to-signed conversion. */
++static inline int
++randk_abs(uint32_t value)
++{
++    uint32_t magnitude = (value >> 31) ? 0u - value : value;
++    int32_t result;
++    __builtin_memcpy(&result, &magnitude, sizeof result);
++    return result;
++}
++
+ /*
+  * Generate a pseudorandom
+  * integer >0.
+  */
+-int
++/* Preserve the existing call boundary: inlining the smaller generator under
++ * fast-math can unroll particle loops and change their float reassociation. */
++int __attribute__((noinline))
+ randk(void)
+ {
+-	int r;
++	return randk_abs((uint32_t)KISS);
++}
+ 
+-	r = (int)KISS;
+-	r = (r < 0) ? (r * -1) : r;
+-
+-	return r;
++/* Consume exactly count outputs while retaining generator state in registers.
++ * Callers must reserve their output work before calling: unused values cannot
++ * be discarded without changing the global gameplay random stream. */
++void __attribute__((noinline))
++randk_batch(int *out, unsigned count)
++{
++    int index = j;
++    uint64_t local_carry = carry;
++    uint64_t local_cng = cng;
++    for (unsigned n = 0; n < count; ++n)
++    {
++        index = (index + 1) & (QSIZE - 1);
++        uint64_t x = QARY[index];
++        uint64_t t = (x << 28) + local_carry;
++        local_carry = (x >> 36) - (t < x);
++        QARY[index] = t - x;
++        local_cng = 6906969069ULL * local_cng + 13579;
++        out[n] = randk_abs((uint32_t)(QARY[index] + local_cng));
++    }
++    j = index;
++    carry = local_carry;
++    cng = local_cng;
+ }
+ 
+ /*
+@@ -89,10 +124,10 @@
+ {
+ 	uint64_t i;
+ 
+-	/* Seed QARY[] with CNG+XS: */
++	/* Seed QARY[] with CNG (the original XS component was always zero): */
+ 	for (i = 0; i < QSIZE; i++)
+ 	{
+-		QARY[i] = CNG + XS;
++		QARY[i] = CNG;
+ 	}
+ 
+ 	/* Run through several rounds
+--- a/src/quake2/src/common/header/shared.h
++++ b/src/quake2/src/common/header/shared.h
+@@ -422,6 +422,7 @@
+ 
+ /* Random number generator */
+ int randk(void);
++void randk_batch(int *out, unsigned count);
+ float frandk(void);
+ float crandk(void);
+ void randk_seed(void);
+--- a/src/quake2/src/client/cl_particles.c
++++ b/src/quake2/src/client/cl_particles.c
+@@ -55,6 +55,9 @@
+ 	int i, j;
+ 	cparticle_t *p;
+ 	float d;
++#ifdef YQ2_OPENFPGA
++	int random[9];
++#endif
+ 
+ 	for (i = 0; i < count; i++)
+ 	{
+@@ -68,21 +71,50 @@
+ 		p->next = active_particles;
+ 		active_particles = p;
+ 
++#ifdef YQ2_OPENFPGA
++		randk_batch(random, 9);
++#endif
+ 		p->time = cl.time;
++#ifdef YQ2_OPENFPGA
++		p->color = color + (random[0] & 7);
++		d = random[1] & 31;
++#else
+ 		p->color = color + (randk() & 7);
+ 		d = randk() & 31;
++#endif
+ 
+ 		for (j = 0; j < 3; j++)
+ 		{
++#ifdef YQ2_OPENFPGA
++			/* Match the deployed RV32 fast-math operation order. Removing
++			 * the RNG calls otherwise allows a different position FMA. */
++			float position = __builtin_fmaf(d, dir[j],
++			                                 (float)((random[2 + 2*j] & 7) - 4));
++#if defined(__riscv)
++			__asm__("" : "+f"(position));
++#endif
++			p->org[j] = org[j] + position;
++			float velocity = __builtin_fmaf((float)(random[3 + 2*j] & 32767),
++			                                 2.0f / 32767.0f, -1.0f);
++#if defined(__riscv)
++			__asm__("" : "+f"(velocity));
++#endif
++			p->vel[j] = velocity * 20;
++#else
+ 			p->org[j] = org[j] + ((randk() & 7) - 4) + d * dir[j];
+ 			p->vel[j] = crandk() * 20;
++#endif
+ 		}
+ 
+ 		p->accel[0] = p->accel[1] = 0;
+ 		p->accel[2] = -PARTICLE_GRAVITY + 0.2f;
+ 		p->alpha = 1.0;
+ 
++#ifdef YQ2_OPENFPGA
++		p->alphavel = -1.0 / (0.5 + ((random[8] & 32767) * (1.0 / 32767)) * 0.3);
++#else
+ 		p->alphavel = -1.0 / (0.5 + frandk() * 0.3);
++#endif
+ 	}
+ }
+ 

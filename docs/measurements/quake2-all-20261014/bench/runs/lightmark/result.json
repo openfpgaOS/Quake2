@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "label": "lightmark",
+  "elf_sha256": "b32948509ca0271763367e193b42b09ef6f251faa18352d1e50ef0b1ed2fb28d",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 5151906.7029411765,
+      "words_per_frame": 36137.07352941176
+    },
+    {
+      "workload": "sound",
+      "steady_frames": 100,
+      "cycles_per_frame": 6181351.58,
+      "words_per_frame": 45483.03
+    },
+    {
+      "workload": "live",
+      "steady_frames": 100,
+      "cycles_per_frame": 5601849.51,
+      "words_per_frame": 31490.0
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+Quake2 geometry worker: remaining timing diagnosis, 2026-10-11
+
+Scope: read-only inspection of worker-q2-mux-seed2. No RTL change is
+implemented by this diagnosis. The later full-performance compiler trial
+is separate and may change placement and the worst paths.
+
+The functional app/worker checks pass, but this fitted core is not qualified
+at its unchanged 100 MHz target. Slow-85 setup slack is -1.593 ns; slow-0 is
+-1.261 ns. Hold, recovery, removal and pulse-width summaries pass at all four
+reported corners. The 100 MHz domain's reported restricted Fmax is 86.26 MHz.
+The actual mux-fit uses 1,843/1,848 LABs, 16,912/18,480 ALMs and 303/308 M10Ks.
+Only five LABs remain despite apparent ALM headroom.
+
+Concrete remaining failures (slow 1100 mV, 85 C):
+
+  Path                                    Slack    Data delay  Logic levels
+  derive state -> shared DSP input         -1.593   11.651 ns   7
+  SDRAM state -> output DQ register        -1.116   11.750 ns   3
+  framebuffer address -> blend destination -1.049   11.075 ns   7
+  CPU branch/history -> GShare RAM address -0.969   10.670 ns   6
+  framebuffer barrier -> texture cache FSM -0.918   10.658 ns   9
+
+The slow-0 top twenty also include input-ring address -> M10K address
+at -0.933 ns. These are independent paths, not one failure repeated under
+different names. Fixing only the worst DSP path will not close this netlist.
+
+Worst path: dstate.DRV_PROD_L0 -> dsp_a[19]. Fourteen of the twenty reported
+slow-85 paths are the same shared DSP selector family. Its launch state has
+fanout 102. Routing consumes 7.630 ns (65%) of the 11.651 ns data delay; the
+remaining 4.021 ns is cells. The path passes seven selection/reset LUT levels
+before reaching the DSP input register. It is not the multiplier product
+or the independent geometry worker's matrix arithmetic.
+
+The selected gpu_core.v currently defaults shared DSP operands every cycle
+(lines 6764-6791), then overrides them from the derive state machine
+(DRV_PROD_L0/L1/L2C0 at 8194-8237; plane products/scales at 8397-8474).
+This preserves DSP clock-enable timing but leaves a broad state-controlled
+operand mux. The PSS client already separates operand data from ownership
+qualification at lines 6010-6040. The derive client does not.
+
+Best next focused experiment: give derive its own state-only operand bus,
+then select client ownership once near the shared DSP inputs. Preserve
+defaults, reset behavior, live launch cycles and all arithmetic exactly.
+This applies an existing local pattern; it is a proposal, not a proven
+timing improvement. Compare every live operand and resulting command/pixel,
+then rerun fit and all-corner timing.
+
+If that still leaves too much combinational selection, the next architectural
+cut is registered per-client operand selection plus an operation tag before
+the final DSP input select. Retiming derive launch/capture states must retain
+one product launch per cycle where the current L0/L1/L2 sequence pipelines
+three vertices. Added latency must be measured, not assumed to overlap all
+raster work. Do not start by adding another wide multiplier bank: only five
+LABs are free and routing dominates the current path.
+
+Other cones must be revisited after the new placement. Their current
+provenance provides specific next targets:
+
+* SDRAM: state decoder -> halfword/source selection -> phy_dq_out. Routing
+  is 81% of delay, including 3.166 ns and 4.665 ns long routes. The three
+  live sources are captured word low/high halves and burstwr_data
+  (os30/io_sdram.v:770,792,999). Output-source predecode/pipeline or placement
+  is a better target than changing SDRAM timing or transaction semantics.
+* Blend: p3_fb_addr -> cbw_p3_hit_w -> fbss/capture selection -> cb_dst_r.
+  Address comparison qualifies both state advance and destination capture
+  (gpu_core.v:5315-5329,10236-10239). Separating harmless destination data
+  capture from the hit/valid decision may remove late control from the DSP
+  operand data path, but coherency/commit ordering needs proof.
+* Cache: fbwq_req_valid -> fb_read_barrier_clear -> render-cache ready ->
+  tex_axi_arready -> texture-cache state. This is a nine-level cross-block
+  ready/ownership chain; a registered request/skid boundary is a concrete
+  architectural option, with explicit drain/fence/backpressure testing.
+* CPU: learned branch/history update -> history/hash bypass -> GShare port-B
+  address selection. It is not justified to remove predictor correctness or
+  speculate about a CPU redesign from this one path; assess after placement.
+
+Source and report hashes and all forty reported slow-corner paths are in
+remaining-timing-bottleneck.json. No source was modified. The already frozen
+functional archive remains unchanged.
+
+Frequency tradeoff: at 86.26 MHz a cycle is 15.93% longer than at 100 MHz.
+That exceeds the app's measured 2.40-4.64% modeled CPU-cycle reduction.
+Lowering frequency therefore cannot be called a performance win based on
+these results. Functional simulation establishes output correctness; it does
+not establish timing margin, reliable hardware operation or Pocket FPS.

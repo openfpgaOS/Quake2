@@ -1,0 +1,37 @@
+{
+  "source_sha256": "f3685d901a8688ff9c62cb9e4259a61d04e45fe646532ebc6c744e617df81b1b",
+  "selected_seed": 16,
+  "selection": {
+    "all_seeds_attempted": true,
+    "eligible_seeds": [
+      16,
+      30
+    ],
+    "selected_seed": 16,
+    "selected_timing_closed_at_100_mhz": false,
+    "criterion": "100 MHz closure first, then highest worst-corner restricted main Fmax among >90 MHz candidates with clean cross-clock/input setup and nonsetup/nonmain checks."
+  },
+  "configured_mhz": 100,
+  "minimum_main_restricted_fmax_mhz": 90.69,
+  "timing_closed_at_configured_100_mhz": false,
+  "bitstream_sha256": "7c7021e65b0bf02b5522be9b184bb9e36497f989f403149b9f98fe1ebbe82551",
+  "app_sha256": "10581bdb05e98c87dcd08abb2798549267793920f6c91e1c6be964b0dd9fb636",
+  "resources": {
+    "ALMs": {
+      "used": 17995,
+      "available": 18480
+    },
+    "M10Ks": {
+      "used": 308,
+      "available": 308
+    },
+    "DSPs": {
+      "used": 42,
+      "available": 66
+    },
+    "LABs": {
+      "used": 1848,
+      "available": 1848
+    }
+  }
+}

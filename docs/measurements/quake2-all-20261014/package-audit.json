@@ -1,0 +1,416 @@
+{
+  "passed": true,
+  "failed_checks": [],
+  "checks": {
+    "manifest_payload": {
+      "passed": true,
+      "actual": {
+        "core.json": {
+          "sha256": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4",
+          "bytes": 977
+        },
+        "os30.rbf_r": {
+          "sha256": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+          "bytes": 2180984
+        },
+        "install.py": {
+          "sha256": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2",
+          "bytes": 8726
+        },
+        "quake2.elf": {
+          "sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+          "bytes": 1791064
+        },
+        "quake2-gpuprofile.elf": {
+          "sha256": "53341f8e498b006e96b1a04177de532af65f1c8c7ac7a5865daf6fb8dd6ee92e",
+          "bytes": 1774912
+        },
+        "manifest.json": {
+          "sha256": "c1ca95fd0deaeab5014a026b362d66675acfb8cca21d96f80063b25b662552f5",
+          "bytes": 1859
+        },
+        "README.txt": {
+          "sha256": "683cf083c9fae72a2dd10f7548516f9d33f5d2e7cc2cba2e540eb461dcc3b66e",
+          "bytes": 1464
+        }
+      }
+    },
+    "staging_receipt": {
+      "passed": true,
+      "zip_sha256": "409210d30d6d7e98a56051cd2e21ca0f2c852a95618381c37fd842029592274b"
+    },
+    "binary_reproducibility": {
+      "passed": true,
+      "sha256": {
+        "/home/alberto/Repos/Quake2/build/experimental/quake2-all-20261014/deployment/quake2.elf": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+        "/tmp/quake2-all-20261014/combined-final-obj/app.elf": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+        "/tmp/quake2-all-20261014/production-obj/app.elf": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+        "/home/alberto/Repos/Quake2/build/experimental/quake2-all-20261014/deployment/quake2-gpuprofile.elf": "53341f8e498b006e96b1a04177de532af65f1c8c7ac7a5865daf6fb8dd6ee92e",
+        "/tmp/quake2-all-20261014/profile-obj/app.elf": "53341f8e498b006e96b1a04177de532af65f1c8c7ac7a5865daf6fb8dd6ee92e"
+      }
+    },
+    "zip_exact_payload": {
+      "passed": true,
+      "names": [
+        "deployment/README.txt",
+        "deployment/core.json",
+        "deployment/install.py",
+        "deployment/manifest.json",
+        "deployment/os30.rbf_r",
+        "deployment/quake2-gpuprofile.elf",
+        "deployment/quake2.elf"
+      ]
+    },
+    "installer_matches_reviewed_source": {
+      "passed": true,
+      "sha256": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2"
+    },
+    "unchanged_core_and_limitations": {
+      "passed": true,
+      "timing_qualified": false,
+      "worst_setup_slack_ns": -1.038,
+      "physical_Pocket_tested": false
+    },
+    "source_inventory_and_selected_pins": {
+      "passed": true,
+      "baseline_inputs": 716,
+      "selected_files": 10,
+      "changed_baseline_files": [
+        "src/quake2/openfpga/of_gl1.c",
+        "src/quake2/openfpga/of_world.h",
+        "src/quake2/src/client/refresh/gl1/gl1_light.c",
+        "src/quake2/src/client/refresh/gl1/gl1_main.c",
+        "src/quake2/src/client/refresh/gl1/gl1_surf.c",
+        "tools/check_quake2_renderer.py",
+        "tools/tests/quake2_lightmap_bridge.c",
+        "tools/tests/quake2_lightmap_history_test.c"
+      ],
+      "new_selected_files": [
+        "tools/tests/quake2_vertexlight_test.c",
+        "tools/tests/quake2_particledirect_test.c"
+      ],
+      "mismatches": []
+    },
+    "previous_protected_artifacts": {
+      "passed": true,
+      "first_inventory": 89,
+      "second_inventory": 49,
+      "unique_files": 113,
+      "conflicts": [],
+      "mismatches": []
+    },
+    "extracted_installer_copy_profile_restore": {
+      "passed": true,
+      "steps": [
+        {
+          "profile": false,
+          "preflight": {
+            "checked_at_utc": "2026-10-14T16:31:39.716934+00:00",
+            "target": "/tmp/quake2-all-20261014/package-audit/card",
+            "profile": false,
+            "deployed": false,
+            "timing_qualified": false,
+            "changed_files": [],
+            "intended": {
+              "Assets/quake2/common/quake2.elf": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            },
+            "session_mount_readonly": false,
+            "preflight_passed": true
+          },
+          "install": {
+            "checked_at_utc": "2026-10-14T16:31:39.722669+00:00",
+            "target": "/tmp/quake2-all-20261014/package-audit/card",
+            "profile": false,
+            "deployed": true,
+            "timing_qualified": false,
+            "changed_files": [
+              "Assets/quake2/common/quake2.elf",
+              "Cores/thinkelastic.quake2/os30.rbf_r",
+              "Cores/thinkelastic.quake2/core.json"
+            ],
+            "intended": {
+              "Assets/quake2/common/quake2.elf": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            },
+            "session_mount_readonly": false,
+            "backup": "/tmp/quake2-all-20261014/package-audit/extracted/deployment/backups/before-20261014T163139Z-som5khg7",
+            "before": {
+              "Assets/quake2/common/quake2.elf": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            }
+          },
+          "restore": {
+            "checked_at_utc": "2026-10-14T16:31:39.796170+00:00",
+            "target": "/tmp/quake2-all-20261014/package-audit/card",
+            "profile": false,
+            "deployed": true,
+            "timing_qualified": false,
+            "changed_files": [
+              "Assets/quake2/common/quake2.elf",
+              "Cores/thinkelastic.quake2/os30.rbf_r",
+              "Cores/thinkelastic.quake2/core.json"
+            ],
+            "intended": {
+              "Assets/quake2/common/quake2.elf": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            },
+            "session_mount_readonly": false,
+            "backup": "/tmp/quake2-all-20261014/package-audit/extracted/deployment/backups/before-20261014T163139Z-oy7s479v",
+            "before": {
+              "Assets/quake2/common/quake2.elf": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            }
+          },
+          "all_target_bytes_restored": true,
+          "other_files_preserved": true
+        },
+        {
+          "profile": true,
+          "preflight": {
+            "checked_at_utc": "2026-10-14T16:31:39.811397+00:00",
+            "target": "/tmp/quake2-all-20261014/package-audit/card",
+            "profile": true,
+            "deployed": false,
+            "timing_qualified": false,
+            "changed_files": [],
+            "intended": {
+              "Assets/quake2/common/quake2.elf": "53341f8e498b006e96b1a04177de532af65f1c8c7ac7a5865daf6fb8dd6ee92e",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            },
+            "session_mount_readonly": false,
+            "preflight_passed": true
+          },
+          "install": {
+            "checked_at_utc": "2026-10-14T16:31:39.816935+00:00",
+            "target": "/tmp/quake2-all-20261014/package-audit/card",
+            "profile": true,
+            "deployed": true,
+            "timing_qualified": false,
+            "changed_files": [
+              "Assets/quake2/common/quake2.elf",
+              "Cores/thinkelastic.quake2/os30.rbf_r",
+              "Cores/thinkelastic.quake2/core.json"
+            ],
+            "intended": {
+              "Assets/quake2/common/quake2.elf": "53341f8e498b006e96b1a04177de532af65f1c8c7ac7a5865daf6fb8dd6ee92e",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            },
+            "session_mount_readonly": false,
+            "backup": "/tmp/quake2-all-20261014/package-audit/extracted/deployment/backups/before-20261014T163139Z-6lgssw_a",
+            "before": {
+              "Assets/quake2/common/quake2.elf": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            }
+          },
+          "restore": {
+            "checked_at_utc": "2026-10-14T16:31:39.833122+00:00",
+            "target": "/tmp/quake2-all-20261014/package-audit/card",
+            "profile": false,
+            "deployed": true,
+            "timing_qualified": false,
+            "changed_files": [
+              "Assets/quake2/common/quake2.elf",
+              "Cores/thinkelastic.quake2/os30.rbf_r",
+              "Cores/thinkelastic.quake2/core.json"
+            ],
+            "intended": {
+              "Assets/quake2/common/quake2.elf": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            },
+            "session_mount_readonly": false,
+            "backup": "/tmp/quake2-all-20261014/package-audit/extracted/deployment/backups/before-20261014T163139Z-vlexr96k",
+            "before": {
+              "Assets/quake2/common/quake2.elf": "53341f8e498b006e96b1a04177de532af65f1c8c7ac7a5865daf6fb8dd6ee92e",
+              "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+              "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+            }
+          },
+          "all_target_bytes_restored": true,
+          "other_files_preserved": true
+        }
+      ],
+      "negative_wrong_os": {
+        "checked_at_utc": "2026-10-14T16:31:39.849577+00:00",
+        "target": "/tmp/quake2-all-20261014/package-audit/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "OS/loader differs from the tested pairing: Assets/quake2/common/os.bin"
+      },
+      "source_package_untouched": true
+    },
+    "worker_all_workload_receipts": {
+      "passed": true,
+      "results": [
+        {
+          "workload": "main",
+          "change_percent": -6.2277116901349405,
+          "candidate_cycles_per_frame": 4834583.0264705885,
+          "baseline_cycles_per_frame": 5155662.844117647
+        },
+        {
+          "workload": "sound",
+          "change_percent": -5.352374514100955,
+          "candidate_cycles_per_frame": 5853759.64,
+          "baseline_cycles_per_frame": 6184792.92
+        },
+        {
+          "workload": "live",
+          "change_percent": -9.234857736808522,
+          "candidate_cycles_per_frame": 5094101.02,
+          "baseline_cycles_per_frame": 5612397.99
+        }
+      ]
+    },
+    "rtl_samples_link_to_selected_binary": {
+      "passed": true,
+      "frames": [
+        20,
+        80,
+        180,
+        300
+      ],
+      "crosscheck_sha256": "66683f81f6ff2195ff57edb95d2697417d9f7d8280ce86f2526ffa70f530a5f1"
+    },
+    "package_remains_unmodified": {
+      "passed": true
+    },
+    "compatibility_and_profile_receipts": {
+      "passed": true,
+      "results": [
+        {
+          "comparison": "combined-cpu-vs-baseline-cpu",
+          "passed": true,
+          "sha256": "df2d90a575145fb80a747a17e0e47577ef1c6015b8043da0e11dbee69c098235",
+          "candidate_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+          "baseline_elf_sha256": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9"
+        },
+        {
+          "comparison": "combined-inline-vs-baseline-inline",
+          "passed": true,
+          "sha256": "746a02538c1709a8305ef3c6060eb3ad7b6f7ab1bce71974c1084c796157b537",
+          "candidate_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+          "baseline_elf_sha256": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9"
+        },
+        {
+          "comparison": "combined-profile-vs-combined-final",
+          "passed": true,
+          "sha256": "79e79ce107361f133201c0cbf597f380bdbf502ce5812931c48845623183bc68",
+          "candidate_elf_sha256": "53341f8e498b006e96b1a04177de532af65f1c8c7ac7a5865daf6fb8dd6ee92e",
+          "baseline_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac"
+        }
+      ]
+    },
+    "host_and_geometry_profile_receipts": {
+      "passed": true,
+      "host_groups": [
+        "renderer",
+        "worldgeometry",
+        "particledirect",
+        "aliascache",
+        "aliasmesh",
+        "light",
+        "lightmap_history",
+        "vertexlight",
+        "image",
+        "models",
+        "warp",
+        "sound",
+        "network",
+        "videomenu",
+        "input",
+        "options"
+      ],
+      "log_sha256": {
+        "combined-renderer.log": "5393df9a2190597990bed884d54493a56b4f1dcd80d15962d659c64ca6a4b97f",
+        "combined-geometry.log": "1e251892c9f48029b8b744249037c105a4e32ef3ab1bf118cb6552ac60443301",
+        "combined-gpuprofile.log": "1f9558c1be48b7d1a6ae6423cc751d0b6d23c37f4777fa43ecb6f39702fe269a"
+      },
+      "profile_source_hashes_current": true,
+      "scope": "Reviewed existing successful test receipts; broad suites were not rerun during package audit."
+    },
+    "rtl_recorded_buffers_exact": {
+      "passed": true,
+      "buffers": [
+        {
+          "frame": 20,
+          "kind": "rgb565",
+          "exact": true,
+          "bytes": 153600,
+          "sha256": "2db82b0ed70fd158cd5db9a8fdcbe4b87cd576cf0b00e2b0ca7e519492b31829"
+        },
+        {
+          "frame": 20,
+          "kind": "depth",
+          "exact": true,
+          "bytes": 153600,
+          "sha256": "5f46f274cbf3cc91362ed1d8e158f207bdc926bbab6056c8834570283e00348a"
+        },
+        {
+          "frame": 80,
+          "kind": "rgb565",
+          "exact": true,
+          "bytes": 153600,
+          "sha256": "07bc33670a457532f5d5cd548bd0fd8f37297dff6ce5f1b963de02330eec1c2f"
+        },
+        {
+          "frame": 80,
+          "kind": "depth",
+          "exact": true,
+          "bytes": 153600,
+          "sha256": "cc457c900b4647ed05743dfa17e8bccf47e4f5f9dfd69c30eab6e4c2f1b922bc"
+        },
+        {
+          "frame": 180,
+          "kind": "rgb565",
+          "exact": true,
+          "bytes": 153600,
+          "sha256": "7f4a3191fb6b7e59685d4d27b61b96cb3e1c7b85f44abe0536c24da3a31a1adc"
+        },
+        {
+          "frame": 180,
+          "kind": "depth",
+          "exact": true,
+          "bytes": 153600,
+          "sha256": "2403ffab168ed03973f8029695f31dda0ad8bc86793ec474d2615f850cb40c08"
+        },
+        {
+          "frame": 300,
+          "kind": "rgb565",
+          "exact": true,
+          "bytes": 153600,
+          "sha256": "bc44251a648d125b7eea685bdac1ecf9bdb10dfa8bf4ed2ec308bb9753ef35fe"
+        },
+        {
+          "frame": 300,
+          "kind": "depth",
+          "exact": true,
+          "bytes": 153600,
+          "sha256": "813b8bb0381093e87bd8758c6c14c3f997ace555d550eb69730c75dce5ce975e"
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "Audit reruns installer on a temporary copied card layout only; physical SD deployment was not performed.",
+    "Existing FPGA core remains not timing-qualified at configured100MHz (setup slack -1.038ns).",
+    "CPU timings are scalar-model estimates; RTL checks cover four exact color/depth samples, not physical Pocket FPS."
+  ],
+  "auditor": "model_optimize independent package audit",
+  "deployment_status": {
+    "performed_by_audit": false,
+    "current_preflight_error": "Expected existing, unredirected file: /run/media/alberto/POCKETDEV/Assets/quake2/common/os.bin",
+    "note": "Current preflight stops at the absent/unredirected OS payload check, before mount-writability is tested."
+  }
+}

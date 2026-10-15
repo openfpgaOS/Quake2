@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "/tmp/quake2-gpu-20261011/bench/qsim/qsim",
+    "/tmp/quake2-gpu-20261011/bench/elf/world-leaf-v6.elf",
+    "--out",
+    "/tmp/quake2-gpu-20261011/bench/runs/world-leaf-v6/live/full",
+    "--app",
+    "/tmp/quake2-gpu-20261011/bench/inputs/live/quake2.app",
+    "--data-dir",
+    "/tmp/quake2-gpu-20261011/bench/inputs/live/data",
+    "--profile",
+    "--frames",
+    "120",
+    "--max-insns",
+    "4e9",
+    "--gpu-sched",
+    "eager",
+    "--mem",
+    "flat",
+    "--no-normalize-build-stamp",
+    "--label",
+    "world-leaf-v6-live-full"
+  ],
+  "cwd": "/tmp/quake2-gpu-20261011/bench/inputs/live",
+  "environment": {
+    "SM64_GEOMETRY_CAP": "1",
+    "Q2_GPU_WORKER_CAP": "1",
+    "QSIM_COMMAND_TRACE": "/tmp/quake2-gpu-20261011/bench/runs/world-leaf-v6/live/commands.bin",
+    "QSIM_FRAME_PIXELS": "/tmp/quake2-gpu-20261011/bench/runs/world-leaf-v6/live/pixels.bin"
+  }
+}

@@ -1,0 +1,173 @@
+
+/tmp/quake2-cpu-opt-20261014/trig/obj/app.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+1040fa40 <ofq2_trig_reuse.lto_priv.0>:
+1040fa40:	e00507d3          	fmv.x.w	a5,fa0
+1040fa44:	80000637          	lui	a2,0x80000
+1040fa48:	0e000737          	lui	a4,0xe000
+1040fa4c:	00c7e6b3          	or	a3,a5,a2
+1040fa50:	b9800637          	lui	a2,0xb9800
+1040fa54:	8e91                	sub	a3,a3,a2
+1040fa56:	0ed76c63          	bltu	a4,a3,1040fb4e <ofq2_trig_reuse.lto_priv.0+0x10e>
+1040fa5a:	003025f3          	frcsr	a1
+1040fa5e:	0055d713          	srli	a4,a1,0x5
+1040fa62:	8b1d                	andi	a4,a4,7
+1040fa64:	4691                	li	a3,4
+1040fa66:	0ee6e463          	bltu	a3,a4,1040fb4e <ofq2_trig_reuse.lto_priv.0+0x10e>
+1040fa6a:	0107d693          	srli	a3,a5,0x10
+1040fa6e:	9e378637          	lui	a2,0x9e378
+1040fa72:	9b160613          	addi	a2,a2,-1615 # 9e3779b1 <__bss_end+0x8d4dd411>
+1040fa76:	8ebd                	xor	a3,a3,a5
+1040fa78:	02c686b3          	mul	a3,a3,a2
+1040fa7c:	00371613          	slli	a2,a4,0x3
+1040fa80:	106598b7          	lui	a7,0x10659
+1040fa84:	7139                	addi	sp,sp,-64
+1040fa86:	72488893          	addi	a7,a7,1828 # 10659724 <ofq2_trig_cache>
+1040fa8a:	de06                	sw	ra,60(sp)
+1040fa8c:	dc22                	sw	s0,56(sp)
+1040fa8e:	da26                	sw	s1,52(sp)
+1040fa90:	883e                	mv	a6,a5
+1040fa92:	82e9                	srli	a3,a3,0x1a
+1040fa94:	00269713          	slli	a4,a3,0x2
+1040fa98:	9736                	add	a4,a4,a3
+1040fa9a:	070e                	slli	a4,a4,0x3
+1040fa9c:	9746                	add	a4,a4,a7
+1040fa9e:	00072883          	lw	a7,0(a4) # e000000 <_start-0x2400000>
+1040faa2:	0cf88b63          	beq	a7,a5,1040fb78 <ofq2_trig_reuse.lto_priv.0+0x138>
+1040faa6:	01472883          	lw	a7,20(a4)
+1040faaa:	13088063          	beq	a7,a6,1040fbca <ofq2_trig_reuse.lto_priv.0+0x18a>
+1040faae:	d84a                	sw	s2,48(sp)
+1040fab0:	d64e                	sw	s3,44(sp)
+1040fab2:	01072883          	lw	a7,16(a4)
+1040fab6:	0078f893          	andi	a7,a7,7
+1040faba:	0a089263          	bnez	a7,1040fb5e <ofq2_trig_reuse.lto_priv.0+0x11e>
+1040fabe:	105bd8b7          	lui	a7,0x105bd
+1040fac2:	00088893          	mv	a7,a7
+1040fac6:	4e05                	li	t3,1
+1040fac8:	00251313          	slli	t1,a0,0x2
+1040facc:	98b6                	add	a7,a7,a3
+1040face:	00a30eb3          	add	t4,t1,a0
+1040fad2:	4685                	li	a3,1
+1040fad4:	adc88423          	sb	t3,-1336(a7) # 105bcac8 <ofq2_trig_victim>
+1040fad8:	01072023          	sw	a6,0(a4)
+1040fadc:	cb10                	sw	a2,16(a4)
+1040fade:	006e8493          	addi	s1,t4,6
+1040fae2:	00a69433          	sll	s0,a3,a0
+1040fae6:	ca3e                	sw	a5,20(sp)
+1040fae8:	ce1a                	sw	t1,28(sp)
+1040faea:	cc2e                	sw	a1,24(sp)
+1040faec:	c83a                	sw	a4,16(sp)
+1040faee:	89aa                	mv	s3,a0
+1040faf0:	1ade00ef          	jal	104f049c <__errno_location>
+1040faf4:	411c                	lw	a5,0(a0)
+1040faf6:	c62a                	sw	a0,12(sp)
+1040faf8:	00052023          	sw	zero,0(a0)
+1040fafc:	893e                	mv	s2,a5
+1040fafe:	47d2                	lw	a5,20(sp)
+1040fb00:	f00787d3          	fmv.w.x	fa5,a5
+1040fb04:	00101073          	fsflags	zero
+1040fb08:	4372                	lw	t1,28(sp)
+1040fb0a:	1052a6b7          	lui	a3,0x1052a
+1040fb0e:	bf068693          	addi	a3,a3,-1040 # 10529bf0 <ofq2_trig_functions>
+1040fb12:	969a                	add	a3,a3,t1
+1040fb14:	4294                	lw	a3,0(a3)
+1040fb16:	f0078553          	fmv.w.x	fa0,a5
+1040fb1a:	9682                	jalr	a3
+1040fb1c:	00102673          	frflags	a2
+1040fb20:	45e2                	lw	a1,24(sp)
+1040fb22:	20a507d3          	fmv.s	fa5,fa0
+1040fb26:	01f5f693          	andi	a3,a1,31
+1040fb2a:	8ed1                	or	a3,a3,a2
+1040fb2c:	00169073          	fsflags	a3
+1040fb30:	4532                	lw	a0,12(sp)
+1040fb32:	e00787d3          	fmv.x.w	a5,fa5
+1040fb36:	4742                	lw	a4,16(sp)
+1040fb38:	4114                	lw	a3,0(a0)
+1040fb3a:	c2cd                	beqz	a3,1040fbdc <ofq2_trig_reuse.lto_priv.0+0x19c>
+1040fb3c:	5942                	lw	s2,48(sp)
+1040fb3e:	59b2                	lw	s3,44(sp)
+1040fb40:	50f2                	lw	ra,60(sp)
+1040fb42:	5462                	lw	s0,56(sp)
+1040fb44:	54d2                	lw	s1,52(sp)
+1040fb46:	f0078553          	fmv.w.x	fa0,a5
+1040fb4a:	6121                	addi	sp,sp,64
+1040fb4c:	8082                	ret
+1040fb4e:	1052a7b7          	lui	a5,0x1052a
+1040fb52:	050a                	slli	a0,a0,0x2
+1040fb54:	bf078793          	addi	a5,a5,-1040 # 10529bf0 <ofq2_trig_functions>
+1040fb58:	97aa                	add	a5,a5,a0
+1040fb5a:	439c                	lw	a5,0(a5)
+1040fb5c:	8782                	jr	a5
+1040fb5e:	02472883          	lw	a7,36(a4)
+1040fb62:	0078f893          	andi	a7,a7,7
+1040fb66:	0a089063          	bnez	a7,1040fc06 <ofq2_trig_reuse.lto_priv.0+0x1c6>
+1040fb6a:	105bd8b7          	lui	a7,0x105bd
+1040fb6e:	0751                	addi	a4,a4,20
+1040fb70:	00088893          	mv	a7,a7
+1040fb74:	4e01                	li	t3,0
+1040fb76:	bf89                	j	1040fac8 <ofq2_trig_reuse.lto_priv.0+0x88>
+1040fb78:	01072883          	lw	a7,16(a4)
+1040fb7c:	0388f313          	andi	t1,a7,56
+1040fb80:	f2c313e3          	bne	t1,a2,1040faa6 <ofq2_trig_reuse.lto_priv.0+0x66>
+1040fb84:	4805                	li	a6,1
+1040fb86:	105bd637          	lui	a2,0x105bd
+1040fb8a:	00060613          	mv	a2,a2
+1040fb8e:	96b2                	add	a3,a3,a2
+1040fb90:	ad068423          	sb	a6,-1336(a3)
+1040fb94:	00251313          	slli	t1,a0,0x2
+1040fb98:	4685                	li	a3,1
+1040fb9a:	00a696b3          	sll	a3,a3,a0
+1040fb9e:	00a30633          	add	a2,t1,a0
+1040fba2:	8436                	mv	s0,a3
+1040fba4:	0619                	addi	a2,a2,6 # 105bd006 <map_cmodels.lto_priv.0+0x41e>
+1040fba6:	0116f6b3          	and	a3,a3,a7
+1040fbaa:	84b2                	mv	s1,a2
+1040fbac:	cead                	beqz	a3,1040fc26 <ofq2_trig_reuse.lto_priv.0+0x1e6>
+1040fbae:	050a                	slli	a0,a0,0x2
+1040fbb0:	953a                	add	a0,a0,a4
+1040fbb2:	415c                	lw	a5,4(a0)
+1040fbb4:	00c8d8b3          	srl	a7,a7,a2
+1040fbb8:	01f8f893          	andi	a7,a7,31
+1040fbbc:	f00787d3          	fmv.w.x	fa5,a5
+1040fbc0:	0018a073          	csrs	fflags,a7
+1040fbc4:	e00787d3          	fmv.x.w	a5,fa5
+1040fbc8:	bfa5                	j	1040fb40 <ofq2_trig_reuse.lto_priv.0+0x100>
+1040fbca:	02472883          	lw	a7,36(a4)
+1040fbce:	0388f313          	andi	t1,a7,56
+1040fbd2:	ecc31ee3          	bne	t1,a2,1040faae <ofq2_trig_reuse.lto_priv.0+0x6e>
+1040fbd6:	0751                	addi	a4,a4,20
+1040fbd8:	4801                	li	a6,0
+1040fbda:	b775                	j	1040fb86 <ofq2_trig_reuse.lto_priv.0+0x146>
+1040fbdc:	00299693          	slli	a3,s3,0x2
+1040fbe0:	01252023          	sw	s2,0(a0)
+1040fbe4:	96ba                	add	a3,a3,a4
+1040fbe6:	e2dc                	fsw	fa5,4(a3)
+1040fbe8:	4b14                	lw	a3,16(a4)
+1040fbea:	00961633          	sll	a2,a2,s1
+1040fbee:	f0078553          	fmv.w.x	fa0,a5
+1040fbf2:	8ec1                	or	a3,a3,s0
+1040fbf4:	8ed1                	or	a3,a3,a2
+1040fbf6:	cb14                	sw	a3,16(a4)
+1040fbf8:	50f2                	lw	ra,60(sp)
+1040fbfa:	5462                	lw	s0,56(sp)
+1040fbfc:	5942                	lw	s2,48(sp)
+1040fbfe:	59b2                	lw	s3,44(sp)
+1040fc00:	54d2                	lw	s1,52(sp)
+1040fc02:	6121                	addi	sp,sp,64
+1040fc04:	8082                	ret
+1040fc06:	105bd8b7          	lui	a7,0x105bd
+1040fc0a:	00088893          	mv	a7,a7
+1040fc0e:	00d88333          	add	t1,a7,a3
+1040fc12:	ac834e03          	lbu	t3,-1336(t1)
+1040fc16:	002e1313          	slli	t1,t3,0x2
+1040fc1a:	9372                	add	t1,t1,t3
+1040fc1c:	030a                	slli	t1,t1,0x2
+1040fc1e:	971a                	add	a4,a4,t1
+1040fc20:	001e4e13          	xori	t3,t3,1
+1040fc24:	b555                	j	1040fac8 <ofq2_trig_reuse.lto_priv.0+0x88>
+1040fc26:	d84a                	sw	s2,48(sp)
+1040fc28:	d64e                	sw	s3,44(sp)
+1040fc2a:	bd75                	j	1040fae6 <ofq2_trig_reuse.lto_priv.0+0xa6>

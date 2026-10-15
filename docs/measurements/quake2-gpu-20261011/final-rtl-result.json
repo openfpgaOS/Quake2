@@ -1,0 +1,317 @@
+{
+  "final_app_sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+  "control_app_sha256": "b59980d77575f0991c0f97aacff8f34a0954146b88c52f378f9024dcb2975f44",
+  "worker_sha256": "f37519018db8ebd65b5fcd78fa43ea87037d9150288022b953c2fde213fd52aa",
+  "checks": {
+    "backwards_compatible_without_geometry": {
+      "passed": true,
+      "receipt": "/tmp/quake2-gpu-20261011/rtl-tests/replays/cpu302-baseline_vs_final-v6-cpu-baseline.json",
+      "sha256": "0daa30734f3904a2079868f523363f8170c9bf01347ac20ffe526a19213e30c5"
+    },
+    "exact_reviewed_v5_output": {
+      "passed": true,
+      "receipt": "/tmp/quake2-gpu-20261011/rtl-tests/replays/final-v5-timing-worker_vs_final-v6-timing-worker.json",
+      "sha256": "385cadfe3183b0cf657d3df4767a7c1a9f2658347bfa3f7a1f556421da162909"
+    },
+    "same_projection_cpu_control": {
+      "exact_depth": true,
+      "exact_color": false,
+      "color_differing_pixels": [
+        291,
+        513,
+        296,
+        544
+      ],
+      "receipt": "/tmp/quake2-gpu-20261011/rtl-tests/replays/final-v5-control-timing-worker_vs_final-v6-timing-worker.json",
+      "sha256": "d848360cc0fd23796e42ad95b62a0543fbd8d33baf08f3ae986d92914c5ad4eb"
+    }
+  },
+  "metrics": {
+    "reference": "/tmp/quake2-gpu-20261011/rtl-tests/replays/final-v5-control-timing-worker",
+    "candidate": "/tmp/quake2-gpu-20261011/rtl-tests/replays/final-v5-timing-worker",
+    "frames": [
+      {
+        "frame": 20,
+        "color_diff": 291,
+        "depth_diff": 0,
+        "depth_absdelta_common": [],
+        "depth_coverage_lost": 0,
+        "depth_coverage_gained": 0,
+        "mean_maxchannel_absdelta": 0.037513020833333334,
+        "maxchannel_absdelta": 41,
+        "pixels_delta_ge32": 3,
+        "pixels_delta_ge64": 0,
+        "pixels_delta_ge128": 0,
+        "largest_4connected_change_regions": [
+          {
+            "pixels": 4,
+            "bbox": [
+              116,
+              128,
+              117,
+              130
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              199,
+              153,
+              201,
+              153
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              131,
+              122,
+              132,
+              123
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              109,
+              128,
+              109,
+              130
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              114,
+              128,
+              114,
+              130
+            ]
+          },
+          {
+            "pixels": 2,
+            "bbox": [
+              196,
+              153,
+              197,
+              153
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 80,
+        "color_diff": 513,
+        "depth_diff": 0,
+        "depth_absdelta_common": [],
+        "depth_coverage_lost": 0,
+        "depth_coverage_gained": 0,
+        "mean_maxchannel_absdelta": 0.060885416666666664,
+        "maxchannel_absdelta": 53,
+        "pixels_delta_ge32": 7,
+        "pixels_delta_ge64": 0,
+        "pixels_delta_ge128": 0,
+        "largest_4connected_change_regions": [
+          {
+            "pixels": 6,
+            "bbox": [
+              110,
+              128,
+              115,
+              128
+            ]
+          },
+          {
+            "pixels": 5,
+            "bbox": [
+              252,
+              79,
+              256,
+              79
+            ]
+          },
+          {
+            "pixels": 4,
+            "bbox": [
+              299,
+              98,
+              300,
+              100
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              261,
+              115,
+              263,
+              115
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              282,
+              128,
+              283,
+              129
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              117,
+              103,
+              119,
+              103
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 180,
+        "color_diff": 296,
+        "depth_diff": 0,
+        "depth_absdelta_common": [],
+        "depth_coverage_lost": 0,
+        "depth_coverage_gained": 0,
+        "mean_maxchannel_absdelta": 0.03662760416666667,
+        "maxchannel_absdelta": 41,
+        "pixels_delta_ge32": 5,
+        "pixels_delta_ge64": 0,
+        "pixels_delta_ge128": 0,
+        "largest_4connected_change_regions": [
+          {
+            "pixels": 5,
+            "bbox": [
+              111,
+              40,
+              113,
+              41
+            ]
+          },
+          {
+            "pixels": 4,
+            "bbox": [
+              159,
+              33,
+              162,
+              33
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              201,
+              106,
+              203,
+              106
+            ]
+          },
+          {
+            "pixels": 2,
+            "bbox": [
+              96,
+              80,
+              96,
+              81
+            ]
+          },
+          {
+            "pixels": 2,
+            "bbox": [
+              164,
+              83,
+              164,
+              84
+            ]
+          },
+          {
+            "pixels": 2,
+            "bbox": [
+              179,
+              83,
+              179,
+              84
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 300,
+        "color_diff": 544,
+        "depth_diff": 0,
+        "depth_absdelta_common": [],
+        "depth_coverage_lost": 0,
+        "depth_coverage_gained": 0,
+        "mean_maxchannel_absdelta": 0.06813802083333333,
+        "maxchannel_absdelta": 90,
+        "pixels_delta_ge32": 7,
+        "pixels_delta_ge64": 2,
+        "pixels_delta_ge128": 0,
+        "largest_4connected_change_regions": [
+          {
+            "pixels": 11,
+            "bbox": [
+              70,
+              133,
+              80,
+              133
+            ]
+          },
+          {
+            "pixels": 4,
+            "bbox": [
+              160,
+              68,
+              161,
+              70
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              81,
+              135,
+              83,
+              135
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              69,
+              148,
+              70,
+              149
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              79,
+              161,
+              79,
+              163
+            ]
+          },
+          {
+            "pixels": 3,
+            "bbox": [
+              59,
+              94,
+              61,
+              94
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "small_fixture_status": "28 small raster fixtures and cycle lockstep rebuilt and reproduced from compact selection; actual texture differences bounded to1 texel in five boundary cases and a close clipped neighbor case. Sampling does not prove arbitrary meshes.",
+  "hardware_timing_status": "NOT QUALIFIED HERE: root owns current physical-core fit and full-corner timing; functional proof cannot promote a timing failure.",
+  "final_version": "v6",
+  "changes_since_v5": "Moved common world helper out of the alias leaf; arithmetic/wire output unchanged.",
+  "all_recorded_replay_counters_exact_vs_v5": true,
+  "metrics_note": "V5 detailed pixel metrics apply byte-for-byte to v6 because all corresponding complete outputs match."
+}

@@ -1,0 +1,410 @@
+{
+  "passed": true,
+  "cases": 25,
+  "source_sha256": "ab3dbf5d4601f2a6c353f5fa8f68b3519347e705a12807e0e430f3fb8a8dd38b",
+  "fixture_sha256": {
+    "/tmp/quake2-physical-regression-20261014/installer-fix/post/tools/deploy_quake2_gpu.py": "ab3dbf5d4601f2a6c353f5fa8f68b3519347e705a12807e0e430f3fb8a8dd38b",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/package/manifest.json": "d9f7636af8c17d636b9a5965aa066a990d01530d5f9526418055e3d88e705bde",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/backup/receipt.json": "e007370ba36e65ccf65cafd9daadaad5f1f8fd5c1747c0ca8e3a1fae92a6de5a",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/baseline.elf": "39f1ee2876b6eb77d5c15714c4e7d9e8cf311dc1e207c3e63dfc00c6c48ef145",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/package/quake2.elf": "e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/package/os30.rbf_r": "6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/package/core.json": "4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/package/quake2-gpuprofile.elf": "7762fccce9ce55a8d702b8758d98c42c31c2faeb68f680cbfb8c55e785f87129",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/backup/Assets/quake2/common/quake2.elf": "1006026e03c70321f31c2c09029e8e96c6cacfc716f387fa7d3366450528733c",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/backup/Cores/thinkelastic.quake2/os30.rbf_r": "afcb2bfcf58f6248d428407731e0ef43a7ad88b5913fca8528f53bad44c1a32e",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/backup/Cores/thinkelastic.quake2/core.json": "29987406a3a641612034ef54ea5e79e0a94871da63bf00a31a2dc5e1429a38be",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/template/Assets/quake2/common/os.bin": "3fd81a9de722e6a7240e40e67d3d82d5761699d8c428e2ccce301c7559c772ed",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/template/Cores/thinkelastic.quake2/loader.bin": "f11c8b9e66a29064f7cf10c50b4f7fbeb007aeb63306fb01582b9f1a8535ab0a",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/template/Assets/quake2/common/quake2.ini": "fd0863b8dd2eed4a11c0d529690e903c28bfaf7462defe59a3a0471868571ab6",
+    "/tmp/quake2-deployment-check-zl3fb2vr/inputs/template/Assets/quake2/thinkelastic.quake2/quake2.json": "96281aaac37dc862584f0e1c134623131b5d750b324351f2c4cbe7cbcfc3756e"
+  },
+  "source_fixtures_unchanged": true,
+  "results": [
+    {
+      "case": "foreign-same-filename-check-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.656205+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/foreign-check/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"1006026e03c70321f31c2c09029e8e96c6cacfc716f387fa7d3366450528733c\", \"Cores/thinkelastic.quake2/core.json\": \"29987406a3a641612034ef54ea5e79e0a94871da63bf00a31a2dc5e1429a38be\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"afcb2bfcf58f6248d428407731e0ef43a7ad88b5913fca8528f53bad44c1a32e\"}"
+      }
+    },
+    {
+      "case": "foreign-same-filename-install-no-writes",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.657402+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/foreign-install/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"1006026e03c70321f31c2c09029e8e96c6cacfc716f387fa7d3366450528733c\", \"Cores/thinkelastic.quake2/core.json\": \"29987406a3a641612034ef54ea5e79e0a94871da63bf00a31a2dc5e1429a38be\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"afcb2bfcf58f6248d428407731e0ef43a7ad88b5913fca8528f53bad44c1a32e\"}"
+      }
+    },
+    {
+      "case": "idempotent-normal-to-normal",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.658437+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/idempotent-normal-False/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "intended": {
+          "Assets/quake2/common/quake2.elf": "e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463",
+          "Cores/thinkelastic.quake2/core.json": "4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348"
+        },
+        "session_mount_readonly": false,
+        "preflight_passed": true
+      }
+    },
+    {
+      "case": "idempotent-normal-to-profile",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.660376+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/idempotent-normal-True/card",
+        "profile": true,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "intended": {
+          "Assets/quake2/common/quake2.elf": "7762fccce9ce55a8d702b8758d98c42c31c2faeb68f680cbfb8c55e785f87129",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463",
+          "Cores/thinkelastic.quake2/core.json": "4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348"
+        },
+        "session_mount_readonly": false,
+        "preflight_passed": true
+      }
+    },
+    {
+      "case": "idempotent-profile-to-normal",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.661501+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/idempotent-profile-False/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "intended": {
+          "Assets/quake2/common/quake2.elf": "e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463",
+          "Cores/thinkelastic.quake2/core.json": "4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348"
+        },
+        "session_mount_readonly": false,
+        "preflight_passed": true
+      }
+    },
+    {
+      "case": "idempotent-profile-to-profile",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.662574+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/idempotent-profile-True/card",
+        "profile": true,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "intended": {
+          "Assets/quake2/common/quake2.elf": "7762fccce9ce55a8d702b8758d98c42c31c2faeb68f680cbfb8c55e785f87129",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463",
+          "Cores/thinkelastic.quake2/core.json": "4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348"
+        },
+        "session_mount_readonly": false,
+        "preflight_passed": true
+      }
+    },
+    {
+      "case": "legacy-baseline-exact-core-metadata-accepted",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.663678+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/legacy-baseline/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "intended": {
+          "Assets/quake2/common/quake2.elf": "e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463",
+          "Cores/thinkelastic.quake2/core.json": "4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348"
+        },
+        "session_mount_readonly": false,
+        "preflight_passed": true
+      }
+    },
+    {
+      "case": "legacy-baseline-foreign-core-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.664766+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/legacy-foreign-core/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"39f1ee2876b6eb77d5c15714c4e7d9e8cf311dc1e207c3e63dfc00c6c48ef145\", \"Cores/thinkelastic.quake2/core.json\": \"4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"afcb2bfcf58f6248d428407731e0ef43a7ad88b5913fca8528f53bad44c1a32e\"}"
+      }
+    },
+    {
+      "case": "explicit-complete-triplet-upgrade-accepted",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.665767+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/declared-core-upgrade/card",
+        "profile": false,
+        "deployed": true,
+        "timing_qualified": false,
+        "changed_files": [
+          "Assets/quake2/common/quake2.elf",
+          "Cores/thinkelastic.quake2/os30.rbf_r",
+          "Cores/thinkelastic.quake2/core.json"
+        ],
+        "intended": {
+          "Assets/quake2/common/quake2.elf": "e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463",
+          "Cores/thinkelastic.quake2/core.json": "4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348"
+        },
+        "session_mount_readonly": false,
+        "backup": "/tmp/quake2-deployment-check-zl3fb2vr/cases/declared-core-upgrade/package/backups/before-20261014T234122Z-x52ipigg",
+        "before": {
+          "Assets/quake2/common/quake2.elf": "1006026e03c70321f31c2c09029e8e96c6cacfc716f387fa7d3366450528733c",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "afcb2bfcf58f6248d428407731e0ef43a7ad88b5913fca8528f53bad44c1a32e",
+          "Cores/thinkelastic.quake2/core.json": "29987406a3a641612034ef54ea5e79e0a94871da63bf00a31a2dc5e1429a38be"
+        }
+      }
+    },
+    {
+      "case": "unknown-quake2.elf-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.683189+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/unknown-quake2.elf/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"44a5786eef80543a44f75f7e207f560ccad55d5f5ead75ece124f5d613ba9a27\", \"Cores/thinkelastic.quake2/core.json\": \"4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463\"}"
+      }
+    },
+    {
+      "case": "unknown-os30.rbf_r-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.684363+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/unknown-os30.rbf_r/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7\", \"Cores/thinkelastic.quake2/core.json\": \"4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"54f5ab25c2b11203a8be2bad6cab0cf3684c4ec7e9c2e9e98c6df4ce9332008e\"}"
+      }
+    },
+    {
+      "case": "unknown-core.json-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.685551+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/unknown-core.json/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7\", \"Cores/thinkelastic.quake2/core.json\": \"a0f18f101beff5c93cfee6a5c442c07f2626f0e89c011b7edb56f11644cf5545\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463\"}"
+      }
+    },
+    {
+      "case": "mixed-supported-components-quake2.elf-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.686659+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/mixed-quake2.elf/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7\", \"Cores/thinkelastic.quake2/core.json\": \"29987406a3a641612034ef54ea5e79e0a94871da63bf00a31a2dc5e1429a38be\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"afcb2bfcf58f6248d428407731e0ef43a7ad88b5913fca8528f53bad44c1a32e\"}"
+      }
+    },
+    {
+      "case": "mixed-supported-components-os30.rbf_r-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.687693+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/mixed-os30.rbf_r/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"1006026e03c70321f31c2c09029e8e96c6cacfc716f387fa7d3366450528733c\", \"Cores/thinkelastic.quake2/core.json\": \"29987406a3a641612034ef54ea5e79e0a94871da63bf00a31a2dc5e1429a38be\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463\"}"
+      }
+    },
+    {
+      "case": "mixed-supported-components-core.json-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.688732+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/mixed-core.json/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"1006026e03c70321f31c2c09029e8e96c6cacfc716f387fa7d3366450528733c\", \"Cores/thinkelastic.quake2/core.json\": \"4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"afcb2bfcf58f6248d428407731e0ef43a7ad88b5913fca8528f53bad44c1a32e\"}"
+      }
+    },
+    {
+      "case": "explicit-empty-does-not-inherit-legacy",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.689961+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/explicit-empty-replaces-legacy/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Installed app/core/metadata do not match a supported predecessor: {\"Assets/quake2/common/quake2.elf\": \"39f1ee2876b6eb77d5c15714c4e7d9e8cf311dc1e207c3e63dfc00c6c48ef145\", \"Cores/thinkelastic.quake2/core.json\": \"4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348\", \"Cores/thinkelastic.quake2/os30.rbf_r\": \"6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463\"}"
+      }
+    },
+    {
+      "case": "malformed-predecessors-null-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.690961+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/malformed-null/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "accepted_predecessors must be a list of complete checksum triplets"
+      }
+    },
+    {
+      "case": "malformed-predecessors-incomplete-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.691948+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/malformed-incomplete/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Each accepted predecessor must contain exactly three SHA256 checksums"
+      }
+    },
+    {
+      "case": "malformed-predecessors-bad-hash-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.693388+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/malformed-bad-hash/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Each accepted predecessor must contain exactly three SHA256 checksums"
+      }
+    },
+    {
+      "case": "withdrawn-False-False-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.694380+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/withdrawn-False-False/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Package is withdrawn; use --restore with a saved backup"
+      }
+    },
+    {
+      "case": "withdrawn-False-True-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.695114+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/withdrawn-False-True/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Package is withdrawn; use --restore with a saved backup"
+      }
+    },
+    {
+      "case": "withdrawn-True-False-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.695847+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/withdrawn-True-False/card",
+        "profile": true,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Package is withdrawn; use --restore with a saved backup"
+      }
+    },
+    {
+      "case": "withdrawn-True-True-rejected",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.696565+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/withdrawn-True-True/card",
+        "profile": true,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Package is withdrawn; use --restore with a saved backup"
+      }
+    },
+    {
+      "case": "withdrawn-restore-target-first-denied",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.697321+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/withdrawn-restore/card",
+        "profile": false,
+        "deployed": false,
+        "timing_qualified": false,
+        "changed_files": [],
+        "error": "Package is withdrawn; use --restore with a saved backup"
+      }
+    },
+    {
+      "case": "withdrawn-restore-still-exact",
+      "passed": true,
+      "result": {
+        "checked_at_utc": "2026-10-14T23:41:22.697974+00:00",
+        "target": "/tmp/quake2-deployment-check-zl3fb2vr/cases/withdrawn-restore/card",
+        "profile": false,
+        "deployed": true,
+        "timing_qualified": false,
+        "changed_files": [
+          "Assets/quake2/common/quake2.elf",
+          "Cores/thinkelastic.quake2/os30.rbf_r",
+          "Cores/thinkelastic.quake2/core.json"
+        ],
+        "intended": {
+          "Assets/quake2/common/quake2.elf": "1006026e03c70321f31c2c09029e8e96c6cacfc716f387fa7d3366450528733c",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "afcb2bfcf58f6248d428407731e0ef43a7ad88b5913fca8528f53bad44c1a32e",
+          "Cores/thinkelastic.quake2/core.json": "29987406a3a641612034ef54ea5e79e0a94871da63bf00a31a2dc5e1429a38be"
+        },
+        "session_mount_readonly": false,
+        "backup": "/tmp/quake2-deployment-check-zl3fb2vr/cases/withdrawn-restore/package/backups/before-20261014T234122Z-6d_6xga0",
+        "before": {
+          "Assets/quake2/common/quake2.elf": "e82a2944c0e13abbe6a91c2f7e31476665b0075d753a228a0c134937fb4ae0e7",
+          "Cores/thinkelastic.quake2/os30.rbf_r": "6ddf8e5e267d9118fbafda3c6c4cd256aac348ed76dbfc62f3326a691a7ec463",
+          "Cores/thinkelastic.quake2/core.json": "4529a1cc76015c825a6c64160c7989ecc422446d661fa538d87326a9f227b348"
+        }
+      }
+    }
+  ]
+}

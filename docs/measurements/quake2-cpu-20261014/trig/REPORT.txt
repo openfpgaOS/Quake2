@@ -1,0 +1,93 @@
+Exact trig reuse — accepted private candidate, 2026-10-14
+
+Production delta (changes.patch; clean dry run against current root):
+  src/quake2/Makefile
+  src/quake2/src/common/header/of_mathf.h
+  src/quake2/openfpga/of_trig.c (new)
+No runtime, core, package, or SD files were changed. The before/after trees
+preserve exact preimages. Source inventory verifies only these three src
+files differ from the original private snapshot; all 704 inputs common to
+that snapshot and the root benchmark baseline matched before editing.
+
+Implementation:
+  128 exact-key entries, two ways in each of 64 sets; keys include input
+  float bits and frm. Separate validity/result/raised-flag state for sinf,
+  cosf, and tanf. No input quantization or polynomial approximation.
+  Only |x| in [2^-12, 65536] and valid RISC-V rounding modes 0..4 are cached.
+  Signed zero, tiny/subnormal, nonfinite, and larger inputs call the original
+  bundled library unchanged. Misses isolate the newly raised fflags and
+  restore old|new; hits OR exactly those operation flags into caller flags.
+  A zero errno sentinel detects errors; successful bounded calls restore
+  caller errno, and error-producing calls are not cached. The bundled libm
+  behavior is the contract. Volatile original-function pointers prevent
+  fast-math from folding/reordering the original call as a pure builtin.
+  This global cache is for the existing single-threaded game.
+
+Build:
+  make -C /tmp/quake2-cpu-opt-20261014/trig/src/quake2 USE_SDK_CONTAINER=0
+    OBJ_DIR=/tmp/quake2-cpu-opt-20261014/trig/obj
+    /tmp/quake2-cpu-opt-20261014/trig/obj/app.elf -j8
+  GCC 15.2, normal release optimization/LTO flags; ELF target only.
+  Baseline ELF SHA256:
+    3a06cbc8e71d9257f91307fa43562f621ad2d56891e8ee5738366c3483a41935
+  Candidate ELF SHA256:
+    fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4
+  Wrapper disassembly confirms CSR ordering, indirect originals and errno
+  handling remain in the actual release executable.
+
+Memory/code:
+  Cache entries 2,560 B + replacement state 64 B = 2,624 B static state;
+  original-function pointer table 12 B. No dynamic allocation.
+  Linked size: text 1,219,892 -> 1,219,468 (-424 B),
+               data 99,428 -> 99,436 (+8 B after alignment),
+               BSS 9,790,880 -> 9,790,880 (unchanged alignment envelope).
+  __bss_start and __bss_end unchanged. No command-address normalization.
+  of_mathf.h remains guarded by YQ2_OPENFPGA; host compile probe has exactly
+  the same original sinf/cosf/tanf undefined references before and after.
+  SDK sources/libraries were not changed, and the SDK support C files
+  compiled for this app contain no trig calls.
+
+Fixed-clock RV32 benchmark (fresh baseline-20261014, GEO worker):
+           baseline cycles/frame   candidate cycles/frame    delta
+  main       5,520,031.329412          5,253,613.782353       -4.8264%
+  sound      6,597,557.290000          6,320,827.160000       -4.1944%
+  live       5,881,153.050000          5,693,977.460000       -3.1826%
+  Complete GPU commands/order/frame assignments/tail are byte-identical.
+  All 360/120/120 complete RGB565 captures and compared frame fields match.
+  Audio/mixer service counts match. Memory/ring hazard checks pass.
+  These are modeled scalar CPU cycles, not measured Pocket FPS; the model
+  does not include physical GPU/audio/cache contention. Root is performing
+  final selected-candidate RTL rendering checks separately.
+
+Actual removed work, main exclusive cycles/frame:
+  __muldf3   224,929 -> 59,341; __adddf3 53,100 -> 13,693;
+  __subdf3    35,140 ->  9,932; cache lookup/replay costs 18,397.
+  Remaining softfloat is 1.72% / 1.34% / 0.72% for main/sound/live;
+  libm excluding those helpers is 0.22% / 0.18% / 0.14%.
+
+Independent oracle:
+  review/trig-v1-result.json tests actual bundled RV32 libc under pinned
+  qsim, strict oracle TU versus release fast-math/LTO candidate TU.
+  38,916 result-bit/fcsr/errno comparisons passed, spanning all five frm
+  modes, unusual values, flags and errno on cache hits/misses and bypasses.
+  22,890 hits / 4,578 misses / 11,448 bypasses were exercised.
+  Deliberately incorrect result-only cache failed 23,851 comparisons,
+  demonstrating that the flag checks detect the intended regression.
+  The oracle uses an errno integer shim instead of OS/TLS startup.
+  Additional bound/collision regression fixtures and portable runner are
+  being packaged; production source remains frozen.
+
+Next CPU bottleneck (exclusive, non-overlapping profile categories):
+  Triangle emission/state: 16.06% / 16.89% / 12.73% (main/sound/live).
+    ofgl_emit_ctri alone: 688,431 / 903,863 / 616,168 cycles,
+    or 13.10% / 14.30% / 10.82%.
+  Vertex fetch/projection/dispatch: 26.69% / 28.32% / 21.57%.
+  Alias and GL-buffer preparation: 11.68% / 13.50% / 8.91%.
+  Lighting rises to 15.33% in live, versus 6.39% main / 5.35% sound.
+  The strongest remaining target is the CPU vertex-to-packet pipeline,
+  particularly alias transform/attribute preparation plus per-triangle
+  UV/perspective packing. It needs a demonstrable reduction in repeated
+  work; previous copy/batch-only and broad cache experiments showed small
+  or negative total gains. Do not interpret grouped exclusive samples as
+  inclusive call costs or promise a speedup from the group percentages.
+  No follow-up optimization or new experiment is included in this patch.

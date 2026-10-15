@@ -1,0 +1,148 @@
+{
+  "passed": true,
+  "audit_utc": "2026-10-14T15:18:54.359474+00:00",
+  "scope": "Read-only artifact/hash/archive/document audit; no test reruns, installer invocation or deployment. Only this receipt was written.",
+  "checks": {
+    "package_receipt_exact": true,
+    "manifest_exact": true,
+    "selected_hashes": true,
+    "normal_selected_benchmark": true,
+    "normal_production_rebuild": true,
+    "profile_selected_benchmark": true,
+    "profile_rebuild": true,
+    "core_original": true,
+    "installer_original": true,
+    "core_metadata_original": true,
+    "raw_core_reverse_hash": true,
+    "zip_crc": true,
+    "zip_unique_names": true,
+    "zip_no_path_escape": true,
+    "zip_exact_file_set": true,
+    "zip_receipt_hash_size": true,
+    "protected_40_unchanged": true,
+    "not_deployed_receipts": true,
+    "not_physically_qualified": true,
+    "readme_discloses_simulation_and_timing": true,
+    "no_game_data_or_saves_bundled": true,
+    "manifest_gains_match_selected_benchmark": true
+  },
+  "files": {
+    "README.txt": {
+      "sha256": "20430e186813f31cb80ac69b9dafcfbf6f9de822f338cd2a7d32dc531c040261",
+      "bytes": 2046
+    },
+    "core.json": {
+      "sha256": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4",
+      "bytes": 977
+    },
+    "install.py": {
+      "sha256": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2",
+      "bytes": 8726
+    },
+    "manifest.json": {
+      "sha256": "dfb2b20ee1221e732c7218e11b84d1cc96002b6b52c65bf3c2e82760f6d6ec4d",
+      "bytes": 1681
+    },
+    "os30.rbf_r": {
+      "sha256": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+      "bytes": 2180984
+    },
+    "quake2-gpuprofile.elf": {
+      "sha256": "2477341746bd900ebbb1c1960a39184801a3e6ca29774a7f4cabcc79d9961b4d",
+      "bytes": 1756712
+    },
+    "quake2.elf": {
+      "sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+      "bytes": 1772104
+    }
+  },
+  "identity": {
+    "normal_selected_benchmark": {
+      "compared_with": "/tmp/quake2-cpu-opt-20261014/bench/elf/trig-v1.elf",
+      "sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+      "exact": true
+    },
+    "normal_production_rebuild": {
+      "compared_with": "/tmp/quake2-cpu-opt-20261014/production-obj/app.elf",
+      "sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+      "exact": true
+    },
+    "profile_selected_benchmark": {
+      "compared_with": "/tmp/quake2-cpu-opt-20261014/bench/elf/trig-profile.elf",
+      "sha256": "2477341746bd900ebbb1c1960a39184801a3e6ca29774a7f4cabcc79d9961b4d",
+      "exact": true
+    },
+    "profile_rebuild": {
+      "compared_with": "/tmp/quake2-cpu-opt-20261014/profile-obj/app.elf",
+      "sha256": "2477341746bd900ebbb1c1960a39184801a3e6ca29774a7f4cabcc79d9961b4d",
+      "exact": true
+    },
+    "core_original": {
+      "compared_with": "/home/alberto/Repos/Quake2/build/experimental/quake2-gpu-20261011/deployment/os30.rbf_r",
+      "sha256": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+      "exact": true
+    },
+    "installer_original": {
+      "compared_with": "/home/alberto/Repos/Quake2/build/experimental/quake2-gpu-20261011/deployment/install.py",
+      "sha256": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2",
+      "exact": true
+    },
+    "core_metadata_original": {
+      "compared_with": "/home/alberto/Repos/Quake2/build/experimental/quake2-gpu-20261011/deployment/core.json",
+      "sha256": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4",
+      "exact": true
+    }
+  },
+  "zip": {
+    "path": "/home/alberto/Repos/Quake2/build/experimental/quake2-cpu-20261014/quake2-cpu-experimental-update.zip",
+    "sha256": "356355f6e2f95d86e83dce78b6cfdd9032bc977abe32996373e2dfb7866ae262",
+    "bytes": 2778804,
+    "entries": {
+      "quake2-cpu-20261014/README.txt": {
+        "sha256": "20430e186813f31cb80ac69b9dafcfbf6f9de822f338cd2a7d32dc531c040261",
+        "bytes": 2046
+      },
+      "quake2-cpu-20261014/core.json": {
+        "sha256": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4",
+        "bytes": 977
+      },
+      "quake2-cpu-20261014/install.py": {
+        "sha256": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2",
+        "bytes": 8726
+      },
+      "quake2-cpu-20261014/manifest.json": {
+        "sha256": "dfb2b20ee1221e732c7218e11b84d1cc96002b6b52c65bf3c2e82760f6d6ec4d",
+        "bytes": 1681
+      },
+      "quake2-cpu-20261014/os30.rbf_r": {
+        "sha256": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+        "bytes": 2180984
+      },
+      "quake2-cpu-20261014/quake2-gpuprofile.elf": {
+        "sha256": "2477341746bd900ebbb1c1960a39184801a3e6ca29774a7f4cabcc79d9961b4d",
+        "bytes": 1756712
+      },
+      "quake2-cpu-20261014/quake2.elf": {
+        "sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+        "bytes": 1772104
+      }
+    }
+  },
+  "protected_artifacts": {
+    "manifest_sha256": "02b98807a7a6b09f6fdec7a640cb5ab5221473a45f5257d5d92d6420d070dbd9",
+    "count": 40,
+    "all_unchanged": true
+  },
+  "deployment": {
+    "deployed": false,
+    "evidence": "/tmp/quake2-cpu-opt-20261014/deployment-preflight.json",
+    "error": "Expected existing, unredirected file: /run/media/alberto/POCKETDEV/Assets/quake2/common/os.bin",
+    "changed_files": [],
+    "note": "Not-deployed is explicit in package.json and preflight receipt; README describes an installable package and does not claim deployment."
+  },
+  "limitations": [
+    "No physical Pocket test/FPS/stability or timing qualification is established.",
+    "Core remains configured100MHz with -1.038ns worst setup slack and90.60MHz restricted Fmax.",
+    "Archive checksum checks do not rerun prior renderer/RTL/installer tests."
+  ]
+}

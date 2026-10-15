@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "label": "baseline-inline",
+  "elf_sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 5264238.5,
+      "words_per_frame": 36299.04705882353
+    }
+  ]
+}

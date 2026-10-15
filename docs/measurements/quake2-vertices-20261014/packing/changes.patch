@@ -1,0 +1,36 @@
+--- a/src/quake2/openfpga/of_gl1.c
++++ b/src/quake2/openfpga/of_gl1.c
+@@ -1709,7 +1709,7 @@
+ 	const ofgl_cvert_t *v2, float tw, float th)
+ {
+ 	const ofgl_cvert_t *v[3];
+-	float iw[3];
++	float iw[3], rebased_s[3], rebased_t[3];
+ 	/* The submit owner accepts the final wire layout directly: XY, S, T,
+ 	 * ZI, packed RGB565, then independent depth. */
+ 	uint32_t words[17];
+@@ -1756,9 +1756,11 @@
+ 		 * tzi = (t-base)*iw, zi = iw. */
+ 		a = fabsf(iw[k]);
+ 		if (a > mag) mag = a;
+-		a = fabsf((v[k]->s - base_s) * iw[k]);
++		rebased_s[k] = v[k]->s - base_s;
++		a = fabsf(rebased_s[k] * iw[k]);
+ 		if (a > mag) mag = a;
+-		a = fabsf((v[k]->t - base_t) * iw[k]);
++		rebased_t[k] = v[k]->t - base_t;
++		a = fabsf(rebased_t[k] * iw[k]);
+ 		if (a > mag) mag = a;
+ 	}
+ 
+@@ -1792,8 +1794,8 @@
+ 		int32_t z;
+ 
+ 		words[k] = ((uint32_t)(uint16_t)v[k]->py << 16) | (uint16_t)v[k]->px;
+-		words[3 + k] = (uint32_t)(int32_t)lrintf((v[k]->s - base_s) * 65536.0f);
+-		words[6 + k] = (uint32_t)(int32_t)lrintf((v[k]->t - base_t) * 65536.0f);
++		words[3 + k] = (uint32_t)(int32_t)lrintf(rebased_s[k] * 65536.0f);
++		words[6 + k] = (uint32_t)(int32_t)lrintf(rebased_t[k] * 65536.0f);
+ 
+ 		z = (int32_t)lrintf(iw[k] * (65536.0f * zscale));
+ 		words[9 + k] = (uint32_t)((z < 1) ? 1 : z);

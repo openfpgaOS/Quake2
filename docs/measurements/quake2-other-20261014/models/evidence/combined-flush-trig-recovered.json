@@ -1,0 +1,101 @@
+{
+  "passed": true,
+  "label": "combined-flush-trig-recovered",
+  "candidate_elf_sha256": "0ea297e3ede72381453eec0c5713c26ebb26d2cbf43678aecb5e5e343f4bae08",
+  "scope": "Frozen shared flush-v2 plus trig512-v1 only; no world cache, RNG or texture-chain changes; no production edits.",
+  "comparisons": {
+    "baseline": [
+      {
+        "workload": "main",
+        "passed": true,
+        "baseline_cycles_per_frame": 4834583.0264705885,
+        "candidate_cycles_per_frame": 4661597.9,
+        "change_percent": -3.578077478935615,
+        "all_commands_order_and_frame_assignments_including_tail_exact": true,
+        "complete_RGB565_all_frames_exact": true,
+        "sound_service_counts_exact": true,
+        "frame_mismatch_count": 0
+      },
+      {
+        "workload": "sound",
+        "passed": true,
+        "baseline_cycles_per_frame": 5853759.64,
+        "candidate_cycles_per_frame": 5747867.05,
+        "change_percent": -1.8089671683205633,
+        "all_commands_order_and_frame_assignments_including_tail_exact": true,
+        "complete_RGB565_all_frames_exact": true,
+        "sound_service_counts_exact": true,
+        "frame_mismatch_count": 0
+      },
+      {
+        "workload": "live",
+        "passed": true,
+        "baseline_cycles_per_frame": 5094101.02,
+        "candidate_cycles_per_frame": 4970109.66,
+        "change_percent": -2.4340184757466687,
+        "all_commands_order_and_frame_assignments_including_tail_exact": true,
+        "complete_RGB565_all_frames_exact": true,
+        "sound_service_counts_exact": true,
+        "frame_mismatch_count": 0
+      }
+    ],
+    "models-flush-v2": [
+      {
+        "workload": "main",
+        "passed": true,
+        "baseline_cycles_per_frame": 4695607.908823529,
+        "candidate_cycles_per_frame": 4661597.9,
+        "change_percent": -0.7242940527385278,
+        "all_commands_order_and_frame_assignments_including_tail_exact": true,
+        "complete_RGB565_all_frames_exact": true,
+        "sound_service_counts_exact": true,
+        "frame_mismatch_count": 0
+      },
+      {
+        "workload": "sound",
+        "passed": true,
+        "baseline_cycles_per_frame": 5716874.2,
+        "candidate_cycles_per_frame": 5747867.05,
+        "change_percent": 0.5421292985596793,
+        "all_commands_order_and_frame_assignments_including_tail_exact": true,
+        "complete_RGB565_all_frames_exact": true,
+        "sound_service_counts_exact": true,
+        "frame_mismatch_count": 0
+      },
+      {
+        "workload": "live",
+        "passed": true,
+        "baseline_cycles_per_frame": 4961011.4,
+        "candidate_cycles_per_frame": 4970109.66,
+        "change_percent": 0.1833952649252124,
+        "all_commands_order_and_frame_assignments_including_tail_exact": true,
+        "complete_RGB565_all_frames_exact": true,
+        "sound_service_counts_exact": true,
+        "frame_mismatch_count": 0
+      }
+    ]
+  },
+  "recommendation": "Prefer flush-v2 alone for consistent gains across these workloads and 7872 fewer bytes of cache/victim storage. Trig512 improves main by 0.7243% after flush but regresses sound by 0.5421% and live by 0.1834%; do not sum standalone gains.",
+  "limits": "Scalar CPU/cache model, not physical Pocket FPS. Exact command/frame/audio parity does not add new hardware timing validation. This run changes no graphics math.",
+  "memory": {
+    "cache_and_victim_bytes_added_vs_flush": 7872,
+    "combined_text": 1204588,
+    "combined_data": 99444,
+    "combined_bss": 9792792
+  },
+  "frozen_exports": [
+    "/tmp/quake2-other-20261014/models/export-flush-v2",
+    "/tmp/quake2-other-20261014/models/export-trig512-v1"
+  ],
+  "files": {
+    "/tmp/quake2-other-20261014/models/obj/app.elf": "0ea297e3ede72381453eec0c5713c26ebb26d2cbf43678aecb5e5e343f4bae08",
+    "/tmp/quake2-other-20261014/models/restored-bench/restore-receipt.json": "192ffa8d45f87d8f036476dcb100c2c8d1dfb7322c15930aa176631ce490123c",
+    "/tmp/quake2-other-20261014/models/evidence/recovered-validation.json": "eda157f20c21318fd337f75c73bb51fa28faeee7cba79de5f1213d26acccd24c",
+    "/tmp/quake2-other-20261014/bench/comparisons/combined-flush-trig-recovered-vs-baseline.json": "746af9deb5ac96265885b3d998b7d44c9960a084ee605ed6d723636aee1c108a",
+    "/tmp/quake2-other-20261014/bench/comparisons/combined-flush-trig-recovered-vs-models-flush-v2.json": "19b2fda94dd1fd349c02f51c0217ef1ba60008d7d3ae81efd706733afe717532",
+    "/tmp/quake2-other-20261014/bench/runs/combined-flush-trig-recovered/main/result.json": "bb898a1e8834af9a4b289514cbda3a97569a60bcac09bc6ac9da8f63497ceddf",
+    "/tmp/quake2-other-20261014/bench/runs/combined-flush-trig-recovered/sound/result.json": "69b3b77f0377dd554cc398a39796586e9f18c42742e804d574f2f60dbb7df342",
+    "/tmp/quake2-other-20261014/bench/runs/combined-flush-trig-recovered/live/result.json": "ee3a626abc3e8883d2718ea9cad773783a8bff8df908f3a44ff3920f5b3c3e10"
+  },
+  "excluded_run": "combined-flush-trig was incomplete due prior quota failure; only combined-flush-trig-recovered is considered."
+}

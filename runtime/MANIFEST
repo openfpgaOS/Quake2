@@ -1,0 +1,17 @@
+# openfpgaOS runtime publish manifest — written by 'make sdk'.
+# Consumers (platforms/<t>/image.sh) verify staged artifacts against
+# these md5s; a mismatch means a hand-mixed runtime set, which boots
+# into undefined behaviour.  source: openfpgaos-mister-v0.9.5-2-g631fbe2-dirty
+769c01d5b16c190a9d7745264e5072e4  ./bank.ofsf
+acf1c1890500c1510892943312b46f10  ./mister/openfpgaOS.rbf
+a31391dd00da16333bade23b6c337fdf  ./mister/os.bin
+4e287f804d3593908f5a85a265905a61  ./pocket/ap_core.sof
+48c625e82daf68d14680893ac8cb27af  ./pocket/loader.bin
+faad7e5e84ea0f864587712dfd16a98f  ./pocket/os20.rbf_r
+cc4916e0a441b4dd2f0fb784feb29635  ./pocket/os25.rbf_r
+3a960eeb817d8bd4e4f7d789e29e7f20  ./pocket/os25zf.rbf_r
+8558cba71c7bb0c1ac835b9c59046ec1  ./pocket/os30-macxf.rbf_r
+# Pocket os30 updated 2026-10-08: endpoint-control seed 2; SHA256 b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4.
+65ae8880209ee0d6708ff21befb792da  ./pocket/os30.rbf_r
+a0811076cb58ea950f39cdecf67332be  ./pocket/os30-vtx.rbf_r
+bd9a5a7ecdada8625f01b691f82e3784  ./pocket/os.bin

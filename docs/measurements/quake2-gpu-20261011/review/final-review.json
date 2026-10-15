@@ -1,0 +1,129 @@
+{
+  "reviewer": "renderer_review",
+  "date": "2026-10-11",
+  "status": "v5 and v6 source review approved; final measurement/timing/deployment qualification owned by root",
+  "scope": "Independent read-only app/RTL correctness and core-build-recipe review. All reviewer writes were private fixtures/records; no production edits.",
+  "app": {
+    "source_root": "/tmp/quake2-gpu-20261011/app-quality",
+    "elf": "/tmp/quake2-gpu-20261011/world-quality-v5.elf",
+    "elf_sha256": "19bab10d101a580cd1ef90c4bfea7967a5c8af7d84c3fdf5f5c7cff90a4949f6",
+    "source_sha256": {
+      "src/quake2/openfpga/of_gl1.c": "358d0b0352b7733d5a28c2bdf1ae26c4c6520212167dcd03aba896b9e4de6492",
+      "src/quake2/openfpga/of_emit_q2.c": "0a309cb7f17780eaf7bec21c1946c152a07269688362537d4473f583b4ab5de8",
+      "src/quake2/openfpga/of_emit_q2.h": "a3a9db56c489c0109f0fc8830d4465ece2104e5f72271b7b4317f1b2b9ef0a7a",
+      "src/quake2/openfpga/of_world.h": "6b135fd65e23d4d1f287dbc121e8ec78477a0e82cfb2300f401a8ba5858cbe52",
+      "src/quake2/src/client/refresh/gl1/gl1_buffer.c": "ff9e163dc7ea8dadc2b6a9852f3411af4439bec03d428d252bff39e406d08198",
+      "src/quake2/src/client/refresh/gl1/gl1_surf.c": "8fae9e2857a2a23808197d5603068c8a6f9176fd6a46fd43a422790f1bb0a5db",
+      "tools/tests/quake2_worldgeometry_test.c": "0f286befd9e3f54cbaa42faef0e89bf9f2696d9fcc169c91892a183c309a2f11"
+    }
+  },
+  "initial_finding": {
+    "sweep_vertices": 150000,
+    "raw_xy_mismatches": 3564,
+    "maximum_xy_mismatch_subpixels": 1,
+    "raw_depth_mismatches": 141626,
+    "compressed_depth_mismatches": 2608,
+    "cause": "Raw worker fixed matrix/reciprocal and CPU float fallback projected shared original vertices differently. A scanline-boundary example gave CPUY2009 versus GPUY2008 in Q12.4.",
+    "indexed_xy_mismatches": 1712,
+    "indexed_depth_mismatches": 0
+  },
+  "resolution": {
+    "world": "Individually raw-representable original world vertices use exact worker XY/depth even when their polygon falls back. Camera XYZ and CPU clip intersections remain unchanged.",
+    "v2_coverage": "Added scoped world hints for generic flowing, translucent, oversized/uncached BSP paths and both direct R_DrawGLPolyChain lightmap overlay calls. Hint consumed on begin failure and cleared at callsite/shutdown.",
+    "v5": "Exact float-seeded corrected integer quotient replaces RV32 64-bit division; quality gate rejects texture precision outliers. Indexed GPU disabled; CPU alias position reuse retained. Worker batching requires existing geometry capabilities plus GPU_STATUS bits10/11; legacy inline packet limit retained."
+  },
+  "precision": {
+    "gate": "(max_st + 1)^2 * max_z <= 262144 * min_z, in addition to existing finite/range/clipping guards",
+    "math_scope": "Conservative fixed-reciprocal and normalized plane-setup error estimate, plus actual RTL fixtures. Not a formal arbitrary-mesh bound against old float shading: matrix quantization, existing perspective segment approximation and degenerate triangles retain their separate limits.",
+    "normalization": "Selected phase10 raster already normalizes indexed SZI/TZI/ZI after vertex products. Raw-ZI CPU reference exactly matches mixed raw rendering.",
+    "acceptance": "Exact shared geometry/depth and draw-order invariance; at most1 modulo256 texel per axis in the five unique-texel stress fixtures and the close clipped-neighbor fixture. Old float color bit parity is not required.",
+    "rtl_results": {
+      "seams": {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/seams/result.json",
+        "sha256": "b12b6ded88b30f9683254c76f4485c7d4378e70b8fa95ac9a488ee51fdc17f4c"
+      },
+      "precision": {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/precision/result.json",
+        "sha256": "1614d8e9deaa515bb9606da07af1baa18844ace5bdabe18cea32412dc0a56b8b"
+      },
+      "close": {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/close/result.json",
+        "sha256": "e1bbf669d104728ac34f88f14e78f72e43b70b83ec5c11402adfc10c35a911c1"
+      }
+    },
+    "close_covered_pixels": 12465,
+    "fixture_limits": "Finite camera/depth/UV cases, not exhaustive hardware gameplay or physical FPS measurements."
+  },
+  "recipe": {
+    "script_sha256": "ea21069f972a99c371240767018b630cefa27984874d05bec4381e4cbcf97bb5",
+    "data_sha256": {
+      "quake2-geometry-config.json": "0bfaf6ec3631f12d95ebe59bc47a262af03eceb7eaaf051edb0dbe2822a2716c",
+      "quake2-geometry-frozen-sources.json": "a7ff6b944fc94a357ca0a8a2171d808f748bf380f8144ef1b3ea81ea3943f37a",
+      "quake2-geometry.patch": "8989643cddd0bb88f438bd8ec7b259201d469a95b916ddadd246c9be8228d46f"
+    },
+    "prepared_source_files_matched": 125,
+    "matched_build": "/tmp/quake2-gpu-20261011/core/worker-q2-mux-seed2",
+    "source_prepare_only": "/tmp/quake2-gpu-20261011/review/core-recipe-audit",
+    "findings_resolved": [
+      "Copied destinations rehashed against source pins",
+      "Quartus binary path resolved before changing cwd",
+      "Exact Quartus25.1std.0 Build1129 version check and recording",
+      "Recipe/config/patch hashes and exact commands recorded"
+    ],
+    "orchestration_test": "Private test_core_recipe.py passed: mocked corner failure blocks reversed artifact; mocked all-success flow reverses each byte correctly. It does not run Quartus or qualify timing.",
+    "timing_limit": "Actual fit/corner results belong to root evidence. Report covers constrained paths; unconstrained interfaces need separate review. No deployment was performed by reviewer."
+  },
+  "fixture_sha256": {
+    "projection.c": "24872a268ff5f98fe8b72f4b026513da41314ee057229bff7ab979f761f167ec",
+    "shared_projection.h": "8012a0af16071903ca800026af256694de5f217031b3c9ae789ea2315f842b65",
+    "shared_indexed_projection.h": "bf7f62144c563362e3dba8b40ab91ae267ff54f8253f8818111c17ff760cb1ac",
+    "build-command.json": "785563700706597194387c22bb403ae66391ed474c226aae9f105a4ada773e63",
+    "seam_fixture.c": "369178c9036f5f9f3ad64967e5bf9d5a05b1c0a7f0f5a85b91cd770966b235cc",
+    "seam-build-command.json": "f58bedf3fbd3710b4f7dff1dc6b051b80e058117a25b4090fa35dc0731766c9e",
+    "raw_zi_reference.py": "b80a30138658adf9d3defe771b539ad0e7651dc5ef4f28ba06f32db821324c5d",
+    "close_fixture.c": "e6d9b458c1bb0c2405754490888a322adf53792da6f030f1bc451a3f0d5327ff",
+    "close-build-command.json": "95daaf190e20efe61146b56039c6df90e761b010d8f083b6a4d7532fc6d9ad7a",
+    "precision_fixture.c": "bc02f8bcca705c89e4f053612db48e827e7d0b05fb04c3513dce35a5350780cd",
+    "precision-build-command.json": "e14ed8d416d41ac3a902f2604b14a5a12fd3c7be7a744b8d6039bc0ba871d4ba",
+    "test_core_recipe.py": "5d54b431e13cef05478341662928db440f3a4205cfa1d1daaf7ffe19418a617a",
+    "close-canonical-cpu-reverse.words": "02da9e8f28529ee0a629415e68d142a47f55f658f216fa947e314bb9eebd291f",
+    "close-canonical-cpu.words": "5c6634c1f14671543087bcf02ed6e55aa5fde29a0e77cae49b757d806720906c",
+    "close-mixed-reverse.words": "464ebb528953002fb646350ffed97940992e4157bdb0e26cf671586431f6e130",
+    "close-mixed.words": "f5a3bcef83a3d149054c55cd6ed0dd3979ac19a5207312d16bff34830e60b40e",
+    "precision-0-cpu.words": "e7875517a60b38486dd3a7681c51f18da93b3b7299cedf2d3d495ad793c5219c",
+    "precision-0-raw.words": "abef625b1c5c46953c5d4e3a35b4bf41e141d9d3c91bcb6d7a0018da4c7a562b",
+    "precision-1-cpu.words": "d629cf51ab20a46461b46fc731d128296843899cf52e575fda10e61148c4054f",
+    "precision-1-raw.words": "7bbb5f214bb3d88c83742db7d2741d0094eb726c5eb27da806008c22e16e2622",
+    "precision-2-cpu.words": "de055a093afd0592a4a66556cabfcd30c4cce82de65dfe43480212e121888d28",
+    "precision-2-raw.words": "39cc86ff8067f1d65bdcdc4137495a0b69afb7f27e8b69f3ee21771be20f6aa8",
+    "precision-3-cpu.words": "8e684e8ac750ba38293c5630d7e80dd5b8c7c7e1c622bf8adc905d54926ffe46",
+    "precision-3-raw.words": "b9baddcd8f4b83a226aeb825e668370a152dfd117c00aeb807d20b0ff1059394",
+    "precision-4-cpu.words": "040c4b037f146775d7a4611997e7b0bdbe1be7e21a84633ede427b7437285cef",
+    "precision-4-raw.words": "c075af9ca2ddc44bdd2642b3ccefc50bc293c20616b2e495dad0a16acfdd5ce3",
+    "seam-canonical-cpu-reverse.words": "31c51e8f96154cd254a5ea0f7016e18852dc3b5539934248d03836afccad3add",
+    "seam-canonical-cpu.words": "f175b5e17ff7b509bfedeb7551b218084176dc449d08d63824f31726bcda1dce",
+    "seam-mixed-reverse.words": "af6cbed8efbab28780d15aefae447eb1236f457ee0d6e525bb9db3bf108e6f57",
+    "seam-mixed.words": "dcb7fb401bef3cd4974c91ecc98ba8e8a84139aca671c129c6793c7e5cae24c6",
+    "seam-old-cpu.words": "6b9bebe9fdffacc2b31dbdd08199d8ce13a7976ec013430b6bc3fe0b7b213652",
+    "seam-raw-zi-reference.words": "ecfe93cd8aa186413a2fd188a7e0c2ca8d7f41aca3727880305783942b40703d",
+    "seam-unfixed-negative.words": "362573533ee095b073a4229930bd403dacec722b8ca00ef891ec39aebe42989c",
+    "v6-leaf-review.diff": "b71b84ca7f19b4c30b82d33b1c318cea191bff21b5d7d079cfdac2294c36ab9b"
+  },
+  "archive_note": "Archive this record and small listed fixtures as needed. CPU agent already owns frozen seam/close/precision payloads and RTL results. Exclude binaries, core-recipe-audit full source tree, and duplicate large traces.",
+  "app_v6": {
+    "source_root": "/tmp/quake2-gpu-20261011/app-leaf",
+    "elf": "/tmp/quake2-gpu-20261011/world-leaf-v6.elf",
+    "elf_sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+    "source_sha256": {
+      "src/quake2/openfpga/of_gl1.c": "8fc017db0b4fcfba83a3c1eb154009b6b173557b566dbb2d72f26ce3f2f90d5c",
+      "src/quake2/openfpga/of_emit_q2.c": "0a309cb7f17780eaf7bec21c1946c152a07269688362537d4473f583b4ab5de8",
+      "src/quake2/openfpga/of_emit_q2.h": "a3a9db56c489c0109f0fc8830d4465ece2104e5f72271b7b4317f1b2b9ef0a7a",
+      "src/quake2/openfpga/of_world.h": "6b135fd65e23d4d1f287dbc121e8ec78477a0e82cfb2300f401a8ba5858cbe52",
+      "src/quake2/src/client/refresh/gl1/gl1_buffer.c": "ff9e163dc7ea8dadc2b6a9852f3411af4439bec03d428d252bff39e406d08198",
+      "src/quake2/src/client/refresh/gl1/gl1_surf.c": "8fae9e2857a2a23808197d5603068c8a6f9176fd6a46fd43a422790f1bb0a5db",
+      "tools/tests/quake2_worldgeometry_test.c": "0f286befd9e3f54cbaa42faef0e89bf9f2696d9fcc169c91892a183c309a2f11"
+    },
+    "delta_review": "Moves the same world-helper call from the inlined position fetch to each generic/world caller, preserving its order before classification. Alias source-position fetch remains a leaf transform; all actual alias submissions explicitly carry world=false. Inspected every fetch-position callsite; no missing world caller or lifetime/state issue. Root is independently checking full command parity.",
+    "host_suite": "Model agent reports all14 ASan/UBSan groups pass; reviewer did not duplicate suite."
+  }
+}

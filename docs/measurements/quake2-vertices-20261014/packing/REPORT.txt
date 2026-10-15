@@ -1,0 +1,81 @@
+Triangle packing local reuse — selected private candidate, 2026-10-14
+
+Selected v1: retain the six exact (s-base_s)/(t-base_t) results already
+computed for the per-triangle perspective bound, and use those local float
+results for Q16.16 UV packing. No cross-triangle cache or lifetime state.
+No minimum/floor/clip/depth rule, arithmetic association, state setup,
+reservation, packet publication, or alpha-zero decision changes.
+
+Exactly one production source file changes:
+ src/quake2/openfpga/of_gl1.c
+The baseline and final preimages are in before/ and after/. changes.patch is
+the complete selected delta. Root owns integration with the separate vertex
+candidate; this private agent did not edit root source, SDK, core or packages.
+
+Baseline ELF (fresh 716-input snapshot, accepted trig cache):
+ fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4
+Selected ELF:
+ f3a6b1732249ab22b9a33c540149dc6f8211fc0933bba688ccdcf61a8ec9ab96
+Selected of_gl1.c:
+ ec42ccef58bcb711a23521ff115d849d872e7ed41a62b9073212712948332141
+
+Build command:
+ make -C /tmp/quake2-vertices-20261014/packing/src/quake2
+   USE_SDK_CONTAINER=0 OBJ_DIR=/tmp/quake2-vertices-20261014/packing/obj
+   /tmp/quake2-vertices-20261014/packing/obj/app.elf -j8
+GCC 15.2 normal release optimization/LTO, ELF-only target. Final selected ELF
+was frozen by the harness before the later rejected state experiment.
+
+Fresh paired benchmark, worker geometry:
+              baseline cycles/frame    selected cycles/frame    reduction
+ main             5,253,613.782353         5,223,682.779412       0.56972%
+ sound            6,320,827.160000         6,281,261.550000       0.62596%
+ live             5,693,977.460000         5,664,872.100000       0.51116%
+All complete command bytes/order/frame tags/trailing records match, as do all
+360/120/120 full 320x240 CPU RGB565 frames, compared frame fields, and audio
+service counts. No address normalization or weakened gate was used.
+
+Main emitter exclusive modeled cycles: 688,431.11 -> 656,333.61 (-4.66%).
+The release disassembly removes repeated subtractions and float-register
+transfers. Emitter symbol shrinks 66 B; total linked text shrinks 64 B.
+Data/BSS sizes remain unchanged. No persistent allocation is added. Local
+emitter stack frame is 160 -> 176 B (+16 B), bounded regardless of mesh size.
+
+Correctness:
+ - All 14 existing ASan/UBSan renderer groups pass (renderer-v1.log).
+ - Independent extracted real-RV32 emitter oracle passes 60,000 cases and
+   compares every 17-word payload, emit/drop decision, alpha-state output,
+   diagnostic/state/emit ordering and failed-submit return value.
+ - Cases cover frm 0..4, signed zeros/subnormals/nonfinite UV/iw, very large
+   values, texture-rebase and rounding boundaries, alpha 0, and diagnostics.
+ - A separate copy of that oracle additionally compares final fcsr with
+   varying preseeded exception flags: 60,000 pass, 47,510 emit and 12,490 drop.
+ - Both oracle paths compile baseline/candidate using release fast-math/LTO,
+   strict oracle TU and actual bundled RV32 libc; all source/tool pins saved.
+ - Packet oracles mock state/submit recording; full draw-path behavior is
+   checked separately by game traces and the renderer suite. Root handles
+   final combined GPU RTL samples, not this candidate pass.
+
+Limits: cycles are scalar OS25-derived estimates, not measured Vexii/Pocket
+FPS; physical GPU/audio/display contention and actual FPU timing are outside
+these fixtures. CPU captures do not rasterize the 3D command stream. The live
+fixture is a short deterministic forward walk rather than prolonged combat.
+
+Rejected v2: full designated triangle-state initializer, on top of v1.
+All three output comparisons passed, but it retained the unaligned 49-byte
+memset. Compared with v1, extra modeled benefit was only 0.030% main, 0.028%
+sound and 0.036% live (relative to baseline). State symbol grew 270 B, total
+text grew 256 B, and its stack frame grew 176 -> 240 B. Rejected as unnecessary
+code/stack cost. Source, build log, host tests, disassembly and comparisons
+are retained in rejected-state-initializer/. Final private source restored v1.
+
+Do not repeat without new evidence: the Oct11 direct-reservation candidate
+already reserved after validity/math/state and before final conversions,
+then wrote directly into the ring. It preserved exact main output but cost
+1.078% more modeled CPU; the earlier-reservation variant cost 0.734% more.
+Those prior comparison receipts are retained in prior-direct-ring/; their
+baseline predates the trig cache, so these are historical rejection evidence,
+not fresh controls for the present pass. No ring-reservation variant was run.
+
+Final selected private source was rebuilt after restoring v1; its ELF hash
+again exactly matches the frozen measured candidate. Final build log saved.

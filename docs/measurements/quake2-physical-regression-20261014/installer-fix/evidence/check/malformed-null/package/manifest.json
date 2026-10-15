@@ -1,0 +1,44 @@
+{
+  "date": "2026-10-14",
+  "purpose": "Additional tested CPU optimizations with exact-output checks",
+  "authorization": "User: deploy it and look for the next bottleneck; prior message disclosed unmet 100 MHz timing.",
+  "configured_clock_MHz": 100,
+  "timing_qualified": false,
+  "worst_setup_slack_ns": -1.038,
+  "restricted_slow85_Fmax_MHz": 90.6,
+  "functional_RTL_checks_passed": true,
+  "physical_Pocket_tested": false,
+  "raw_rbf_sha256": "d39e199d9466817a8b9bbe13b96e9b9ec73c6e4bf97d68f5b948deae7e4c543e",
+  "files": {
+    "core.json": {
+      "sha256": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4",
+      "bytes": 977
+    },
+    "os30.rbf_r": {
+      "sha256": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+      "bytes": 2180984
+    },
+    "quake2-gpuprofile.elf": {
+      "sha256": "ad1f2966b7da612393fe8fb5f68223aabcace810064b2c7146582877bdf93d97",
+      "bytes": 1755976
+    },
+    "quake2.elf": {
+      "sha256": "b0d6929cdffe5aa426443f46dcf10de29dc1a636010940de716c5fd55554cb6d",
+      "bytes": 1750776
+    }
+  },
+  "compatibility": {
+    "Assets/quake2/common/os.bin": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7",
+    "Cores/thinkelastic.quake2/loader.bin": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+  },
+  "normal_package_replaced": false,
+  "application_change": "Share GPU transport flush, traverse active world texture chains in original order, remove always-zero RNG component while retaining exact state/sequence",
+  "application_functional_checks_passed": true,
+  "application_cpu_model_reduction_percent": {
+    "main": 3.6262842033808584,
+    "sound": 3.1047075926745826,
+    "live": 2.928393634408122
+  },
+  "cpu_model_baseline_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+  "accepted_predecessors": null
+}

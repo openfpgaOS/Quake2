@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "/tmp/quake2-cpu-opt-20261014/bench/qsim/qsim",
+    "/tmp/quake2-cpu-opt-20261014/bench/elf/trig-cpu.elf",
+    "--out",
+    "/tmp/quake2-cpu-opt-20261014/bench/runs/trig-cpu/main/startup",
+    "--app",
+    "/tmp/quake2-cpu-opt-20261014/bench/inputs/main/quake2.app",
+    "--data-dir",
+    "/tmp/quake2-cpu-opt-20261014/bench/inputs/main/data",
+    "--profile",
+    "--frames",
+    "20",
+    "--max-insns",
+    "4e9",
+    "--gpu-sched",
+    "eager",
+    "--mem",
+    "flat",
+    "--no-normalize-build-stamp",
+    "--label",
+    "trig-cpu-main-startup"
+  ],
+  "cwd": "/tmp/quake2-cpu-opt-20261014/bench/inputs/main",
+  "environment": {}
+}

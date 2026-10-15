@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "/tmp/quake2-vertices-20261014/bench/qsim/qsim",
+    "/tmp/quake2-vertices-20261014/bench/elf/combined.elf",
+    "--out",
+    "/tmp/quake2-vertices-20261014/bench/runs/combined/live/startup",
+    "--app",
+    "/tmp/quake2-vertices-20261014/bench/inputs/live/quake2.app",
+    "--data-dir",
+    "/tmp/quake2-vertices-20261014/bench/inputs/live/data",
+    "--profile",
+    "--frames",
+    "20",
+    "--max-insns",
+    "4e9",
+    "--gpu-sched",
+    "eager",
+    "--mem",
+    "flat",
+    "--no-normalize-build-stamp",
+    "--label",
+    "combined-live-startup"
+  ],
+  "cwd": "/tmp/quake2-vertices-20261014/bench/inputs/live",
+  "environment": {
+    "SM64_GEOMETRY_CAP": "1",
+    "Q2_GPU_WORKER_CAP": "1"
+  }
+}

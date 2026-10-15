@@ -1,0 +1,26 @@
+{
+    "instance": {
+        "magic": "APF_VER_1",
+        "variant_select": { "id": 666, "select": false },
+        "data_slots": [
+            { "id": 1, "filename": "os.bin" },
+            { "id": 2, "filename": "quake2.ini" },
+            { "id": 3, "filename": "quake2.elf" },
+            { "id": 4, "filename": "pak0.pak" },
+            { "id": 5, "filename": "pak1.pak" },
+            { "id": 6, "filename": "pak2.pak" },
+            { "id": 7, "filename": "bank.ofsf" },
+            { "id": 8, "filename": "config.cfg" },
+            { "id": 10, "filename": "quake2.sav" },
+            { "id": 11, "filename": "quake2_1.sav" },
+            { "id": 12, "filename": "quake2_2.sav" },
+            { "id": 13, "filename": "quake2_3.sav" },
+            { "id": 14, "filename": "quake2_4.sav" },
+            { "id": 15, "filename": "quake2_5.sav" },
+            { "id": 16, "filename": "quake2_6.sav" },
+            { "id": 17, "filename": "quake2_7.sav" },
+            { "id": 18, "filename": "quake2_8.sav" },
+            { "id": 19, "filename": "quake2_9.sav" }
+        ]
+    }
+}

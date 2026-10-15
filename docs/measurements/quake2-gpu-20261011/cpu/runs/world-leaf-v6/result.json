@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "label": "world-leaf-v6",
+  "elf_sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 5520031.329411765,
+      "words_per_frame": 36137.07352941176
+    },
+    {
+      "workload": "sound",
+      "steady_frames": 100,
+      "cycles_per_frame": 6597557.29,
+      "words_per_frame": 45483.03
+    },
+    {
+      "workload": "live",
+      "steady_frames": 100,
+      "cycles_per_frame": 5881152.73,
+      "words_per_frame": 31490.0
+    }
+  ]
+}

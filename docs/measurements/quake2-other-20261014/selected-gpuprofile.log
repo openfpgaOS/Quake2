@@ -1,0 +1,34 @@
+/tmp/quake2-other-20261014/profile-validation/wait-on.c:69:13: warning: ‘ofq2_profile_lines’ defined but not used [-Wunused-variable]
+   69 | static char ofq2_profile_lines[6][40];
+      |             ^~~~~~~~~~~~~~~~~~
+/tmp/quake2-other-20261014/profile-validation/wait-on.c:67:17: warning: ‘ofq2_profile_window’ defined but not used [-Wunused-variable]
+   67 | static uint32_t ofq2_profile_window, ofq2_profile_frames;
+      |                 ^~~~~~~~~~~~~~~~~~~
+/tmp/quake2-other-20261014/profile-validation/copy.c:69:13: warning: ‘ofq2_profile_lines’ defined but not used [-Wunused-variable]
+   69 | static char ofq2_profile_lines[6][40];
+      |             ^~~~~~~~~~~~~~~~~~
+/tmp/quake2-other-20261014/profile-validation/copy.c:67:17: warning: ‘ofq2_profile_window’ defined but not used [-Wunused-variable]
+   67 | static uint32_t ofq2_profile_window, ofq2_profile_frames;
+      |                 ^~~~~~~~~~~~~~~~~~~
+{
+  "passed": true,
+  "wait_poll_and_state_order_unchanged": true,
+  "diagnostic_clean_preserves_normal_package": true,
+  "invalid_profile_mode_rejected": true,
+  "ready_path_wait_timer_reads": 0,
+  "timer_reads_per_blocked_episode": 2,
+  "batch_timer_reads": 2,
+  "copy_timer_not_per_word": true,
+  "frozen_overlay_no_collection": true,
+  "counter_and_clock_wrap_tested": true,
+  "limits": [
+    "Fake MMIO/clock tests establish accounting and ordering, not physical timing or FPS.",
+    "CPU COPY includes loads, MMIO stores, status check and publish; DMA COPY covers visibility preparation.",
+    "Wait counters omit texture/LUT uploads, translucency table waits, nonblocking probes and kernel presentation waits."
+  ],
+  "hashes": {
+    "src/sdk/include/of_gpu.h": "39d8782e7d0a757345b71be9a624b7b621801c72bf457971416fca72aeb52500",
+    "src/quake2/openfpga/of_gpu_profile_q2.h": "6c2e77e262432066fe9e5cc86b64f44ad004b1453898e9d65f0264f01cad382a",
+    "src/quake2/openfpga/of_emit_q2.c": "638debd6b9fe43619477a777fe36edda00d18e1091ddffccacc18ae8a9dbb0c7"
+  }
+}

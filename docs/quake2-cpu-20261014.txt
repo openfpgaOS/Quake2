@@ -1,0 +1,124 @@
+Quake2 exact trig reuse — 2026-10-14
+
+Selected: a 128-entry, two-way cache of original bundled sinf/cosf/tanf results.
+The cache uses exact input bits, operation and rounding mode. Misses call the
+unchanged library; hits restore the operation's floating-point exception flags.
+Finite inputs from 2^-12 through 2^16 are eligible; other inputs use libm.
+An errno sentinel keeps error-producing calls uncached. No approximation,
+angle quantization, resolution reduction, or geometry change is introduced.
+The cache is single-threaded, matching the game thread. Its architecture guard
+retains normal native libm routing for the SDK PC runner.
+
+Three production files changed: the Quake2 Makefile, of_mathf.h, and the new
+openfpga/of_trig.c. Earlier menu, pacing, clipping and GPU migration changes
+remain intact. The new cache occupies 2,624 bytes plus 12 bytes of original-call
+pointers. Linker alignment absorbs the cache into existing BSS padding; total
+BSS segment size is unchanged. Text shrinks 424 bytes and data grows 8 bytes.
+
+Fresh paired CPU-model measurements, cycles per steady frame:
+                     Control          Selected       Reduction
+  main timedemo      5,520,031.33      5,253,613.78     4.8264%
+  sound timedemo     6,597,557.29      6,320,827.16     4.1944%
+  live forward       5,881,153.05      5,693,977.46     3.1826%
+
+Main runs 360 frames; sound/live run 120 each. The first 20 frames are excluded
+only from the cost metric. Complete command bytes, order, frame assignments,
+trailing commands, all 320x240 CPU RGB565 captures, sound-service counts, and
+12 frame fields match exactly for all 600 frames. No address normalization is
+used. Main soft-double multiplication cost falls from 224,929 to 59,341 modeled
+cycles/frame; the cache itself costs 18,397. This is reduced repeated arithmetic.
+
+The native GCC 15.2.0 control was rebuilt from all 715 current inputs before
+integration. These inputs also match the Oct12 rejected-batching baseline.
+Final production rebuilds exactly match the measured normal and profile ELFs,
+including after the host architecture guards. Older binaries are not used as
+the timing control. Compiler commands, hashes and source preimages are saved.
+
+Compatibility main workloads also pass exact paired command/frame checks:
+  CPU geometry:     4.6437% fewer modeled cycles.
+  Inline geometry:  4.8115% fewer modeled cycles.
+The optional profiling build preserves normal-build command/frame output and
+costs 0.5596% more modeled CPU time; it is separate from the fastest app.
+
+Validation includes the real bundled RV32 libm oracle in pinned qsim arithmetic:
+39,636 result-bit, rounding-mode, accrued-exception and errno comparisons,
+including all five rounding modes, signed zero, tiny/nonfinite values,
+cache-range boundaries, collisions and eviction. The unchanged baseline passes;
+a deliberately broken result-only cache is rejected for lost exception flags.
+The candidate uses release fast-math/LTO flags, while the oracle is strict.
+The test supplies one errno integer instead of OS/TLS initialization. Native
+compile/link checks cover the SDK PC-style defines and unchanged host routing;
+a complete SDL application build was not performed.
+
+All 14 existing ASan/UBSan renderer regression groups pass. The geometry
+emitter and profile-state-order checks also pass. Actual selected GPU RTL
+renders frames 20, 80, 180 and 300 with identical full 153,600-byte color and
+153,600-byte depth outputs in each comparison. Capture command records and
+CPU framebuffers cross-check against the first 302 benchmark frames. Replay
+uses resident textures and a cold GPU cache and excludes the following frame's
+eager clear. CPU HUD output is checked separately in all-frame captures.
+
+Rejected UV experiment: the best tested immutable MD2 triangle UV cache saves
+0.77/0.91/0.58% modeled cycles in main/sound/live. It allocates 119,232/95,292/
+57,708 extra bytes in those scenes, with a 256 KiB global cap. Main D-cache
+misses rise 4.16% and I-cache misses 5.73%, offsetting arithmetic savings. Its
+model-lifetime state and changes throughout triangle dispatch are not justified
+by this small gain. The patch, variants, correctness tests and heap observer
+are archived in rejected-uv-evidence.tar.gz; no UV changes were integrated.
+The rejected eager UV computation does not claim exception-flag parity.
+
+Remaining exclusive modeled CPU work after this change:
+                              main       sound      live
+  Triangle emission + state   16.06%     16.89%     12.73%
+  Vertex fetch/project/draw   26.69%     28.32%     21.57%
+  Remaining soft-float         1.72%      1.34%      0.72%
+
+The strongest remaining CPU targets are alias vertex preparation and triangle
+packet generation. Further trig work has much less opportunity now. The Oct11
+standalone GPU audit still identifies depth-buffer traffic as its largest
+service cost; this pass did not change GPU RTL or measure coupled bus traffic.
+Neither these percentages nor the scalar-model gains establish physical Vexii
+execution time, Pocket FPS, or a promised speedup from a future change. Audio,
+CPU/GPU/display memory contention, kernel timing and physical FPU behavior
+remain outside these fixtures. The live scene is a short forward walk, not a
+long gameplay or combat test.
+
+The staged update is:
+  build/experimental/quake2-cpu-20261014/deployment/
+  build/experimental/quake2-cpu-20261014/quake2-cpu-experimental-update.zip
+
+Normal ELF: fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4
+Profile ELF: 2477341746bd900ebbb1c1960a39184801a3e6ca29774a7f4cabcc79d9961b4d
+Core: a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1
+ZIP: 356355f6e2f95d86e83dce78b6cfdd9032bc977abe32996373e2dfb7866ae262
+
+The bundled core is the unchanged, previously authorized experimental worker
+core. It is configured at 100 MHz but has -1.038 ns worst setup slack; physical
+stability is untested. This app change does not qualify the FPGA timing.
+The older normal package and Oct11 experimental package remain unchanged.
+Independent audit verifies all 40 protected artifacts, each new package payload,
+manifest, ZIP entry and matching benchmark ELF.
+
+Deployment has not happened. The card path /run/media/alberto/POCKETDEV is
+absent in this session on Oct14, and this session also only permits writes in
+the repository and /tmp. The read-only installation preflight changed no files.
+Once the card is mounted locally, the user can run:
+  python3 /home/alberto/Repos/Quake2/build/experimental/quake2-cpu-20261014/deployment/install.py
+This uses the already reviewed installer: it verifies the OS/loader pairing,
+backs up the three replaced files, stages and verifies the update, and preserves
+PAKs, configuration, saves and launch entries. Select the usual Quake2 core.
+No game data is included in the package.
+
+Durable evidence: docs/measurements/quake2-cpu-20261014/ and sibling JSON receipt.
+Raw benchmark traces, control/selected builds and replay vectors remain under
+/tmp/quake2-cpu-opt-20261014. The baseline ELF is also preserved as
+build/experimental/quake2-cpu-20261014/control.elf. The evidence directory holds
+hashes, command recipes, source patches, compact profile data and compressed
+RTL outputs; it does not redistribute game PAKs or full traces.
+
+Repeat the math oracle with an existing qsim source tree and a fresh output:
+  python3 tools/check_quake2_trig.py --qsim-source /path/to/qsim --out /tmp/q2-trig-check
+Repeat existing checks from the repository root:
+  python3 tools/check_quake2_renderer.py
+  python3 tools/check_quake2_geometry.py
+  python3 tools/check_quake2_gpu_profile.py . . /tmp/q2-profile-check

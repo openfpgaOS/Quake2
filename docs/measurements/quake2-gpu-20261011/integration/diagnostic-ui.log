@@ -1,0 +1,15 @@
+qsim: unhandled linux syscall 34 at pc 104eeff0
+qsim: unhandled linux syscall 34 at pc 104eeff0
+qsim: frame 100  1.05G insns  188 MIPS
+qsim: frame 200  1.37G insns  171 MIPS
+qsim: stop: frame limit
+qsim: memory coherency (strict): 0 hazards (worst case 0)
+  gpu_read_of_uncommitted_cpu_store                       0
+  cpu_cached_read_of_stale_line                           0
+  writeback_reverts_gpu_or_uncached_write                 0
+  cpu_uncached_read_of_uncommitted_store                  0
+  cbo_inval_dropped_dirty_line                            0
+  wc_gpu_read_of_line_stored_since_cbo                    0   (worst case, advisory)
+  wc_cpu_cached_access_to_gpu_written_line                0   (worst case, advisory)
+  commits: eviction 2761640, cbo 77153; stale refreshes 1956; kernel store ranges 9351
+qsim: 230 frames, 1.420 G insns, 8.4 s wall, 168 MIPS -> /tmp/quake2-gpu-20261011/diagnostic-ui

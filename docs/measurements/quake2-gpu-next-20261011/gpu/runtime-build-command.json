@@ -1,0 +1,19 @@
+[
+  "g++",
+  "-std=c++17",
+  "-O2",
+  "-pthread",
+  "-I/tmp/quake2-gpu-next-20261011/gpu",
+  "-I/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/obj",
+  "-I/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/frozen",
+  "-I/usr/share/verilator/include",
+  "-I/usr/share/verilator/include/vltstd",
+  "/tmp/quake2-gpu-next-20261011/gpu/runtime_replay.cpp",
+  "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/obj/Vtb_gpu__ALL.a",
+  "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/obj/verilated.o",
+  "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/obj/verilated_dpi.o",
+  "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/obj/verilated_threads.o",
+  "-latomic",
+  "-o",
+  "/tmp/quake2-gpu-next-20261011/gpu/runtime-replay"
+]

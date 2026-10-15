@@ -1,0 +1,135 @@
+{
+  "files": [
+    {
+      "name": "analyze.py",
+      "bytes": 5245,
+      "sha256": "e80b56377bacf18b43ba4cdbecc225c4900ea1b75c1e505569420a244ee84070"
+    },
+    {
+      "name": "frame-scope-results.json",
+      "bytes": 25245,
+      "sha256": "e2da4b55a37d70c880d0928daad64a494f22407f36393bd3f4599dbb32eb0097"
+    },
+    {
+      "name": "frame_00020.json",
+      "bytes": 5019,
+      "sha256": "9e2a404170bb7c6acb0f0713db5f0990c7656704c913a055904f5d0d349799ab"
+    },
+    {
+      "name": "frame_00020.log",
+      "bytes": 10037,
+      "sha256": "321d069c86bf669621faea992add2c764312eb48f34f502e223d992491e06c94"
+    },
+    {
+      "name": "frame_00080.json",
+      "bytes": 5036,
+      "sha256": "210a8ced29053600846894e5fee53b8570418858bbb1cd1cd92f82d260738594"
+    },
+    {
+      "name": "frame_00080.log",
+      "bytes": 10074,
+      "sha256": "0178f9062ccfd995494db4d10c55f3fd736ab7a0eb003b3554437c841b659434"
+    },
+    {
+      "name": "frame_00180.json",
+      "bytes": 5032,
+      "sha256": "ff956fec1f4c677e0ba53eb9484da5be854b268e418b69950cd2fde498eababd"
+    },
+    {
+      "name": "frame_00180.log",
+      "bytes": 10064,
+      "sha256": "f2fa7855ad5d83e7ddad50ab72753f076ee37e5a4d57f31a5ecadde5727ce251"
+    },
+    {
+      "name": "frame_00300.json",
+      "bytes": 5013,
+      "sha256": "6b94ea88b82b3013af5738d03c0d621eec6084841fde5b52be527b27943388b5"
+    },
+    {
+      "name": "frame_00300.log",
+      "bytes": 10032,
+      "sha256": "675456082f2c18ca0476c6855f6bda85e8a65850f3a690042c1797a9168f0845"
+    },
+    {
+      "name": "profile_00020.json",
+      "bytes": 6373,
+      "sha256": "0e1c86f709d367ce811f9b4799bf0275914bbcdbd8f8b833ac814e17f546f0f1"
+    },
+    {
+      "name": "profile_00020.log",
+      "bytes": 12312,
+      "sha256": "824922878ae84a647371afead480468ce6bdcac9adcd7b20647e0b5a3ac83906"
+    },
+    {
+      "name": "profile_00080.json",
+      "bytes": 6438,
+      "sha256": "87b058b7e77949ab808de36dd8741b377d02bae826f6c2b9b8d44a2ae73dbd47"
+    },
+    {
+      "name": "profile_00080.log",
+      "bytes": 12397,
+      "sha256": "8e63716fbab76983c809bded23b136687d0e9dcf2f0a593583672ec400cefcea"
+    },
+    {
+      "name": "profile_00180.json",
+      "bytes": 6412,
+      "sha256": "114bf8983973b9abe82e6ff27cb4d5e7fb3e91dde9b17261172e47890aa15c64"
+    },
+    {
+      "name": "profile_00180.log",
+      "bytes": 12365,
+      "sha256": "f2fc08a8ebb6240b896cff9d258f11335aefbaa3ce11c4fe59646b6764cd459a"
+    },
+    {
+      "name": "profile_00300.json",
+      "bytes": 6386,
+      "sha256": "518f4b434435f7a266fdf4f0db119c98adec5b3b97ec6e8f0f23deaa408ad1c1"
+    },
+    {
+      "name": "profile_00300.log",
+      "bytes": 12326,
+      "sha256": "77019b94fa57e852a49fb70e4603f421379e47bc24f2e9a9ca519196ba96aae7"
+    },
+    {
+      "name": "replay_frame_scope.py",
+      "bytes": 5509,
+      "sha256": "8343f8180c8986d0662e9f0852cf6c7a71765419aec58b1aabf21c72fd7b2259"
+    },
+    {
+      "name": "report.json",
+      "bytes": 10282,
+      "sha256": "95206d98f21f15c853d7df12e1325a8ab72a2b4f1fdff64ed0fd7d0a43532924"
+    },
+    {
+      "name": "report.txt",
+      "bytes": 7726,
+      "sha256": "b601a8ba8ea15a4b538b9d4815fa51b71fe6cb4288550bdf3870bc2bd0a2e0ce"
+    },
+    {
+      "name": "run_runtime_profile.py",
+      "bytes": 2861,
+      "sha256": "95f716d18bf574069b1fca3a859c0ddda97b5b7bd51f1c4485d8fed6afa09e73"
+    },
+    {
+      "name": "runtime-build-command.json",
+      "bytes": 723,
+      "sha256": "8e0ba6cd08de949487610ae7fafee0b3fd957bf1c324241daa8e87b3b0c1db13"
+    },
+    {
+      "name": "runtime-results.json",
+      "bytes": 31891,
+      "sha256": "99a581d49beb6b274868fbbf293b87a7d15593551b5ce5711ab77f2d9bc318b1"
+    },
+    {
+      "name": "runtime_observer.hpp",
+      "bytes": 4908,
+      "sha256": "7d730f51e14f4f07be9cc71cdf70e33e857e6f3b8d0537e21ce95d11fc00ba01"
+    },
+    {
+      "name": "runtime_replay.cpp",
+      "bytes": 12175,
+      "sha256": "356cc5ebeed354cf0ad4f0195981e4cf8ba44122c3e0684bb123b2fcaaafc93d"
+    }
+  ],
+  "excluded": "All .vec captures, .bin dumps and executable; original immutable inputs/model referenced by hash."
+}

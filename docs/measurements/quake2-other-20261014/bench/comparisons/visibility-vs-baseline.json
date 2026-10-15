@@ -1,0 +1,488 @@
+[
+  {
+    "passed": true,
+    "workload": "main",
+    "baseline": "baseline",
+    "candidate": "visibility",
+    "baseline_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+    "candidate_elf_sha256": "0c42ed2bb86b9993f26550fe4b22f96c050250a32ae130b21ff661399d8e1e4d",
+    "baseline_cycles_per_frame": 4834583.0264705885,
+    "candidate_cycles_per_frame": 4816794.7970588235,
+    "change_percent": -0.3679371998447367,
+    "all_commands_order_and_frame_assignments_including_tail_exact": true,
+    "complete_RGB565_all_frames_exact": true,
+    "sound_service_counts_exact": true,
+    "compared_frame_fields": [
+      "frame",
+      "host_framecount",
+      "buffer",
+      "gpu_cmd_words",
+      "gpu_pixels",
+      "hash_cmd",
+      "hash_px",
+      "hash_z",
+      "hash_pal",
+      "mem_hazards",
+      "gpu_barriers",
+      "gpu_wait_px"
+    ],
+    "frame_mismatch_count": 0,
+    "first_frame_mismatches": [],
+    "largest_function_deltas": [
+      {
+        "function": "R_MarkLeaves",
+        "baseline": 96773.22647058824,
+        "candidate": 51722.382352941175,
+        "delta": -45050.844117647066
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "baseline": 461103.35294117645,
+        "candidate": 473474.74411764706,
+        "delta": 12371.391176470614
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "baseline": 391699.3911764706,
+        "candidate": 403089.2382352941,
+        "delta": 11389.847058823507
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "baseline": 158911.45882352942,
+        "candidate": 162164.5705882353,
+        "delta": 3253.1117647058854
+      },
+      {
+        "function": "ofgl_emit_ctri",
+        "baseline": 660251.9264705882,
+        "candidate": 658034.4117647059,
+        "delta": -2217.5147058822913
+      },
+      {
+        "function": "R_RecursiveWorldNode",
+        "baseline": 183778.01176470588,
+        "candidate": 185438.88235294117,
+        "delta": 1660.8705882352951
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "baseline": 324283.32352941175,
+        "candidate": 325711.11176470586,
+        "delta": 1427.7882352941087
+      },
+      {
+        "function": "R_DrawWorld",
+        "baseline": 143551.5294117647,
+        "candidate": 142210.43235294116,
+        "delta": -1341.097058823536
+      },
+      {
+        "function": "R_RenderView",
+        "baseline": 318868.48529411765,
+        "candidate": 320145.39705882355,
+        "delta": 1276.911764705903
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "baseline": 231867.98529411765,
+        "candidate": 232902.8323529412,
+        "delta": 1034.847058823536
+      },
+      {
+        "function": "__adddf3",
+        "baseline": 14871.826470588236,
+        "candidate": 14154.241176470588,
+        "delta": -717.5852941176472
+      },
+      {
+        "function": "memcpy",
+        "baseline": 65492.47352941176,
+        "candidate": 64828.17941176471,
+        "delta": -664.2941176470558
+      },
+      {
+        "function": "ofgl_world_project_original",
+        "baseline": 107108.69705882353,
+        "candidate": 106605.67647058824,
+        "delta": -503.0205882352893
+      },
+      {
+        "function": "sinf",
+        "baseline": 2329.1823529411763,
+        "candidate": 1841.535294117647,
+        "delta": -487.6470588235293
+      },
+      {
+        "function": "R_RenderLightmappedPoly",
+        "baseline": 33102.91764705882,
+        "candidate": 32671.285294117646,
+        "delta": -431.63235294117476
+      },
+      {
+        "function": "__muldf3",
+        "baseline": 60574.94705882353,
+        "candidate": 60998.75588235294,
+        "delta": 423.8088235294126
+      },
+      {
+        "function": "ofgl_fetch_attrs",
+        "baseline": 86273.99705882353,
+        "candidate": 86653.11176470589,
+        "delta": 379.11470588235534
+      },
+      {
+        "function": "__subdf3",
+        "baseline": 10543.494117647058,
+        "candidate": 10174.820588235294,
+        "delta": -368.6735294117643
+      },
+      {
+        "function": "R_EnableMultitexture",
+        "baseline": 1467.6235294117646,
+        "candidate": 1106.464705882353,
+        "delta": -361.1588235294116
+      },
+      {
+        "function": "CL_Frame",
+        "baseline": 31753.188235294117,
+        "candidate": 32105.370588235295,
+        "delta": 352.18235294117767
+      }
+    ],
+    "limits": [
+      "Scalar OS25-derived CPU/cache estimates with OS30 cache sizes; not Vexii measurements or Pocket FPS.",
+      "Fixed guest clock is 5000000 + ceil(flips*1000000/30), independent of instruction counts.",
+      "GPU functional model records 3D commands but does not rasterize them; full RGB565 capture covers CPU framebuffer output.",
+      "Physical GPU/audio/CPU/scanout contention and kernel timing are not modeled; sound services use functional stubs.",
+      "Main/sound use timedemo; live uses fixedtime33334 and +forward from demo1 spawn, not prolonged combat.",
+      "Texture uploads are instantaneous; identical commands and framebuffer bytes do not alone prove texture-memory equality.",
+      "Startup is excluded from CPU metrics; exact output checks include startup and trailing command records.",
+      "GPU-on and GPU-off commands differ; run completion and CPU framebuffer equality are not a geometry correctness gate. Separate RTL output validation is required."
+    ]
+  },
+  {
+    "passed": true,
+    "workload": "sound",
+    "baseline": "baseline",
+    "candidate": "visibility",
+    "baseline_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+    "candidate_elf_sha256": "0c42ed2bb86b9993f26550fe4b22f96c050250a32ae130b21ff661399d8e1e4d",
+    "baseline_cycles_per_frame": 5853759.64,
+    "candidate_cycles_per_frame": 5855025.75,
+    "change_percent": 0.02162900559408154,
+    "all_commands_order_and_frame_assignments_including_tail_exact": true,
+    "complete_RGB565_all_frames_exact": true,
+    "sound_service_counts_exact": true,
+    "compared_frame_fields": [
+      "frame",
+      "host_framecount",
+      "buffer",
+      "gpu_cmd_words",
+      "gpu_pixels",
+      "hash_cmd",
+      "hash_px",
+      "hash_z",
+      "hash_pal",
+      "mem_hazards",
+      "gpu_barriers",
+      "gpu_wait_px"
+    ],
+    "frame_mismatch_count": 0,
+    "first_frame_mismatches": [],
+    "largest_function_deltas": [
+      {
+        "function": "R_MarkLeaves",
+        "baseline": 108813.56,
+        "candidate": 68971.92,
+        "delta": -39841.64
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "baseline": 533452.78,
+        "candidate": 550087.1,
+        "delta": 16634.31999999995
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "baseline": 648973.36,
+        "candidate": 665141.54,
+        "delta": 16168.180000000051
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "baseline": 168596.54,
+        "candidate": 172993.87,
+        "delta": 4397.329999999987
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "baseline": 448574.16,
+        "candidate": 452813.81,
+        "delta": 4239.650000000023
+      },
+      {
+        "function": "ofgl_emit_ctri",
+        "baseline": 867096.29,
+        "candidate": 865267.79,
+        "delta": -1828.5
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "baseline": 287810.1,
+        "candidate": 289515.16,
+        "delta": 1705.0599999999977
+      },
+      {
+        "function": "R_RenderView",
+        "baseline": 317598.05,
+        "candidate": 318547.14,
+        "delta": 949.0900000000256
+      },
+      {
+        "function": "__adddf3",
+        "baseline": 13968.77,
+        "candidate": 13226.34,
+        "delta": -742.4300000000003
+      },
+      {
+        "function": "memcpy",
+        "baseline": 69001.24,
+        "candidate": 68397.26,
+        "delta": -603.9800000000105
+      },
+      {
+        "function": "__muldf3",
+        "baseline": 56181.11,
+        "candidate": 56727.28,
+        "delta": 546.1699999999983
+      },
+      {
+        "function": "ofgl_begin3d",
+        "baseline": 33467.68,
+        "candidate": 34003.57,
+        "delta": 535.8899999999994
+      },
+      {
+        "function": "sinf",
+        "baseline": 2248.2,
+        "candidate": 1745.9,
+        "delta": -502.2999999999997
+      },
+      {
+        "function": "__subdf3",
+        "baseline": 10132.0,
+        "candidate": 9671.51,
+        "delta": -460.4899999999998
+      },
+      {
+        "function": "R_RotateForEntity",
+        "baseline": 1681.11,
+        "candidate": 1348.73,
+        "delta": -332.3799999999999
+      },
+      {
+        "function": "ofq2_trig_reuse",
+        "baseline": 17139.53,
+        "candidate": 16808.65,
+        "delta": -330.8799999999974
+      },
+      {
+        "function": "ofgl_DisableClientState",
+        "baseline": 3134.27,
+        "candidate": 3451.06,
+        "delta": 316.78999999999996
+      },
+      {
+        "function": "ofgl_ClientActiveTexture",
+        "baseline": 1214.37,
+        "candidate": 897.74,
+        "delta": -316.6299999999999
+      },
+      {
+        "function": "R_RecursiveLightPoint",
+        "baseline": 61518.66,
+        "candidate": 61219.55,
+        "delta": -299.1100000000006
+      },
+      {
+        "function": "ofgl_Translatef",
+        "baseline": 731.88,
+        "candidate": 1029.29,
+        "delta": 297.40999999999997
+      }
+    ],
+    "limits": [
+      "Scalar OS25-derived CPU/cache estimates with OS30 cache sizes; not Vexii measurements or Pocket FPS.",
+      "Fixed guest clock is 5000000 + ceil(flips*1000000/30), independent of instruction counts.",
+      "GPU functional model records 3D commands but does not rasterize them; full RGB565 capture covers CPU framebuffer output.",
+      "Physical GPU/audio/CPU/scanout contention and kernel timing are not modeled; sound services use functional stubs.",
+      "Main/sound use timedemo; live uses fixedtime33334 and +forward from demo1 spawn, not prolonged combat.",
+      "Texture uploads are instantaneous; identical commands and framebuffer bytes do not alone prove texture-memory equality.",
+      "Startup is excluded from CPU metrics; exact output checks include startup and trailing command records.",
+      "GPU-on and GPU-off commands differ; run completion and CPU framebuffer equality are not a geometry correctness gate. Separate RTL output validation is required."
+    ]
+  },
+  {
+    "passed": true,
+    "workload": "live",
+    "baseline": "baseline",
+    "candidate": "visibility",
+    "baseline_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+    "candidate_elf_sha256": "0c42ed2bb86b9993f26550fe4b22f96c050250a32ae130b21ff661399d8e1e4d",
+    "baseline_cycles_per_frame": 5094101.02,
+    "candidate_cycles_per_frame": 5092990.73,
+    "change_percent": -0.02179560231805322,
+    "all_commands_order_and_frame_assignments_including_tail_exact": true,
+    "complete_RGB565_all_frames_exact": true,
+    "sound_service_counts_exact": true,
+    "compared_frame_fields": [
+      "frame",
+      "host_framecount",
+      "buffer",
+      "gpu_cmd_words",
+      "gpu_pixels",
+      "hash_cmd",
+      "hash_px",
+      "hash_z",
+      "hash_pal",
+      "mem_hazards",
+      "gpu_barriers",
+      "gpu_wait_px"
+    ],
+    "frame_mismatch_count": 0,
+    "first_frame_mismatches": [],
+    "largest_function_deltas": [
+      {
+        "function": "R_MarkLeaves",
+        "baseline": 56583.84,
+        "candidate": 35164.95,
+        "delta": -21418.89
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "baseline": 345465.78,
+        "candidate": 354124.83,
+        "delta": 8659.049999999988
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "baseline": 388509.12,
+        "candidate": 396824.4,
+        "delta": 8315.280000000028
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "baseline": 111294.99,
+        "candidate": 113291.11,
+        "delta": 1996.1199999999953
+      },
+      {
+        "function": "ofgl_emit_ctri",
+        "baseline": 589831.85,
+        "candidate": 587994.22,
+        "delta": -1837.6300000000047
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "baseline": 252631.57,
+        "candidate": 253719.92,
+        "delta": 1088.3500000000058
+      },
+      {
+        "function": "memcpy",
+        "baseline": 41583.04,
+        "candidate": 40804.08,
+        "delta": -778.9599999999991
+      },
+      {
+        "function": "R_DrawWorld",
+        "baseline": 150816.72,
+        "candidate": 150055.58,
+        "delta": -761.140000000014
+      },
+      {
+        "function": "ofgl_fetch_attrs",
+        "baseline": 78094.66,
+        "candidate": 78820.68,
+        "delta": 726.0199999999895
+      },
+      {
+        "function": "ofgl_begin3d",
+        "baseline": 24053.01,
+        "candidate": 24750.87,
+        "delta": 697.8600000000006
+      },
+      {
+        "function": "R_RenderView",
+        "baseline": 318948.22,
+        "candidate": 319595.42,
+        "delta": 647.2000000000116
+      },
+      {
+        "function": "OFGL_DrawWorldPolys",
+        "baseline": 280181.66,
+        "candidate": 280825.13,
+        "delta": 643.4700000000303
+      },
+      {
+        "function": "R_RecursiveWorldNode",
+        "baseline": 174580.08,
+        "candidate": 175161.45,
+        "delta": 581.3700000000244
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "baseline": 200108.89,
+        "candidate": 200670.5,
+        "delta": 561.609999999986
+      },
+      {
+        "function": "ofgl_box_bounds",
+        "baseline": 85667.73,
+        "candidate": 86078.29,
+        "delta": 410.5599999999977
+      },
+      {
+        "function": "__adddf3",
+        "baseline": 6318.82,
+        "candidate": 5924.64,
+        "delta": -394.1799999999994
+      },
+      {
+        "function": "R_BuildVertexLightMap",
+        "baseline": 167153.03,
+        "candidate": 167499.74,
+        "delta": 346.70999999999185
+      },
+      {
+        "function": "R_MarkSurfaceLights",
+        "baseline": 140089.17,
+        "candidate": 139747.43,
+        "delta": -341.7400000000198
+      },
+      {
+        "function": "ofgl_blit_rect",
+        "baseline": 86212.86,
+        "candidate": 85916.02,
+        "delta": -296.8399999999965
+      },
+      {
+        "function": "ofgl_ClientActiveTexture",
+        "baseline": 1080.8,
+        "candidate": 800.82,
+        "delta": -279.9799999999999
+      }
+    ],
+    "limits": [
+      "Scalar OS25-derived CPU/cache estimates with OS30 cache sizes; not Vexii measurements or Pocket FPS.",
+      "Fixed guest clock is 5000000 + ceil(flips*1000000/30), independent of instruction counts.",
+      "GPU functional model records 3D commands but does not rasterize them; full RGB565 capture covers CPU framebuffer output.",
+      "Physical GPU/audio/CPU/scanout contention and kernel timing are not modeled; sound services use functional stubs.",
+      "Main/sound use timedemo; live uses fixedtime33334 and +forward from demo1 spawn, not prolonged combat.",
+      "Texture uploads are instantaneous; identical commands and framebuffer bytes do not alone prove texture-memory equality.",
+      "Startup is excluded from CPU metrics; exact output checks include startup and trailing command records.",
+      "GPU-on and GPU-off commands differ; run completion and CPU framebuffer equality are not a geometry correctness gate. Separate RTL output validation is required."
+    ]
+  }
+]

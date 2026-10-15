@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "label": "combined-cpu",
+  "elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 5105600.214705883,
+      "words_per_frame": 38686.31764705882
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+--- a/src/quake2/openfpga/of_gl1.c
++++ b/src/quake2/openfpga/of_gl1.c
+@@ -1701,15 +1701,19 @@
+ ofgl_uv_floor(float v)
+ {
+ #if defined(__riscv) && defined(__riscv_flen) && __riscv_flen >= 32
+-	uint32_t bits;
+-	memcpy(&bits, &v, sizeof(bits));
+-	uint32_t magnitude = bits & 0x7fffffffu;
+-	if (magnitude != 0 && magnitude < 0x4b000000u)
+-	{
+-		int32_t integral;
+-		__asm__("fcvt.w.s %0, %1, rdn" : "=r"(integral) : "f"(v));
+-		return (float)integral;
+-	}
++	uint32_t magnitude, limit;
++	/* Keep both bit classification and the exact conversions in one asm
++	 * block so the input/output float stays in a floating-point register. */
++	__asm__("fmv.x.w %0, %2\n\t"
++		"slli %0, %0, 1\n\t"
++		"srli %0, %0, 1\n\t"
++		"addi %0, %0, -1\n\t"
++		"li %1, 0x4afffffe\n\t"
++		"bltu %1, %0, 1f\n\t"
++		"fcvt.w.s %0, %2, rdn\n\t"
++		"fcvt.s.w %2, %0\n"
++		"1:"
++		: "=&r"(magnitude), "=&r"(limit), "+f"(v));
+ 	return v;
+ #else
+ 	return floorf(v);

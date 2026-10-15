@@ -1,0 +1,928 @@
+--- a/src/quake2/openfpga/of_emit_q2.h
++++ b/src/quake2/openfpga/of_emit_q2.h
+@@ -155,9 +155,12 @@
+ #define OFQ2_CAP_CLIP_LOAD        (1u << 15)	/* 0x56 load_vert_clip + 0x54 draw_indexed_tri */
+ #define OFQ2_CAP_COMBINE          (1u << 16)	/* texel*C+D combiner (22-word 0x4E) */
+ #define OFQ2_CAP_GEOMETRY         (1u << 17)	/* packed raw geometry, 0x59 + 0x5B */
++#define OFQ2_CAP_GEOMETRY_WORKER  (1u << 18)	/* independent worker: up to 32 raw vertices/packet */
+ 
+ /* Up to 32 packed vertices, five words each: slot, signed XY, signed Z/RGB,
+- * S, T. Fan indices and culling are submitted in one ring reservation. */
++ * S, T. Fan indices and culling are submitted in one ring reservation.
++ * Large upload packets require the separately advertised worker capability;
++ * inline geometry cores retain their three-vertex packet limit. */
+ int OFQ2_DrawGeometryFan(const uint32_t *vertices, unsigned count, unsigned cull);
+ /* Eight words per changed slot: slot, clip X/Y/W, S/T, RGB565, depth.
+  * The packed index word includes the two hardware winding-rejection bits. */
+--- a/src/quake2/openfpga/of_emit_q2.c
++++ b/src/quake2/openfpga/of_emit_q2.c
+@@ -238,10 +238,14 @@
+ 	{
+ 		ofq2_caps |= OFQ2_CAP_CLIP_LOAD;
+ 	}
++	uint32_t geometry_status = GPU_STATUS;
+ 	if ((ofq2_caps & OFQ2_CAP_CLIP_LOAD) &&
+-		(ofq2_caps & OFQ2_CAP_VERT_TRI_RGB) && (GPU_STATUS & (1u << 10)))
++		(ofq2_caps & OFQ2_CAP_VERT_TRI_RGB) && (geometry_status & (1u << 10)))
+ 	{
+ 		ofq2_caps |= OFQ2_CAP_GEOMETRY;
++		/* Status bit 11 distinguishes the independent worker from the
++		 * inline geometry decoder, whose raw packet limit is three vertices. */
++		if (geometry_status & (1u << 11)) ofq2_caps |= OFQ2_CAP_GEOMETRY_WORKER;
+ 	}
+ 	/* full texel*C+D colour combiner (22-word 0x4E + control bit 30) */
+ 	if ((ofq2_caps & OFQ2_CAP_VCOLOR) && (hw & OF_HW_GPU_COMBINE))
+@@ -1012,16 +1016,18 @@
+ 
+ 	/* Publish a complete upload and its fan together. No per-vertex fence or
+ 	 * per-triangle capacity check; the worker and rasterizer run in parallel. */
+-	/* Inline geometry cores accept at most three vertices per 0x59. Worker
+-	 * cores also accept these packets, so retain that common wire format. */
+-	unsigned groups = (count + 2) / 3;
++	/* Only the independent worker accepts all 32 vertices in one 0x59.
++	 * Both implementations still require one index word per 0x5B packet. */
++	int worker = OFQ2_Supports(OFQ2_CAP_GEOMETRY_WORKER);
++	unsigned group_size = worker ? count : 3;
++	unsigned groups = worker ? 1 : (count + 2) / 3;
+ 	unsigned words = groups + 5 * count + 2 * (count - 2);
+ 	_gpu_stream_reserve_words(words);
+ 	uint32_t *w = _gpu_ring_claim();
+-	for (unsigned i = 0; i < count; i += 3)
++	for (unsigned i = 0; i < count; i += group_size)
+ 	{
+ 		unsigned n = count - i;
+-		if (n > 3) n = 3;
++		if (n > group_size) n = group_size;
+ 		*w++ = 0x59000000u | (5 * n);
+ 		memcpy(w, vertices + i * 5, n * 5 * sizeof(*vertices));
+ 		w += n * 5;
+--- a/src/quake2/openfpga/of_gl1.c
++++ b/src/quake2/openfpga/of_gl1.c
+@@ -85,6 +85,8 @@
+ static unsigned ofgl_world_epoch = 1;
+ static float ofgl_draw_center[3], ofgl_draw_extent[3];
+ static int ofgl_draw_bounds_valid, ofgl_batch_inside;
++static int ofgl_world_draw_valid, ofgl_batch_world;
++static int ofgl_world_projection_enabled(void);
+ static int ofgl_draw_bounds_inside(void);
+ static cvar_t *ofgl_world_cv, *ofgl_geometry_cv;
+ static int ofgl_gpu_pending = 0;	/* GPU 3D queued; drain before any CPU 2D blit */
+@@ -1295,8 +1297,16 @@
+ 	}
+ }
+ 
++static int ofgl_world_project_original(const float xyz[3], ofgl_cvert_t *v);
++
++void
++OFGL_SetWorldDraw(int enabled)
++{
++	ofgl_world_draw_valid = enabled != 0;
++}
++
+ /* Read array element `i` and transform it into camera space. */
+-static inline __attribute__((always_inline)) void
++static inline __attribute__((always_inline)) const float *
+ ofgl_fetch_position(int i, ofgl_cvert_t *out)
+ {
+ 	const float *mv = OFGL_MV;
+@@ -1311,6 +1321,7 @@
+ 	out->x =   mv[0] * wx + mv[4] * wy + mv[8]  * wz + mv[12];
+ 	out->y = -(mv[1] * wx + mv[5] * wy + mv[9]  * wz + mv[13]);
+ 	out->z = -(mv[2] * wx + mv[6] * wy + mv[10] * wz + mv[14]);
++	return v;
+ }
+ 
+ static inline __attribute__((always_inline)) void
+@@ -1336,7 +1347,8 @@
+ static inline __attribute__((always_inline)) void
+ ofgl_fetch_cvert(int i, ofgl_cvert_t *out)
+ {
+-	ofgl_fetch_position(i, out);
++	const float *v = ofgl_fetch_position(i, out);
++	if (ofgl_batch_world) ofgl_world_project_original(v, out);
+ 	ofgl_classify_cvert(out);
+ }
+ 
+@@ -1477,7 +1489,8 @@
+ 	{
+ 		return &ofgl_vmemo[slot];
+ 	}
+-	ofgl_fetch_position(i, &ofgl_vmemo[slot]);
++	const float *v = ofgl_fetch_position(i, &ofgl_vmemo[slot]);
++	if (ofgl_batch_world) ofgl_world_project_original(v, &ofgl_vmemo[slot]);
+ 	if (ofgl_batch_inside)
+ 		ofgl_vmemo[slot].clipcode = ofgl_vmemo[slot].viewcode = 0;
+ 	else
+@@ -1865,8 +1878,9 @@
+ 	const ofq2_texture_t *tex;
+ 	float tw, th;
+ 	int bounds = ofgl_draw_bounds_valid;
+-	ofgl_draw_bounds_valid = 0;
+-	ofgl_batch_inside = 0;
++	int world = ofgl_world_draw_valid;
++	ofgl_draw_bounds_valid = ofgl_world_draw_valid = 0;
++	ofgl_batch_inside = ofgl_batch_world = 0;
+ 
+ 	if (!ofgl_gpu_ok || !ofgl_va_vertex.ptr)
+ 	{
+@@ -1959,6 +1973,7 @@
+ 		ofgl_obj_dirty = 0;
+ 	}
+ 	ofgl_batch_inside = bounds && ofgl_draw_bounds_inside();
++	ofgl_batch_world = world && ofgl_world_projection_enabled();
+ 	/* Alpha is resolved from the actual triangle, including nonzero first /
+ 	 * index offsets and independently fading particles within a single draw. */
+ 	ofgl_batch_tex = tex;
+@@ -1972,8 +1987,10 @@
+ 	ofgl_vmemo_new_batch();
+ 	ofgl_gpu_slots_valid = 0;
+ 	ofgl_geometry_state_ready = 0;
+-	ofgl_indexed_geometry = ofgl_geometry_cv && ofgl_geometry_cv->value &&
+-		!ofgl_blend_on && OFQ2_Supports(OFQ2_CAP_GEOMETRY);
++	/* ofgl_geometry currently offloads persistent BSP world surfaces only.
++	 * Generic/alias indexed vertices must first share an exact projection
++	 * convention with their CPU-clipped neighbours before enabling 0x56. */
++	ofgl_indexed_geometry = 0;
+ 
+ 	*out_tex = tex;
+ 	*out_tw = tw;
+@@ -2239,6 +2256,18 @@
+ 		ofgl_world_object.matrix[1][j] = (int32_t)lrintf(y);
+ 		ofgl_world_object.matrix[2][j] = (int32_t)lrintf(z);
+ 	}
++}
++
++/* The convention also covers generic buffered world draws: flowing,
++ * translucent, unlightmapped and oversized BSP polygons can share an edge with
++ * a raw GPU surface. Attributes and CPU-generated clip intersections stay live. */
++static int
++ofgl_world_projection_enabled(void)
++{
++	if (!ofgl_geometry_cv || !ofgl_geometry_cv->value ||
++		!OFQ2_Supports(OFQ2_CAP_GEOMETRY) || ofgl_depth_scale != 1.0f) return 0;
++	ofgl_world_prepare();
++	return ofgl_world_raw_matrix;
+ }
+ 
+ static int
+@@ -2350,6 +2379,80 @@
+ 	return ofgl_box_bounds(ofgl_draw_center, ofgl_draw_extent, &min_z, &max_z) == 1;
+ }
+ 
++/* cw is the bounded positive 24.8 depth accepted by the raw worker. Start
++ * with the hardware floating-point divider, then correct to the exact integer
++ * quotient. This avoids the RV32 software 64-bit division without changing a
++ * bit of the worker's depth or screen-coordinate convention. */
++static uint32_t
++ofgl_world_depth(uint32_t cw)
++{
++	const uint64_t numerator = UINT64_C(1) << 38;
++	uint32_t q = (uint32_t)(0x1p38f / (float)cw);
++	uint64_t product = (uint64_t)q * cw;
++	while (product > numerator)
++	{
++		--q;
++		product -= cw;
++	}
++	while (numerator - product >= cw)
++	{
++		++q;
++		product += cw;
++	}
++	return q;
++}
++
++/* Original BSP vertices on a GPU/CPU shared edge need identical screen
++ * coordinates and independent depth. Match the worker's fixed matrix and
++ * reciprocal here, while retaining float camera coordinates for CPU clipping.
++ * A fully contained raw polygon's shared edge cannot itself be clipped; newly
++ * generated intersections remain on the established CPU clip/projection path.
++ * Test each vertex independently: a fractional corner elsewhere in its surface
++ * must not change the convention on an otherwise shared exact-quarter edge. */
++static int
++ofgl_world_project_original(const float xyz[3], ofgl_cvert_t *v)
++{
++	int32_t q[3], cam[3];
++	if (!(v->z >= 16.0f && v->z <= 4096.0f)) return 0;
++	for (int j = 0; j < 3; j++)
++	{
++		float f = xyz[j] * 4.0f;
++		if (!ofgl_finite(f) || f < -32768.0f || f > 32767.0f) return 0;
++		q[j] = (int32_t)f;
++		if ((float)q[j] != f) return 0;
++	}
++	for (int row = 0; row < 3; row++)
++	{
++		int64_t sum = 0;
++		for (int j = 0; j < 3; j++)
++			sum += (int64_t)ofgl_world_object.matrix[row][j] * q[j];
++		/* Unsigned addition reproduces RTL wrapping without C overflow. */
++		cam[row] = (int32_t)((uint32_t)(sum >> 16) +
++			(uint32_t)ofgl_world_object.matrix[row][3]);
++	}
++	if (cam[2] < 4096 || cam[2] > 1048576 ||
++		cam[2] < ofgl_world_object.near_clip) return 0;
++	uint32_t depth = ofgl_world_depth((uint32_t)cam[2]);
++	uint32_t zi = depth >> 6;
++	int32_t rx = (int32_t)(((int64_t)cam[0] * zi) >> 16);
++	int32_t ry = (int32_t)(((int64_t)cam[1] * zi) >> 16);
++	int64_t px = (int64_t)ofgl_world_object.xcenter * 16 +
++		(((int64_t)ofgl_world_object.xscale * rx) >> 12);
++	int64_t py = (int64_t)ofgl_world_object.ycenter -
++		(((int64_t)ofgl_world_object.yscale * ry) >> 16);
++	/* Every GPU-eligible polygon is inside the viewport margin. Outside this
++	 * representable CPU guard, preserve the established CPU clipping path. */
++	if (px < -32752 || px > 32752 || py < -32752 || py > 32752) return 0;
++	v->px = (int16_t)px;
++	v->py = (int16_t)py;
++	v->sx = (float)px * (1.0f / 16.0f);
++	v->sy = (float)py * (1.0f / 16.0f);
++	v->iw = 1.0f / v->z;
++	v->depth = (int32_t)depth;
++	v->projected_valid = 1;
++	return 1;
++}
++
+ static void
+ ofgl_world_material(ofgl_world_poly_t *p, float tw, float th)
+ {
+@@ -2399,17 +2502,27 @@
+ 	}
+ }
+ 
++/* The worker's fixed reciprocal must retain enough UV precision before its
++ * common attribute normalization and plane setup. Large texture spans or
++ * steep depth ratios keep the adaptive CPU attribute path. */
++static int
++ofgl_world_precision(float max_st, float min_z, float max_z)
++{
++	float span = max_st + 1.0f;
++	return span * span * max_z <= 262144.0f * min_z;
++}
++
+ void
+ OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count)
+ {
+ 	const ofq2_texture_t *tex;
+ 	float tw, th;
+-	if (count < 1 || !ofgl_draw_enabled(OFGL_DRAW_INDEXED) ||
+-		!ofgl_begin3d(&tex, &tw, &th)) return;
++	if (count < 1 || !ofgl_draw_enabled(OFGL_DRAW_INDEXED)) return;
++	OFGL_SetWorldDraw(1);
++	if (!ofgl_begin3d(&tex, &tw, &th)) return;
+ 	ofgl_world_prepare();
+ 	ofgl_indexed_geometry = 0;
+-	int geometry = ofgl_geometry_cv && ofgl_geometry_cv->value && ofgl_world_raw_matrix &&
+-		OFQ2_Supports(OFQ2_CAP_GEOMETRY) && !ofgl_blend_on && ofgl_depth_scale == 1.0f;
++	int geometry = ofgl_batch_world && !ofgl_blend_on;
+ 	unsigned cull = ofgl_cull_on ?
+ 		((ofgl_cull_face == GL_FRONT) == (ofgl_front_face == GL_CCW) ? 1u : 2u) : 0u;
+ 	ofgl_array_t saved = ofgl_va_vertex;
+@@ -2425,6 +2538,7 @@
+ 		 * surfaces on the CPU clipper. */
+ 		if (geometry && inside && p->raw_ok && min_z >= 16.0f && max_z <= 4096.0f &&
+ 			min_z >= p->max_st / 32.0f &&
++			ofgl_world_precision(p->max_st, min_z, max_z) &&
+ 			(ofgl_geometry_state_ready || OFQ2_SetObjectState(&ofgl_world_object)) &&
+ 			OFQ2_DrawGeometryFan(p->words, p->count, cull))
+ 		{
+@@ -2439,7 +2553,8 @@
+ 		ofgl_cvert_t verts[OFGL_WORLD_VERTS];
+ 		for (int i = 0; i < p->count; i++)
+ 		{
+-			ofgl_fetch_position(i, &verts[i]);
++			const float *v = ofgl_fetch_position(i, &verts[i]);
++			if (ofgl_batch_world) ofgl_world_project_original(v, &verts[i]);
+ 			/* The inflated surface bounds already prove every vertex lies
+ 			 * inside all clip planes. Reuse that result on CPU-only cores. */
+ 			if (inside) verts[i].clipcode = verts[i].viewcode = 0;
+@@ -2485,8 +2600,9 @@
+ int
+ OFGL_AliasPositionsEnabled(void)
+ {
+-	return !(ofgl_geometry_cv && ofgl_geometry_cv->value &&
+-		OFQ2_Supports(OFQ2_CAP_GEOMETRY));
++	/* Aliases retain CPU projection until indexed hardware and CPU fallback
++	 * share one convention; raw world offload does not require seam copies. */
++	return 1;
+ }
+ 
+ void
+@@ -3518,12 +3634,13 @@
+ 		const struct of_capabilities *c = of_get_caps();
+ 
+ 		Com_Printf("of_gl1: GPU caps: VERT_TRI=%d VCOLOR=%d VERT_TRI_RGB=%d "
+-			"XFORM_RGB=%d CLIP_LOAD=%d COMBINE=%d FASTTEX=%d GEOMETRY=%d\n",
++			"XFORM_RGB=%d CLIP_LOAD=%d COMBINE=%d FASTTEX=%d GEOMETRY=%d WORKER=%d\n",
+ 			OFQ2_Supports(OFQ2_CAP_VERT_TRI), OFQ2_Supports(OFQ2_CAP_VCOLOR),
+ 			OFQ2_Supports(OFQ2_CAP_VERT_TRI_RGB),
+ 			OFQ2_Supports(OFQ2_CAP_XFORM_RGB),
+ 			OFQ2_Supports(OFQ2_CAP_CLIP_LOAD), OFQ2_Supports(OFQ2_CAP_COMBINE),
+-			OFQ2_HasFastTexMem(), OFQ2_Supports(OFQ2_CAP_GEOMETRY));
++			OFQ2_HasFastTexMem(), OFQ2_Supports(OFQ2_CAP_GEOMETRY),
++			OFQ2_Supports(OFQ2_CAP_GEOMETRY_WORKER));
+ 		Com_Printf("of_gl1: raw GPU hw_features = 0x%08x\n",
+ 			c ? c->hw_features : 0u);
+ 
+@@ -3599,6 +3716,8 @@
+ 	ofgl_gpu_pending = 0;
+ 	ofgl_gpu_ok = 0;
+ 	OFGL_SetDrawBounds(NULL, NULL);
++	OFGL_SetWorldDraw(0);
++	ofgl_batch_world = 0;
+ 	ofgl_framebuffer = NULL;
+ 	ofgl_fb_clear.fb = NULL;
+ 	for (int i = 0; i < OFGL_MAX_TEX; i++)
+--- a/src/quake2/openfpga/of_world.h
++++ b/src/quake2/openfpga/of_world.h
+@@ -13,6 +13,11 @@
+ int OFGL_WorldPolysEnabled(void);
+ void OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count);
+ 
++/* Mark one actual generic submission as BSP world geometry so raw GPU surfaces
++ * and their CPU neighbours use identical original-vertex screen/depth values.
++ * Begin3d consumes the hint even if drawing fails. Clear after submission too. */
++void OFGL_SetWorldDraw(int enabled);
++
+ /* Conservative model-space bounds for the next explicit submission. Copies
+  * the values; NULL,NULL disables the hint. Call only after buffer construction
+  * (which can flush earlier draws), then disable immediately after drawing. */
+@@ -20,7 +25,7 @@
+ 
+ /* Source indices identify tightly packed XYZW interpolation entries; UV and
+  * color arrays keep their seam indices. Only standalone immediate alias draws
+- * may borrow this storage. Geometry-engine requests retain ordinary staging. */
++ * may borrow this storage. Raw world offload leaves this CPU alias path active. */
+ int OFGL_AliasPositionsEnabled(void);
+ void OFGL_DrawAliasElements(const int *source_indices, int index_stride,
+     const float *positions, const unsigned short *indices, int count);
+--- a/src/quake2/src/client/refresh/gl1/gl1_buffer.c
++++ b/src/quake2/src/client/refresh/gl1/gl1_buffer.c
+@@ -288,6 +288,10 @@
+ 
+ 	// All set, we can finally draw
+ #ifdef YQ2_OPENFPGA
++	/* These buffer types are populated only by BSP world/brush surfaces,
++	 * including flowing, translucent and uncached oversized polygons. */
++	OFGL_SetWorldDraw(gl_buf.type == buf_singletex ||
++		gl_buf.type == buf_mtex || gl_buf.type == buf_alpha);
+ 	if (world_count)
+ 	{
+ 		OFGL_DrawWorldPolys(world_polys, world_count);
+@@ -306,6 +310,9 @@
+ 		alias_direct ? (const unsigned short *)(alias_direct->vertices + alias_direct->numverts) :
+ #endif
+ 		gl_buf.idx);
++#ifdef YQ2_OPENFPGA
++	OFGL_SetWorldDraw(0);
++#endif
+ 	// ... and now, turn back everything as it was
+ 
+ 	if (color)
+--- a/src/quake2/src/client/refresh/gl1/gl1_surf.c
++++ b/src/quake2/src/client/refresh/gl1/gl1_surf.c
+@@ -151,7 +151,13 @@
+ 
+             glVertexPointer( 3, GL_FLOAT, VERTEXSIZE*sizeof(GLfloat), v );
+             glTexCoordPointer( 2, GL_FLOAT, VERTEXSIZE*sizeof(GLfloat), v+5 );
++#ifdef YQ2_OPENFPGA
++            OFGL_SetWorldDraw(1);
++#endif
+             glDrawArrays( GL_TRIANGLE_FAN, 0, p->numverts );
++#ifdef YQ2_OPENFPGA
++            OFGL_SetWorldDraw(0);
++#endif
+ 
+             glDisableClientState( GL_VERTEX_ARRAY );
+             glDisableClientState( GL_TEXTURE_COORD_ARRAY );
+@@ -196,7 +202,13 @@
+ 
+             glVertexPointer( 3, GL_FLOAT, VERTEXSIZE*sizeof(GLfloat), v );
+             glTexCoordPointer( 2, GL_FLOAT, 0, tex );
++#ifdef YQ2_OPENFPGA
++            OFGL_SetWorldDraw(1);
++#endif
+             glDrawArrays( GL_TRIANGLE_FAN, 0, p->numverts );
++#ifdef YQ2_OPENFPGA
++            OFGL_SetWorldDraw(0);
++#endif
+ 
+             glDisableClientState( GL_VERTEX_ARRAY );
+             glDisableClientState( GL_TEXTURE_COORD_ARRAY );
+--- a/tools/check_quake2_renderer.py
++++ b/tools/check_quake2_renderer.py
+@@ -20,6 +20,7 @@
+     env = dict(os.environ, ASAN_OPTIONS="detect_leaks=0", UBSAN_OPTIONS="halt_on_error=1")
+     for name, extra in (
+         ("renderer", []),
++        ("worldgeometry", []),
+         ("aliascache", []),
+         ("aliasmesh", [str(GAME / "src/common/shared/shared.c")]),
+         ("light", []),
+--- a/tools/tests/quake2_renderer_test.c
++++ b/tools/tests/quake2_renderer_test.c
+@@ -566,13 +566,38 @@
+ 	free(storage); gpu_geometry = 0;
+ }
+ 
++/* The generic indexed path stays disabled in normal submissions until its
++ * shared-edge convention is qualified. Retain direct helper coverage for its
++ * cache/fallback machinery without enabling it for actual renderer draws. */
++static void draw_test_indexed_elements(GLenum mode, int count, GLenum type, const GLushort *indices)
++{
++	assert(mode == GL_TRIANGLES && type == GL_UNSIGNED_SHORT);
++	const ofq2_texture_t *tex;
++	float tw, th;
++	if (!ofgl_begin3d(&tex, &tw, &th)) return;
++	ofgl_indexed_geometry = gpu_geometry && !ofgl_blend_on;
++	for (int i = 0; i + 3 <= count; i += 3)
++		ofgl_tri3d(indices[i], indices[i + 1], indices[i + 2], tw, th);
++	ofgl_end3d();
++}
++
++static void test_world_only_offload(void)
++{
++	float v[3][7] = {{-4,-4,-32,0,0,0,0}, {4,-4,-32,1,0,0,0}, {0,4,-32,0,1,0,0}};
++	GLushort indices[] = {0,1,2};
++	setup_world_arrays(v[0]); reset_geometry_recording(); gpu_geometry = 1;
++	ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, indices);
++	assert(draws == 1 && geometry_draws == 0 && OFGL_AliasPositionsEnabled());
++	gpu_geometry = 0;
++}
++
+ static void test_indexed_geometry(void)
+ {
+ 	float v[3][7] = {{-4,-4,-32,0,0,0,0}, {4,-4,-32,1,0,0,0}, {0,4,-32,0,1,0,0}};
+ 	GLushort twice[] = {0,1,2,0,1,2};
+ 	setup_world_arrays(v[0]);
+ 	gpu_geometry = 1; draws = geometry_draws = geometry_uploads = 0;
+-	ofgl_DrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, twice);
++	draw_test_indexed_elements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, twice);
+ 	assert(draws == 0 && geometry_draws == 2 && geometry_uploads == 3);
+ 	for (int i = 0; i < 3; i++)
+ 	{
+@@ -584,16 +609,16 @@
+ 	}
+ 	/* A new draw must invalidate indices even if all array addresses repeat. */
+ 	v[0][0] = -3; ofgl_depth_scale = 16;
+-	ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, twice);
++	draw_test_indexed_elements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, twice);
+ 	assert(geometry_uploads == 6 && geometry_clip[0][7] == 536870912u);
+ 	/* Opaque-only caching preserves varying particle/beam alpha. */
+ 	ofgl_Enable(GL_BLEND); draws = geometry_draws = 0;
+-	ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, twice);
++	draw_test_indexed_elements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, twice);
+ 	assert(draws == 1 && geometry_draws == 0);
+ 	ofgl_Disable(GL_BLEND); ofgl_depth_scale = 1;
+ 	/* Unsupported cores retain the complete CPU path. */
+ 	gpu_geometry = 0; draws = 0;
+-	ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, twice);
++	draw_test_indexed_elements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, twice);
+ 	assert(draws == 1);
+ }
+ 
+@@ -670,11 +695,11 @@
+ 	}
+ 	GLushort indices[] = {0,32,64,0,32,64};
+ 	setup_world_arrays(v[0]); reset_geometry_recording(); gpu_geometry = 0;
+-	ofgl_DrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, indices);
++	draw_test_indexed_elements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, indices);
+ 	assert(draws == 2);
+ 	cpu_triangle_t expected[] = {recorded_cpu_triangle(0), recorded_cpu_triangle(1)};
+ 	reset_geometry_recording(); gpu_geometry = 1;
+-	ofgl_DrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, indices);
++	draw_test_indexed_elements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, indices);
+ 	/* The direct GPU cache must fall back before uploading two distinct
+ 	 * vertices to the same hardware slot. */
+ 	assert(draws == 2 && geometry_draws == 0 && geometry_uploads == 0);
+@@ -708,11 +733,11 @@
+ 	indices[count++] = 0; indices[count++] = 65; indices[count++] = 66;
+ 	GLushort colliding[] = {0,31,32, 0,63,64};
+ 	setup_world_arrays(v[0]); reset_geometry_recording(); gpu_geometry = 0;
+-	ofgl_DrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, colliding);
++	draw_test_indexed_elements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, colliding);
+ 	assert(draws == 2);
+ 	cpu_triangle_t expected[] = {recorded_cpu_triangle(0), recorded_cpu_triangle(1)};
+ 	reset_geometry_recording(); gpu_geometry = 1;
+-	ofgl_DrawElements(GL_TRIANGLES, count, GL_UNSIGNED_SHORT, indices);
++	draw_test_indexed_elements(GL_TRIANGLES, count, GL_UNSIGNED_SHORT, indices);
+ 	assert(draws == 2 && geometry_draws == 33 && geometry_uploads == 67);
+ 	assert(geometry_triangle_uploads[31] == 2 && geometry_triangle_uploads[32] == 2);
+ 	check_cpu_triangle(0, &expected[0]); check_cpu_triangle(1, &expected[1]);
+@@ -727,11 +752,11 @@
+ 		{0,4,-32,129,1,0,0}, {0,4,-32,0,1,0,0}, {1,0,-8,0,1,0,0}};
+ 	GLushort indices[] = {0,1,2, 0,1,3, 0,3,4, 0,1,3};
+ 	setup_world_arrays(v[0]); reset_geometry_recording(); gpu_geometry = 0;
+-	ofgl_DrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_SHORT, indices);
++	draw_test_indexed_elements(GL_TRIANGLES, 12, GL_UNSIGNED_SHORT, indices);
+ 	assert(draws == 4);
+ 	cpu_triangle_t expected[] = {recorded_cpu_triangle(0), recorded_cpu_triangle(2)};
+ 	reset_geometry_recording(); gpu_geometry = 1;
+-	ofgl_DrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_SHORT, indices);
++	draw_test_indexed_elements(GL_TRIANGLES, 12, GL_UNSIGNED_SHORT, indices);
+ 	/* Triangle 0 fails after packing two vertices. Triangle 2 reuses GPU
+ 	 * vertices but contains an ineligible near vertex. Both must retain
+ 	 * exact CPU projection/UV/depth values, and GPU reuse must remain valid. */
+@@ -749,7 +774,7 @@
+ 		{0,4,-32,0,1,0,0}, {0,-2,-32,0.5f,0,0,0}, {4,4,-32,1,1,0,0}};
+ 	GLushort indices[] = {0,1,2, 0,3,4, 0,1,2, 0,3,4};
+ 	setup_world_arrays(v[0]); reset_geometry_recording(); gpu_geometry = 0;
+-	ofgl_DrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_SHORT, indices);
++	draw_test_indexed_elements(GL_TRIANGLES, 12, GL_UNSIGNED_SHORT, indices);
+ 	assert(draws == 4);
+ 	cpu_triangle_t expected[] = {recorded_cpu_triangle(0), recorded_cpu_triangle(1)};
+ 	for (int failure = 0; failure < 3; failure++)
+@@ -757,7 +782,7 @@
+ 		reset_geometry_recording(); gpu_geometry = 1;
+ 		if (failure < 2) geometry_fail_at = failure + 1;
+ 		else object_fail_at = 1;
+-		ofgl_DrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_SHORT, indices);
++		draw_test_indexed_elements(GL_TRIANGLES, 12, GL_UNSIGNED_SHORT, indices);
+ 		/* Failed submission cannot publish slot ownership or spoil resident
+ 		 * vertices. Later triangles retry missing uploads and reuse survivors. */
+ 		int failed = failure == 1 ? 1 : 0;
+@@ -987,7 +1012,7 @@
+ 		test_close_triangles();
+ 		test_winding_and_nonfinite();
+ 		test_rejection_and_cache_collisions();
+-		test_world_cache(); test_indexed_geometry();
++		test_world_cache(); test_world_only_offload(); test_indexed_geometry();
+ 		test_world_object_state_reuse();
+ 		test_geometry_slot_collisions(); test_geometry_eviction();
+ 		test_geometry_partial_fallback(); test_geometry_submission_failure();
+--- /dev/null
++++ b/tools/check_quake2_geometry.py
+@@ -0,0 +1,26 @@
++#!/usr/bin/env python3
++"""Test real geometry capability discovery and packet emitters with a bounded ring."""
++import os
++from pathlib import Path
++import subprocess
++import tempfile
++from check_quake2_textures import function
++
++ROOT = Path(__file__).resolve().parents[1]
++source = (ROOT / 'src/quake2/openfpga/of_emit_q2.c').read_text()
++with tempfile.TemporaryDirectory(prefix='quake2-geometry-') as temp:
++    work = Path(temp)
++    texture_names = ['ofq2_texture_route_sdram', 'OFQ2_Init', 'OFQ2_TexInit',
++                     'OFQ2_TexReset', 'OFQ2_TexCreate', 'OFQ2_TexBindDomain', 'OFQ2_Shutdown']
++    geometry_names = ['OFQ2_Supports', 'OFQ2_DrawGeometryFan', 'OFQ2_DrawClipIndexed']
++    for name, functions in [('texture', texture_names), ('geometry', geometry_names)]:
++        (work / ('extracted_' + name + '_functions.inc')).write_text(
++            '\n'.join(function(source, name) for name in functions))
++    exe = work / 'geometry-test'
++    subprocess.run([os.environ.get('CC', 'cc'), '-std=c11', '-O1', '-g',
++        '-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie',
++        '-I' + str(work), '-I' + str(ROOT / 'src/sdk/include'),
++        '-I' + str(ROOT / 'src/quake2/openfpga'),
++        str(ROOT / 'tools/tests/quake2_geometry_test.c'), '-o', str(exe)], check=True)
++    subprocess.run([str(exe)], check=True, env=dict(os.environ,
++        ASAN_OPTIONS='detect_leaks=0', UBSAN_OPTIONS='halt_on_error=1'))
+--- /dev/null
++++ b/tools/tests/quake2_geometry_test.c
+@@ -0,0 +1,128 @@
++/* Actual capability discovery and geometry emitters with a bounded ring mock. */
++#define main texture_original_main
++#include "quake2_texture_test.c"
++#undef main
++
++static uint32_t ring_words[1024];
++static unsigned reserved_words, committed_words, reservations, commits;
++static void _gpu_stream_reserve_words(unsigned words)
++{
++    assert(!reserved_words && words <= 1024);
++    reserved_words = words;
++    ++reservations;
++}
++static uint32_t *_gpu_ring_claim(void) { assert(reserved_words); return ring_words; }
++static void _gpu_ring_commit(unsigned words)
++{
++    assert(words == reserved_words);
++    committed_words = words;
++    reserved_words = 0;
++    ++commits;
++}
++#include "extracted_geometry_functions.inc"
++
++static void reset_ring(void)
++{
++    memset(ring_words, 0xa5, sizeof(ring_words));
++    reservations = commits = reserved_words = committed_words = 0;
++    ofq2_pending = false;
++}
++
++static void test_capabilities(void)
++{
++    for (unsigned dependencies = 0; dependencies < 8; dependencies++)
++    for (unsigned status = 0; status < 4; status++)
++    {
++        setup(0, 4);
++        caps.hw_features = OF_HW_GPU_SPAN |
++            ((dependencies & 1) ? OF_HW_GPU_VERT_TRI : 0) |
++            ((dependencies & 2) ? OF_HW_GPU_VCOLOR : 0) |
++            ((dependencies & 4) ? OF_HW_GPU_CLIP_LOAD : 0);
++        GPU_STATUS = status << 10;
++        assert(OFQ2_Init(640));
++        assert(!!OFQ2_Supports(OFQ2_CAP_GEOMETRY) ==
++            (dependencies == 7 && !!(status & 1)));
++        assert(!!OFQ2_Supports(OFQ2_CAP_GEOMETRY_WORKER) ==
++            (dependencies == 7 && status == 3));
++        OFQ2_Shutdown();
++        assert(!OFQ2_Supports(OFQ2_CAP_GEOMETRY_WORKER));
++    }
++}
++
++static void test_fan_packets(void)
++{
++    uint32_t vertices[32 * 5];
++    for (unsigned i = 0; i < 32; i++) {
++        vertices[i * 5] = i;
++        for (unsigned j = 1; j < 5; j++) vertices[i * 5 + j] = 0x81230000 + i * 37 + j;
++    }
++    ofq2_ready = true;
++    ofq2_tristate_valid = ofq2_objstate_valid = true;
++    ofq2_tristate_dirty = false;
++    for (unsigned worker = 0; worker < 2; worker++)
++    for (unsigned count = 3; count <= 32; count++)
++    for (unsigned cull = 0; cull <= 2; cull++)
++    {
++        ofq2_caps = OFQ2_CAP_GEOMETRY | (worker ? OFQ2_CAP_GEOMETRY_WORKER : 0);
++        reset_ring();
++        assert(OFQ2_DrawGeometryFan(vertices, count, cull));
++        assert(reservations == 1 && commits == 1 && ofq2_pending);
++        assert(committed_words == (worker ? 1 : (count + 2) / 3) + 5 * count + 2 * (count - 2));
++        unsigned pos = 0, uploaded = 0;
++        while (uploaded < count) {
++            uint32_t header = ring_words[pos++];
++            assert((header >> 24) == 0x59);
++            unsigned words = header & 0xffffffu;
++            assert(words && words % 5 == 0 && words <= (worker ? 160 : 15));
++            assert(uploaded + words / 5 <= count);
++            assert(!memcmp(ring_words + pos, vertices + uploaded * 5, words * sizeof(uint32_t)));
++            pos += words; uploaded += words / 5;
++        }
++        for (unsigned i = 1; i + 1 < count; i++) {
++            assert(ring_words[pos++] == 0x5b000001);
++            assert(ring_words[pos++] == ((i << 5) | ((i + 1) << 10) | (cull << 15)));
++        }
++        assert(pos == committed_words && ring_words[pos] == 0xa5a5a5a5);
++    }
++    reset_ring();
++    assert(!OFQ2_DrawGeometryFan(NULL, 3, 0));
++    assert(!OFQ2_DrawGeometryFan(vertices, 2, 0));
++    assert(!OFQ2_DrawGeometryFan(vertices, 33, 0));
++    assert(!OFQ2_DrawGeometryFan(vertices, 3, 3));
++    ofq2_tristate_dirty = true; assert(!OFQ2_DrawGeometryFan(vertices, 3, 0));
++    ofq2_tristate_dirty = false; ofq2_objstate_valid = false;
++    assert(!OFQ2_DrawGeometryFan(vertices, 3, 0));
++    ofq2_objstate_valid = true; ofq2_caps = OFQ2_CAP_GEOMETRY_WORKER;
++    assert(!OFQ2_DrawGeometryFan(vertices, 3, 0));
++    assert(!reservations && !commits && !ofq2_pending);
++}
++
++static void test_clip_packets_unchanged(void)
++{
++    uint32_t vertices[24];
++    for (unsigned i = 0; i < 24; i++) vertices[i] = 0x091f0000 + i;
++    ofq2_ready = ofq2_tristate_valid = ofq2_objstate_valid = true;
++    ofq2_tristate_dirty = false;
++    ofq2_caps = OFQ2_CAP_GEOMETRY | OFQ2_CAP_GEOMETRY_WORKER;
++    for (unsigned count = 0; count <= 3; count++) {
++        reset_ring();
++        assert(OFQ2_DrawClipIndexed(count ? vertices : NULL, count, 0x1337));
++        unsigned pos = 0;
++        for (unsigned i = 0; i < count; i++) {
++            assert(ring_words[pos++] == 0x56000008);
++            assert(!memcmp(ring_words + pos, vertices + i * 8, 8 * sizeof(uint32_t)));
++            pos += 8;
++        }
++        assert(ring_words[pos++] == 0x5b000001 && ring_words[pos++] == 0x1337);
++        assert(pos == committed_words && ring_words[pos] == 0xa5a5a5a5);
++    }
++}
++
++int main(void)
++{
++    test_capabilities();
++    test_fan_packets();
++    test_clip_packets_unchanged();
++    puts("PASS: real geometry capability dependencies; worker 3..32-vertex packet batching; inline three-vertex limit; fan ordering/culling/payloads; invalid state; unchanged clip uploads");
++    return 0;
++}
+--- /dev/null
++++ b/tools/tests/quake2_worldgeometry_test.c
+@@ -0,0 +1,213 @@
++/* GPU raw world triangles and their CPU neighbours must share XY/depth. */
++#define main renderer_existing_main
++#include "quake2_renderer_test.c"
++#undef main
++#include <fenv.h>
++
++static unsigned random_state = 1327;
++static unsigned random_value(void)
++{
++    random_state ^= random_state << 13; random_state ^= random_state >> 17;
++    random_state ^= random_state << 5; return random_state;
++}
++static void worker_vertex(const float *v, int *px, int *py, uint32_t *depth)
++{
++    int32_t camera[3];
++    for (int row = 0; row < 3; row++) {
++        int64_t sum = 0;
++        for (int j = 0; j < 3; j++) sum += (int64_t)object_state.matrix[row][j] * (int)(v[j] * 4);
++        camera[row] = (int32_t)((uint32_t)(sum >> 16) + (uint32_t)object_state.matrix[row][3]);
++    }
++    project_geometry(camera[0], camera[1], camera[2], px, py);
++    *depth = (UINT64_C(1) << 38) / (uint32_t)camera[2];
++}
++
++static void test_shared_edges(void)
++{
++    float vertices[2][3][7] = {
++        {{-8,-8,-64,0,0,0,0}, {8,-8,-64,1,0,0,0}, {0,8,-64,0,1,0,0}},
++        {{-8,-8,-64,2,3,0,0}, {8,-8,-64,4,5,0,0}, {0.125f,-24,-64,6,7,0,0}}};
++    void *storage[2] = {malloc(OFGL_WorldPolyBytes(3)), malloc(OFGL_WorldPolyBytes(3))};
++    ofgl_world_poly_t *polys[2];
++    unsigned checked = 0;
++    for (unsigned n = 0; n < 50000; n++) {
++        setup_world_arrays(vertices[0][0]);
++        float angles[3] = {(int)(random_value()%20001)*.001f-10,
++            (int)(random_value()%20001)*.001f-10, (int)(random_value()%90001)*.001f-45};
++        float trans[3] = {(int)(random_value()%10001)*.001f-5,
++            (int)(random_value()%10001)*.001f-5, -(int)(random_value()%1000000)*.001f};
++        ofgl_Translatef(trans[0], trans[1], trans[2]);
++        ofgl_Rotatef(angles[0],1,0,0); ofgl_Rotatef(angles[1],0,1,0); ofgl_Rotatef(angles[2],0,0,1);
++        for (int i = 0; i < 2; i++) polys[i] = OFGL_BuildWorldPoly(storage[i], vertices[i][0], 3);
++        assert(polys[0]->raw_ok && !polys[1]->raw_ok);
++        reset_geometry_recording(); gpu_geometry = 1;
++        OFGL_DrawWorldPolys(polys, 2);
++        if (geometry_draws != 1) continue;
++        assert(draws == 1);
++        for (int i = 0; i < 2; i++) {
++            int px, py; uint32_t depth;
++            worker_vertex(vertices[0][i], &px, &py, &depth);
++            assert(triangle_x[0][i] == px && triangle_y[0][i] == py);
++            assert((uint32_t)triangle_depth[0][i] == depth);
++            checked++;
++        }
++    }
++    assert(checked == 100000);
++    free(storage[0]); free(storage[1]);
++}
++
++static void test_generic_world_hint(void)
++{
++    float raw[3][7] = {{-8,-8,-64,0,0,0,0}, {8,-8,-64,1,0,0,0}, {0,8,-64,0,1,0,0}};
++    float generic[33][7] = {{0}};
++    memcpy(generic[0], raw[0], sizeof(raw[0]));
++    memcpy(generic[1], raw[1], sizeof(raw[1]));
++    memcpy(generic[32], raw[2], sizeof(raw[2]));
++    generic[32][0] = .125f;
++    assert(!OFGL_WorldPolyBytes(33));
++    GLushort indices[] = {0, 1, 32};
++    setup_world_arrays(raw[0]);
++    /* This camera puts a shared endpoint on a changed scanline boundary. */
++    ofgl_Translatef(-1.28699994f, 2.20900011f, -123.969009f);
++    ofgl_Rotatef(-4.48099995f,1,0,0);
++    ofgl_Rotatef(-7.47999954f,0,1,0);
++    ofgl_Rotatef(-22.9089985f,0,0,1);
++    void *storage = malloc(OFGL_WorldPolyBytes(3));
++    ofgl_world_poly_t *p = OFGL_BuildWorldPoly(storage, raw[0], 3);
++    gpu_geometry = 1; reset_geometry_recording(); OFGL_DrawWorldPolys(&p, 1);
++    assert(geometry_draws == 1);
++    int px[2], py[2]; uint32_t depth[2];
++    for (int i = 0; i < 2; i++) worker_vertex(raw[i], &px[i], &py[i], &depth[i]);
++    ofgl_VertexPointer(3, GL_FLOAT, 7 * sizeof(float), generic[0]);
++    ofgl_TexCoordPointer(2, GL_FLOAT, 7 * sizeof(float), generic[0] + 3);
++    for (int kind = 0; kind < 3; kind++) {
++        /* Flowing changes UVs; alpha enables blending; oversized polygons use
++         * the same generic-index draw after their persistent cache declines. */
++        for (int i = 0; i < 33; i++) generic[i][3] = kind * -3.25f;
++        if (kind == 1) { ofgl_Enable(GL_BLEND); ofgl_Color4f(1,1,1,.5f); }
++        else ofgl_Disable(GL_BLEND);
++        reset_geometry_recording(); OFGL_SetWorldDraw(1);
++        ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, indices);
++        OFGL_SetWorldDraw(0);
++        assert(draws == 1 && !ofgl_world_draw_valid);
++        for (int i = 0; i < 2; i++) {
++            assert(triangle_x[0][i] == px[i] && triangle_y[0][i] == py[i]);
++            assert((uint32_t)triangle_depth[0][i] == depth[i]);
++        }
++    }
++    ofgl_Disable(GL_BLEND);
++    /* The non-multitexture lightmap overlay submits world fans directly. */
++    ofgl_VertexPointer(3, GL_FLOAT, 7 * sizeof(float), raw[0]);
++    ofgl_TexCoordPointer(2, GL_FLOAT, 7 * sizeof(float), raw[0] + 3);
++    reset_geometry_recording(); OFGL_SetWorldDraw(1);
++    ofgl_DrawArrays(GL_TRIANGLE_FAN, 0, 3); OFGL_SetWorldDraw(0);
++    assert(draws == 1);
++    for (int i = 0; i < 2; i++) {
++        assert(triangle_x[0][i] == px[i] && triangle_y[0][i] == py[i]);
++        assert((uint32_t)triangle_depth[0][i] == depth[i]);
++    }
++    ofgl_VertexPointer(3, GL_FLOAT, 7 * sizeof(float), generic[0]);
++    ofgl_TexCoordPointer(2, GL_FLOAT, 7 * sizeof(float), generic[0] + 3);
++    /* An alias/effect submitted next must retain its ordinary CPU convention. */
++    reset_geometry_recording();
++    ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, indices);
++    assert(draws == 1 && !ofgl_batch_world);
++    cpu_triangle_t ordinary = recorded_cpu_triangle(0);
++    assert(ordinary.y[0] != py[0]);
++    /* Unavailable GPU and rejected begin consume the scope without leaking. */
++    gpu_geometry = 0; reset_geometry_recording(); OFGL_SetWorldDraw(1);
++    ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, indices);
++    check_cpu_triangle(0, &ordinary);
++    gpu_geometry = 1; ofgl_gpu_ok = 0; OFGL_SetWorldDraw(1);
++    ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, indices);
++    assert(!ofgl_world_draw_valid && !ofgl_batch_world); ofgl_gpu_ok = 1;
++    reset_geometry_recording(); ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, indices);
++    check_cpu_triangle(0, &ordinary);
++    free(storage);
++}
++
++static void test_bounds_and_clipping(void)
++{
++    float vertices[3][7] = {{-4,-4,-32,0,0,0,0}, {4,-4,-32,1,0,0,0}, {0,4,-0.5f,0,1,0,0}};
++    setup_world_arrays(vertices[0]);
++    const ofq2_texture_t *tex; float tw, th;
++    gpu_geometry = 1; assert(ofgl_begin3d(&tex, &tw, &th)); ofgl_world_prepare();
++    ofgl_cvert_t original[3];
++    for (int i = 0; i < 3; i++) {
++        ofgl_fetch_position(i, &original[i]); ofgl_classify_cvert(&original[i]);
++        ofgl_fetch_attrs(i, tw, th, &original[i]);
++        ofgl_project_cvert(&original[i]);
++        ofgl_cvert_t before = original[i];
++        int accepted = ofgl_world_project_original(vertices[i], &original[i]);
++        assert(accepted == (i < 2));
++        assert(original[i].x == before.x && original[i].y == before.y && original[i].z == before.z);
++        if (!accepted) assert(!memcmp(&original[i], &before, sizeof(before)));
++    }
++    ofgl_cvert_t clipped[OFGL_CLIP_MAX]; memcpy(clipped, original, sizeof(original));
++    int count = ofgl_clip_poly(clipped, 3); assert(count == 4);
++    for (int i = 0; i < 2; i++) {
++        int found = 0;
++        for (int j = 0; j < count; j++) if (clipped[j].x == original[i].x && clipped[j].y == original[i].y && clipped[j].z == original[i].z) {
++            assert(clipped[j].px == original[i].px && clipped[j].py == original[i].py);
++            assert(clipped[j].depth == original[i].depth && clipped[j].s == original[i].s && clipped[j].t == original[i].t);
++            found++;
++        }
++        assert(found == 1);
++    }
++    float xyz[3] = {0,0,-32};
++    ofgl_cvert_t valid = original[0];
++    for (int failure = 0; failure < 5; failure++) {
++        ofgl_cvert_t v = valid, before;
++        xyz[0] = failure == 0 ? .125f : failure == 1 ? 8192 : failure == 2 ? NAN : 0;
++        if (failure == 3) v.z = 15.99f;
++        if (failure == 4) v.z = 4096.01f;
++        before = v;
++        assert(!ofgl_world_project_original(xyz, &v)); assert(!memcmp(&v, &before, sizeof(v)));
++    }
++    ofgl_end3d();
++}
++
++static void test_texture_precision_gate(void)
++{
++    assert(ofgl_world_precision(511, 32, 32));
++    assert(!ofgl_world_precision(nextafterf(512, INFINITY) - 1, 32, 32));
++    assert(ofgl_world_precision(255, 32, 128));
++    assert(!ofgl_world_precision(nextafterf(256, INFINITY) - 1, 32, 128));
++    struct { float span, far_z; int gpu; } cases[] = {
++        {8, 32, 1}, {500, 32, 1}, {512, 32, 0},
++        {200, 128, 1}, {300, 128, 0}, {4096, 32, 0}
++    };
++    void *storage = malloc(OFGL_WorldPolyBytes(3));
++    for (unsigned k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {
++        float vertices[3][7] = {{-8,-8,-32,0,0,0,0},
++            {8,-8,-32,0,0,0,0}, {0,8,-32,0,1,0,0}};
++        vertices[1][3] = cases[k].span / 8;
++        vertices[2][2] = -cases[k].far_z;
++        setup_world_arrays(vertices[0]);
++        ofgl_world_poly_t *p = OFGL_BuildWorldPoly(storage, vertices[0], 3);
++        gpu_geometry = 1; reset_geometry_recording(); OFGL_DrawWorldPolys(&p, 1);
++        assert(geometry_draws == cases[k].gpu && draws == !cases[k].gpu);
++        if (!cases[k].gpu) {
++            object_state = ofgl_world_object;
++            for (int i = 0; i < 3; i++) {
++                int px, py; uint32_t depth;
++                worker_vertex(vertices[i], &px, &py, &depth);
++                assert(triangle_x[0][i] == px && triangle_y[0][i] == py);
++                assert((uint32_t)triangle_depth[0][i] == depth);
++            }
++        }
++    }
++    free(storage);
++}
++
++int main(void)
++{
++    for (uint32_t cw = 4096; cw <= 1048576; cw++)
++        assert(ofgl_world_depth(cw) == (UINT64_C(1) << 38) / cw);
++    assert(RI_InitContext(NULL));
++    test_shared_edges(); test_generic_world_hint(); test_bounds_and_clipping();
++    test_texture_precision_gate();
++    RI_ShutdownContext();
++    puts("PASS: 1044481 exact corrected reciprocals; 100000 shared world endpoints; precision gate boundaries and CPU fallback; flowing/alpha/oversized neighbours, scoped hint, safe bounds and near clipping");
++    return 0;
++}

@@ -1,0 +1,71 @@
+Final Quake2 worker-core timing review — 2026-10-11
+
+Reviewed /tmp/quake2-gpu-20261011/core/worker-q2-performance-seed2.
+This supersedes the earlier balanced-fit path priority, without changing
+its conclusion: the functional candidate is NOT qualified at 100 MHz.
+No RTL was changed and no new Quartus trial was started by this review.
+
+HIGH PERFORMANCE EFFORT + SPEED + register duplication ON improved worst
+setup from -1.593 ns to -1.038 ns. Slow-0 setup is -0.773 ns. Both fast
+corners and all reported hold/recovery/removal/pulse-width checks pass.
+Same-clock restricted Fmax is 90.60 MHz; this is not all-path signoff and
+is not Pocket FPS. Fit succeeds at 17,242/18,480 ALMs, 1,847/1,848 LABs,
+303/308 M10Ks, 45/66 DSPs. Only ONE LAB remains.
+
+Three independently active internal paths still fail in slow-85:
+
+1. GPU command-ring write admission, -1.038 ns (Path #1): ring_wr_addr[1]
+   -> increment -> equality with upload_rdptr -> cpu_ring_write -> ring
+   M10K port-A write enable. 11.695 ns data delay, five logic levels,
+   7.311 ns / 63% routing. Source: src/fpga/common/os30/gpu_core.v:546-560.
+   This is real full-buffer protection, not unused worker data. A future
+   registered lookahead/full or request-skid boundary must preserve exact
+   enqueue acceptance, atomic published pointers, reset and wrap semantics.
+
+2. CPU load result selection, -0.817 ns (Path #2): L1 way-hit selector ->
+   selected/bypassed load data -> integer register-file write merge/data.
+   10.553 ns data delay, five logic levels, 69% routing. Source:
+   src/fpga/vendor/vexriscv/VexiiRiscv/VexiiRiscv_os30.v:10663-10665,
+   10875,17365,17384. This is the active load/writeback path, independent
+   of the GPU ring and not the earlier fit's GShare predictor path.
+
+3. Rasterizer shared DSP owner/operand selector, -0.654 ns (Path #15):
+   state.S_TRI_DERIVE -> shared dsp_a[9]. 10.730 ns data delay, six logic
+   levels, 80% routing, owner-state fanout 396. Source:
+   src/fpga/common/os30/gpu_core.v:6764-6791,8194-8212,8397 onwards.
+   The previous derive-selector proposal remains relevant, but it is no
+   longer the first path in this placement and cannot fix paths 1 or 2.
+
+An additional genuine worker path appears in slow-0 Path #20 at -0.468 ns:
+registered product -> determinant subtract/zero/sign -> state.COMMIT,
+gpu_geometry_worker.v:308-310. A future staged cull decision must preserve
+zero/sign semantics and account for any added cycle. This reinforces that
+the three main fixes alone are not a complete timing-closure proof.
+
+SDRAM qualification: many top paths are dram_dq -> ALTDDIO dataout_h
+(-0.804 ns slow-85; -0.773 ns slow-0). The RTL explicitly wires dataout_h
+to phy_dq_ddio_h_unused, and consumes dataout_l instead
+(src/fpga/targets/pocket/os30/io_sdram.v:307-342). They should therefore not
+be casually described as corruption of the used falling-edge sample.
+Confirm fitted DDIO primitive connectivity before declaring those paths
+irrelevant or adding an exception. The existing real DQ input constraints
+are in core_constraints.sdc:102-126 and document prior corruption from
+incorrect false paths. Even a justified exclusion of the unused output
+cannot remove the independent ring, CPU, DSP and cull setup failures.
+
+There is no trivial PROVEN config fix. The final high-performance/speed/
+duplication settings are already active overrides; GPU-only SPEED had
+produced the same balanced result. Another placement seed is an experiment,
+not a qualification. Weakening active setup constraints cannot establish
+hardware correctness. Source partitioning/pipelining and new all-corner
+physical validation are the next substantive work.
+
+At 90.60 MHz each cycle would be 10.38% longer than at 100 MHz, larger than
+the app's 2.40-4.64% modeled CPU-cycle reduction. Lowering the clock does not
+support a performance-win claim from the current measurements.
+
+Exact paths, all 40 slow-corner top-path entries, source/report hashes and
+resource evidence are pinned in final-performance-timing.json. Timing
+summary and setup reports are under the reviewed build's timing/; Fmax is
+in output_files/ap_core.sta.rpt and resources in ap_core.fit.rpt. The
+functional archive is unchanged and establishes functionality only.

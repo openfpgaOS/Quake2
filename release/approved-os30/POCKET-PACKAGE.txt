@@ -1,0 +1,37 @@
+Approved Quake2 Pocket distribution
+
+This package contains the tested native6 app, restored I64/D64 OS30 core,
+matching OS runtime, loader and launcher metadata. The Pocket payload is
+listed with SHA-256 hashes in quake2-package.json.
+
+For a new installation, extract Assets/, Cores/ and Platforms/ into an SD
+card whose Quake2 target directories are empty. This packaging tool does
+not access the card. Supply your own pak0.pak, pak1.pak and pak2.pak in
+Assets/quake2/common/.
+
+For an existing installation, back up its Quake2 directories first and
+replace only the exact files listed in quake2-package.json. In particular,
+the shipped quake2.ini contains approved boot defaults (including empty
+ARGS); preserve any local launcher/ARGS customization before replacing it.
+config.cfg, autoexec.cfg and all Saves/ files are absent, so this package
+does not supply replacements for those files. The optional MIDI sound bank
+is absent: Quake2 uses PCM and OGG audio rather than the MIDI synthesizer.
+
+Core: 7c7021e65b0bf02b5522be9b184bb9e36497f989f403149b9f98fe1ebbe82551
+App:  10581bdb05e98c87dcd08abb2798549267793920f6c91e1c6be964b0dd9fb636
+OS:   054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7
+Boot: fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99
+
+Core metadata is the exact approved 1.0.6-native6 metadata, including Dock
+support and default os30.rbf_r variant. Its historical description calls
+it an experiment. The configured clock is 100 MHz; worst-corner estimated
+Fmax is 90.69 MHz, so 100 MHz timing closure is not claimed.
+
+Source/quake2-approved-os30 contains the complete game/SDK source component,
+build helper and notices. The corresponding core RTL, timing qualification
+and bitstream are distributed by openfpgaCore's release/os30-quake2 profile.
+The OS and loader are pinned runtime inputs from the same restored release;
+their upstream source is the openfpgaCore firmware and chip32 loader.
+
+No commercial game data, user preferences or saves are included.
+No new deployment or Pocket FPS measurement was performed for this export.

@@ -1,0 +1,25 @@
+{
+  "baseline_elf_sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+  "unchanged_elf_reuses_previous_RTL_control": true,
+  "replay_source": "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1",
+  "pins": {
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00020.depth": "5f46f274cbf3cc91362ed1d8e158f207bdc926bbab6056c8834570283e00348a",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00020.envelope.filter.json": "b093c1304473c77cdf85b7bab3f329bbe191c21ed4dd15ff98957fadcc25b3f6",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00020.json": "8edaabde20ca2bb85c88f53c2dd6c1ec01b309b34e5be0a8353e266997a649eb",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00020.rgb565": "2db82b0ed70fd158cd5db9a8fdcbe4b87cd576cf0b00e2b0ca7e519492b31829",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00080.depth": "cc457c900b4647ed05743dfa17e8bccf47e4f5f9dfd69c30eab6e4c2f1b922bc",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00080.envelope.filter.json": "6bf217a4c3f9a3991cdc346817a3269f0e3c2755ef00b79c88ad7dddbc1642b8",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00080.json": "49647e74e712357e09baac516de9bc5e40b0a91265f47a15ee78c7eacd78f3f4",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00080.rgb565": "07bc33670a457532f5d5cd548bd0fd8f37297dff6ce5f1b963de02330eec1c2f",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00180.depth": "2403ffab168ed03973f8029695f31dda0ad8bc86793ec474d2615f850cb40c08",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00180.envelope.filter.json": "a75bf8f63ed6330bfd1212cdf5f5586f5c735bbd01350c4f0dfc3ae3073a071f",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00180.json": "2c985fcb74c32d7bd576e906fc1eb7138be1b13d4a84bce56cadaca2d13654fa",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00180.rgb565": "7f4a3191fb6b7e59685d4d27b61b96cb3e1c7b85f44abe0536c24da3a31a1adc",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00300.depth": "813b8bb0381093e87bd8758c6c14c3f997ace555d550eb69730c75dce5ce975e",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00300.envelope.filter.json": "cde8c774c72dff00c3b6303f16dc8f25a069249639937dac7ca12aa3112ec526",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00300.json": "082f6ef4d3d23206be4e8ef38c5ef065ad58bae502be25aaef87337f0800e2be",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00300.rgb565": "bc44251a648d125b7eea685bdac1ecf9bdb10dfa8bf4ed2ec308bb9753ef35fe",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/result.json": "22cae505c7efe5dc6a1d782d5f1ec7964e85a1e37c2622294a7b9068340c6673"
+  },
+  "reason": "Both target ELF and GPU RTL are byte-identical to the previously rendered selected trig build. New CPU measurements are run afresh."
+}

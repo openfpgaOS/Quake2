@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "/tmp/quake2-gpu-20261011/bench/qsim/qsim",
+    "/tmp/quake2-gpu-20261011/bench/elf/world-quality-v5-geoff.elf",
+    "--out",
+    "/tmp/quake2-gpu-20261011/bench/runs/world-quality-v5-geoff/sound/startup",
+    "--app",
+    "/tmp/quake2-gpu-20261011/bench/inputs/sound/quake2.app",
+    "--data-dir",
+    "/tmp/quake2-gpu-20261011/bench/inputs/sound/data",
+    "--profile",
+    "--frames",
+    "20",
+    "--max-insns",
+    "4e9",
+    "--gpu-sched",
+    "eager",
+    "--mem",
+    "flat",
+    "--no-normalize-build-stamp",
+    "--label",
+    "world-quality-v5-geoff-sound-startup"
+  ],
+  "cwd": "/tmp/quake2-gpu-20261011/bench/inputs/sound",
+  "environment": {}
+}

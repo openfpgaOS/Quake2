@@ -1,0 +1,52 @@
+[
+  {
+    "path": "src/quake2/openfpga/of_gl1.c",
+    "before_sha256": "9daf5977fb0fbf037248faea79e50a273fa9bb64e122ec259e196a55f5824fa2",
+    "after_sha256": "1f123c7aa7a6328c4128c103d2e9a6a5c34224f8153908329dc3ea94865f772f"
+  },
+  {
+    "path": "src/quake2/openfpga/of_world.h",
+    "before_sha256": "6b135fd65e23d4d1f287dbc121e8ec78477a0e82cfb2300f401a8ba5858cbe52",
+    "after_sha256": "3e90c2d0180645a7a77037ad032588d767de821df7df6c855a1c271e37ce5c6b"
+  },
+  {
+    "path": "src/quake2/src/client/refresh/gl1/gl1_light.c",
+    "before_sha256": "b9aaa10709e0a200e30ac13fd3856899a035127c813527781b3c1ae0919a3d60",
+    "after_sha256": "b89cfac0ccd5824c6c992228b8ce0f46277c149aa1e456a197bda88840b75dc8"
+  },
+  {
+    "path": "src/quake2/src/client/refresh/gl1/gl1_main.c",
+    "before_sha256": "d4d9182421f064c0e9a72e0db9611fa469d5f531a9bbbe287482c10836fe7136",
+    "after_sha256": "fc5088af3508f5b5392a71a617c68a88148c07fa659d0324dcf2a17c548097e5"
+  },
+  {
+    "path": "src/quake2/src/client/refresh/gl1/gl1_surf.c",
+    "before_sha256": "8fae9e2857a2a23808197d5603068c8a6f9176fd6a46fd43a422790f1bb0a5db",
+    "after_sha256": "cf4c05fb5335eae4c2e23dec390913c0df439cef5f05ce7951564376d23de6f4"
+  },
+  {
+    "path": "tools/check_quake2_renderer.py",
+    "before_sha256": "5947a04de98f730c061035f666143f3c7bc743dfcef0a359e152d6be128cc687",
+    "after_sha256": "1cde985eaf739fb32a76bc0949d0e699107c0c133a709451a93530c800d91887"
+  },
+  {
+    "path": "tools/tests/quake2_lightmap_bridge.c",
+    "before_sha256": "bec2980a7a59f352b1240f539fa9f5dd469e31a4d81cabe636501b605b5dbb3c",
+    "after_sha256": "0b4fd4ea0649bac356d2c71a31f6f4624655b9549dbc326ca7b1ae207673e95d"
+  },
+  {
+    "path": "tools/tests/quake2_lightmap_history_test.c",
+    "before_sha256": "95a67e2658996ce1d003ca72c8ee75f53a9fec42a34c5783be1a5a5b8e810662",
+    "after_sha256": "28468d4b159da868dd3ca6dbc080749fb298d17df36a7080110a82c2f2448ed1"
+  },
+  {
+    "path": "tools/tests/quake2_vertexlight_test.c",
+    "before_sha256": null,
+    "after_sha256": "71f4fa33b5c4b963f16997a171a0c7a518682f0a60ae562f80ad23c6783b2755"
+  },
+  {
+    "path": "tools/tests/quake2_particledirect_test.c",
+    "before_sha256": null,
+    "after_sha256": "8f51ad3788ea095f231d0203b71964616ce84b673bef31b7d6451392cdb93427"
+  }
+]

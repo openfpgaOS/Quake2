@@ -1,0 +1,652 @@
+{
+  "recorded_at_utc": "2026-10-12T02:38:03.277703+00:00",
+  "user_request": "deploy it and look for the next bottleneck",
+  "experimental_timing_failure_explicitly_disclosed_before_request": true,
+  "deployment": {
+    "checked_at_utc": "2026-10-12T02:30:24.876067+00:00",
+    "target": "/run/media/alberto/POCKETDEV",
+    "profile": false,
+    "deployed": false,
+    "timing_qualified": false,
+    "changed_files": [],
+    "intended": {
+      "Assets/quake2/common/quake2.elf": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+      "Cores/thinkelastic.quake2/os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+      "Cores/thinkelastic.quake2/core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+    },
+    "session_mount_readonly": true,
+    "error": "This session sees the SD card as read-only; no files changed"
+  },
+  "package": {
+    "date": "2026-10-11",
+    "purpose": "Explicitly requested experimental GPU deployment",
+    "authorization": "User: deploy it and look for the next bottleneck; prior message disclosed unmet 100 MHz timing.",
+    "configured_clock_MHz": 100,
+    "timing_qualified": false,
+    "worst_setup_slack_ns": -1.038,
+    "restricted_slow85_Fmax_MHz": 90.6,
+    "functional_RTL_checks_passed": true,
+    "physical_Pocket_tested": false,
+    "raw_rbf_sha256": "d39e199d9466817a8b9bbe13b96e9b9ec73c6e4bf97d68f5b948deae7e4c543e",
+    "files": {
+      "core.json": {
+        "sha256": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4",
+        "bytes": 977
+      },
+      "os30.rbf_r": {
+        "sha256": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+        "bytes": 2180984
+      },
+      "quake2-gpuprofile.elf": {
+        "sha256": "1e4c99d55e624aa3e58e2f08b38ee7d576a07619f87bc677ed465d0f8bd56383",
+        "bytes": 1756520
+      },
+      "quake2.elf": {
+        "sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+        "bytes": 1772484
+      }
+    },
+    "compatibility": {
+      "Assets/quake2/common/os.bin": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7",
+      "Cores/thinkelastic.quake2/loader.bin": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+    },
+    "prior_backup": "/home/alberto/Repos/Quake2/build/backups/quake2-before-gpu-20261012T022530Z",
+    "normal_package_replaced": false
+  },
+  "portable_package": {
+    "path": "build/experimental/quake2-gpu-20261011/quake2-gpu-experimental-update.zip",
+    "sha256": "27fd9531dd12a454bfb67900759faae4ba9b33b6afd8d0e7362e1105ac4e5c04",
+    "bytes": 2779677,
+    "files": {
+      "install.py": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2",
+      "README.txt": "a545eb6d1481b90ecaeacb0f60f38b0a8cf8a9ca7bd6c89ed02bac664765ece4",
+      "manifest.json": "ad4b132e1939c40ecd0fb44f42baf6eec63752486a5358289b805f7a2e5c20a9",
+      "quake2.elf": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+      "quake2-gpuprofile.elf": "1e4c99d55e624aa3e58e2f08b38ee7d576a07619f87bc677ed465d0f8bd56383",
+      "os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+      "core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+    },
+    "contains_proprietary_game_data": false,
+    "timing_qualified": false,
+    "deployed": false
+  },
+  "before_deployment_backup": {
+    "created_at_utc": "20261012T022530Z",
+    "source": "/run/media/alberto/POCKETDEV",
+    "backup": "/home/alberto/Repos/Quake2/build/backups/quake2-before-gpu-20261012T022530Z",
+    "files": [
+      {
+        "path": "Assets/quake2/common/quake2.elf",
+        "sha256": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+        "bytes": 1770312
+      },
+      {
+        "path": "Cores/thinkelastic.quake2/os30.rbf_r",
+        "sha256": "b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4",
+        "bytes": 2191068
+      },
+      {
+        "path": "Cores/thinkelastic.quake2/core.json",
+        "sha256": "8e9bafd6a4498a3a451401e891719d3707673b5ab5943916c0b2d96bbaefcd52",
+        "bytes": 769
+      },
+      {
+        "path": "Assets/quake2/common/config.cfg",
+        "sha256": "907330935a4da2ad8ebf0d513e754a967a93b010f86370bb30700b7086d553c5",
+        "bytes": 518
+      },
+      {
+        "path": "Assets/quake2/common/autoexec.cfg",
+        "sha256": "e06f5189f96fab0d284166605639e12df4fe9ad28b4ad3493f85aa233697f2f1",
+        "bytes": 696
+      },
+      {
+        "path": "Saves/quake2/common/config.cfg",
+        "sha256": "bfbccf861a6e26c7b159eefde392937c6203144396c27666061b274adbacb7ae",
+        "bytes": 4934
+      },
+      {
+        "path": "Saves/quake2/common/quake2.sav",
+        "sha256": "bcabd6f5e3478bdf34df5aa1d1fb765958c534b264fc355803b762aedae244a0",
+        "bytes": 3659
+      }
+    ],
+    "source_modified": false
+  },
+  "installer_tests": {
+    "passed": true,
+    "checks": [
+      "Normal app/core/metadata installed and verified; config, saves, loader, OS and launcher preserved",
+      "Profile mode selects diagnostic ELF at unchanged launch filename",
+      "Verified restore returns all target bytes to original snapshot",
+      "Tampered package refused before any target changes",
+      "Mismatched OS boot ELF refused before copying",
+      "Source change after preflight rejected against pinned expected checksum",
+      "Read-only mount refused without staging files",
+      "Mid-replacement failure restores old app and removes all temporary files",
+      "Failed rollback reports remaining changed file instead of claiming no modification"
+    ],
+    "installer_sha256": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2",
+    "scope": "Private temporary card fixtures only; real card was read for fixture inputs and never written."
+  },
+  "preservation_check": {
+    "checked_at_utc": "2026-10-12T02:35:39.856906+00:00",
+    "card_files": [
+      {
+        "path": "Assets/quake2/common/quake2.elf",
+        "before": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+        "after": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+        "unchanged": true
+      },
+      {
+        "path": "Cores/thinkelastic.quake2/os30.rbf_r",
+        "before": "b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4",
+        "after": "b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4",
+        "unchanged": true
+      },
+      {
+        "path": "Cores/thinkelastic.quake2/core.json",
+        "before": "8e9bafd6a4498a3a451401e891719d3707673b5ab5943916c0b2d96bbaefcd52",
+        "after": "8e9bafd6a4498a3a451401e891719d3707673b5ab5943916c0b2d96bbaefcd52",
+        "unchanged": true
+      },
+      {
+        "path": "Assets/quake2/common/config.cfg",
+        "before": "907330935a4da2ad8ebf0d513e754a967a93b010f86370bb30700b7086d553c5",
+        "after": "907330935a4da2ad8ebf0d513e754a967a93b010f86370bb30700b7086d553c5",
+        "unchanged": true
+      },
+      {
+        "path": "Assets/quake2/common/autoexec.cfg",
+        "before": "e06f5189f96fab0d284166605639e12df4fe9ad28b4ad3493f85aa233697f2f1",
+        "after": "e06f5189f96fab0d284166605639e12df4fe9ad28b4ad3493f85aa233697f2f1",
+        "unchanged": true
+      },
+      {
+        "path": "Saves/quake2/common/config.cfg",
+        "before": "bfbccf861a6e26c7b159eefde392937c6203144396c27666061b274adbacb7ae",
+        "after": "bfbccf861a6e26c7b159eefde392937c6203144396c27666061b274adbacb7ae",
+        "unchanged": true
+      },
+      {
+        "path": "Saves/quake2/common/quake2.sav",
+        "before": "bcabd6f5e3478bdf34df5aa1d1fb765958c534b264fc355803b762aedae244a0",
+        "after": "bcabd6f5e3478bdf34df5aa1d1fb765958c534b264fc355803b762aedae244a0",
+        "unchanged": true
+      }
+    ],
+    "all_card_files_unchanged": true,
+    "normal_package_and_previous_diagnostics_unchanged": true,
+    "selected_app_sources_unchanged": true,
+    "findmnt": "TARGET                       SOURCE    FSTYPE OPTIONS\n/run/media/alberto/POCKETDEV /dev/sda1 vfat   ro,nosuid,nodev,relatime,uid=1000,gid=1000,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,showexec,utf8,flush,errors=remount-ro\n",
+    "host_writable_reported_by_user": true,
+    "session_write_scope": [
+      "/home/alberto/Repos/Quake2",
+      "/tmp"
+    ]
+  },
+  "local_install_command": "python3 /home/alberto/Repos/Quake2/build/experimental/quake2-gpu-20261011/deployment/install.py",
+  "diagnostic_mode": "Append --profile to install the timing-overlay ELF under the same quake2.elf name; wait at least five seconds in active gameplay, then L+R+Select.",
+  "source_changes_this_followup": "Deployment tooling and documentation only; selected game/FPGA implementation unchanged.",
+  "cpu_bottlenecks": {
+    "main": {
+      "steady_frames": 340,
+      "modeled_cycles_per_frame": 5520031.329411765,
+      "largest_exclusive_function": {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 695019.0794117647,
+        "percent": 12.590853890784503,
+        "self_insns": 141596932,
+        "self_cycles": 236306487,
+        "calls": 9304,
+        "tailcalls": 491689
+      },
+      "triangle_submission_and_vertex_dispatch_percent": 40.8455147663985,
+      "lighting_group": {
+        "symbols": [
+          "R_BuildLightMap",
+          "ofgl_lm_store",
+          "R_MarkSurfaceLights",
+          "R_MarkLights",
+          "R_RecursiveLightPoint"
+        ],
+        "cycles_per_frame": 335997.1294117647,
+        "percent": 6.0868699715798495
+      },
+      "software_FP_and_libm_percent": 6.6342207652815475,
+      "eligible_trig_calls_per_frame": 116.54411764705883,
+      "exact_argument_cache_opportunity_64_entry_two_way": {
+        "hits": 28221,
+        "misses": 15872,
+        "hit_percent": 64.00335654185471,
+        "nontrivial_hits": 23803,
+        "nontrivial_misses": 15822,
+        "nontrivial_hit_percent": 60.070662460567824
+      },
+      "passive_observer_output_parity": {
+        "startup": {
+          "totals_exact": true,
+          "oracle_exact": true,
+          "frame_csv_exact": true,
+          "trig_records": 1567
+        },
+        "full": {
+          "totals_exact": true,
+          "oracle_exact": true,
+          "frame_csv_exact": true,
+          "trig_records": 45660
+        },
+        "commands.bin": {
+          "sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+          "exact": true
+        },
+        "pixels.bin": {
+          "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+          "exact": true
+        }
+      }
+    },
+    "sound": {
+      "steady_frames": 100,
+      "modeled_cycles_per_frame": 6597557.29,
+      "largest_exclusive_function": {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 913377.28,
+        "percent": 13.844173530473428,
+        "self_insns": 55067190,
+        "self_cycles": 91337728,
+        "calls": 2400,
+        "tailcalls": 193988
+      },
+      "triangle_submission_and_vertex_dispatch_percent": 43.5078730479656,
+      "lighting_group": {
+        "symbols": [
+          "R_BuildLightMap",
+          "ofgl_lm_store",
+          "R_MarkSurfaceLights",
+          "R_MarkLights",
+          "R_RecursiveLightPoint"
+        ],
+        "cycles_per_frame": 338347.52,
+        "percent": 5.128375626428247
+      },
+      "software_FP_and_libm_percent": 5.436962867206871,
+      "eligible_trig_calls_per_frame": 109.38,
+      "exact_argument_cache_opportunity_64_entry_two_way": {
+        "hits": 7546,
+        "misses": 4084,
+        "hit_percent": 64.88392089423904,
+        "nontrivial_hits": 6874,
+        "nontrivial_misses": 4064,
+        "nontrivial_hit_percent": 62.84512707990492
+      },
+      "passive_observer_output_parity": {
+        "startup": {
+          "totals_exact": true,
+          "oracle_exact": true,
+          "frame_csv_exact": true,
+          "trig_records": 1567
+        },
+        "full": {
+          "totals_exact": true,
+          "oracle_exact": true,
+          "frame_csv_exact": true,
+          "trig_records": 13197
+        },
+        "commands.bin": {
+          "sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+          "exact": true
+        },
+        "pixels.bin": {
+          "sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+          "exact": true
+        }
+      }
+    },
+    "live": {
+      "steady_frames": 100,
+      "modeled_cycles_per_frame": 5881152.73,
+      "largest_exclusive_function": {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 622039.11,
+        "percent": 10.576822921583945,
+        "self_insns": 37759562,
+        "self_cycles": 62203911,
+        "calls": 3637,
+        "tailcalls": 131702
+      },
+      "triangle_submission_and_vertex_dispatch_percent": 33.301091978272765,
+      "lighting_group": {
+        "symbols": [
+          "R_BuildLightMap",
+          "ofgl_lm_store",
+          "R_MarkSurfaceLights",
+          "R_MarkLights",
+          "R_RecursiveLightPoint"
+        ],
+        "cycles_per_frame": 872943.88,
+        "percent": 14.843074480060306
+      },
+      "software_FP_and_libm_percent": 4.015583353163487,
+      "eligible_trig_calls_per_frame": 72.58,
+      "exact_argument_cache_opportunity_64_entry_two_way": {
+        "hits": 8933,
+        "misses": 2093,
+        "hit_percent": 81.01759477598404,
+        "nontrivial_hits": 5183,
+        "nontrivial_misses": 2075,
+        "nontrivial_hit_percent": 71.41085698539543
+      },
+      "passive_observer_output_parity": {
+        "startup": {
+          "totals_exact": true,
+          "oracle_exact": true,
+          "frame_csv_exact": true,
+          "trig_records": 1572
+        },
+        "full": {
+          "totals_exact": true,
+          "oracle_exact": true,
+          "frame_csv_exact": true,
+          "trig_records": 12598
+        },
+        "commands.bin": {
+          "sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+          "exact": true
+        },
+        "pixels.bin": {
+          "sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+          "exact": true
+        }
+      }
+    }
+  },
+  "cpu_scope": "Exclusive scalar-model self costs for fixed v6 workloads, not measured Vexii/Pocket wall time. No physical FPS result. Main/sound use different windows.",
+  "next_recommended_small_experiment": "Reuse exact finite-angle libm results with a bounded cache; account for lookup/memory cost and preserve rounding, signed zero, nonfinite, fflags and errno behavior. Hit-rate opportunity is measured; no speedup implemented or claimed.",
+  "larger_CPU_candidate": "Precompute immutable MD2 triangle UV rebase/conversion data with material/skin-size and UV seam correctness checks.",
+  "physical_profiling_limits": [
+    "RING/FENC measure blocking downstream progress, not full GPU busy time.",
+    "COPY includes command transport and possible bus stalls. MODE CPU is command transport, not software rendering.",
+    "FRAME minus display categories is not pure CPU geometry time.",
+    "Selected core omits optional RTL counters; old SDK channel-utilization labels do not match selected phase10 SSP1 mapping."
+  ],
+  "report": "docs/quake2-gpu-next-20261011.txt",
+  "gpu_runtime": {
+    "app_sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+    "worker_sha256": "f37519018db8ebd65b5fcd78fa43ea87037d9150288022b953c2fde213fd52aa",
+    "gpu_cycle_scope": "Selected phase10 rasterizer/cache plus independent worker; maximal-rate ring producer; resident textures; no CPU/audio/scanout memory traffic.",
+    "validation": "Only final next-frame color clear removed; remaining commands exactly match independent frame-tagged trace. Current color/depth remain exact. Passive C++ instrumentation reuses original compiled RTL archive; all output bytes and existing counters exact.",
+    "frames": [
+      {
+        "frame": 20,
+        "cpu_modeled_cycles": 7428550,
+        "gpu_replay_cycles": 2564510,
+        "cpu_to_gpu_ratio": 2.8966742184666856,
+        "same_frame_commands_and_instructions": true,
+        "categories": {
+          "depth": 876323,
+          "triangle_setup": 563148,
+          "required_clears": 300475,
+          "blend_detours": 14339,
+          "exposed_perspective": 280985,
+          "empty_sink_pending_texture_without_perspective_stall": 195784,
+          "other": 333456
+        },
+        "percent": {
+          "depth": 34.171167201531674,
+          "triangle_setup": 21.95928266998374,
+          "required_clears": 11.71666322221399,
+          "blend_detours": 0.5591321539007452,
+          "exposed_perspective": 10.956673984503862,
+          "empty_sink_pending_texture_without_perspective_stall": 7.634362899735232,
+          "other": 13.002717868130754
+        },
+        "depth_detail": {
+          "read_response": 478018,
+          "queued_write_barrier": 308262,
+          "evaluation": 59659,
+          "other": 30384
+        },
+        "setup_detail": {
+          "serial_area_reciprocal": 99639,
+          "all": 563148
+        },
+        "no_depth_blend_cycles": 0,
+        "cache_lookup_hit_rate": 0.9164738229815919,
+        "dirty_replacements_fraction": 0.8037455352833285
+      },
+      {
+        "frame": 80,
+        "cpu_modeled_cycles": 6996140,
+        "gpu_replay_cycles": 3270910,
+        "cpu_to_gpu_ratio": 2.138897126487736,
+        "same_frame_commands_and_instructions": true,
+        "categories": {
+          "depth": 900112,
+          "triangle_setup": 613499,
+          "required_clears": 300475,
+          "blend_detours": 528253,
+          "exposed_perspective": 279346,
+          "empty_sink_pending_texture_without_perspective_stall": 204172,
+          "other": 445053
+        },
+        "percent": {
+          "depth": 27.518702746330533,
+          "triangle_setup": 18.75621768865545,
+          "required_clears": 9.186281493529323,
+          "blend_detours": 16.150031642570415,
+          "exposed_perspective": 8.540314469062126,
+          "empty_sink_pending_texture_without_perspective_stall": 6.242054963297676,
+          "other": 13.606396996554476
+        },
+        "depth_detail": {
+          "read_response": 500390,
+          "queued_write_barrier": 313785,
+          "evaluation": 54257,
+          "other": 31680
+        },
+        "setup_detail": {
+          "serial_area_reciprocal": 108187,
+          "all": 613499
+        },
+        "no_depth_blend_cycles": 590677,
+        "cache_lookup_hit_rate": 0.9221042879527857,
+        "dirty_replacements_fraction": 0.807870200425813
+      },
+      {
+        "frame": 180,
+        "cpu_modeled_cycles": 6964990,
+        "gpu_replay_cycles": 3153254,
+        "cpu_to_gpu_ratio": 2.208826183999132,
+        "same_frame_commands_and_instructions": true,
+        "categories": {
+          "depth": 1074175,
+          "triangle_setup": 439460,
+          "required_clears": 300475,
+          "blend_detours": 519992,
+          "exposed_perspective": 259445,
+          "empty_sink_pending_texture_without_perspective_stall": 136783,
+          "other": 422924
+        },
+        "percent": {
+          "depth": 34.06560334181769,
+          "triangle_setup": 13.936714264058653,
+          "required_clears": 9.529045233907576,
+          "blend_detours": 16.49064743912162,
+          "exposed_perspective": 8.227849707001086,
+          "empty_sink_pending_texture_without_perspective_stall": 4.337836406455046,
+          "other": 13.412303607638332
+        },
+        "depth_detail": {
+          "read_response": 539951,
+          "queued_write_barrier": 436740,
+          "evaluation": 67751,
+          "other": 29733
+        },
+        "setup_detail": {
+          "serial_area_reciprocal": 83065,
+          "all": 439460
+        },
+        "no_depth_blend_cycles": 589496,
+        "cache_lookup_hit_rate": 0.9262565645014823,
+        "dirty_replacements_fraction": 0.8984232473286422
+      },
+      {
+        "frame": 300,
+        "cpu_modeled_cycles": 4409785,
+        "gpu_replay_cycles": 2274280,
+        "cpu_to_gpu_ratio": 1.9389806883936895,
+        "same_frame_commands_and_instructions": true,
+        "categories": {
+          "depth": 1008048,
+          "triangle_setup": 337254,
+          "required_clears": 300475,
+          "blend_detours": 6930,
+          "exposed_perspective": 209574,
+          "empty_sink_pending_texture_without_perspective_stall": 161114,
+          "other": 250885
+        },
+        "percent": {
+          "depth": 44.32382995937176,
+          "triangle_setup": 14.829044796594966,
+          "required_clears": 13.211873647923738,
+          "blend_detours": 0.3047118208839721,
+          "exposed_perspective": 9.21496033909633,
+          "empty_sink_pending_texture_without_perspective_stall": 7.084176090894701,
+          "other": 11.031403345234535
+        },
+        "depth_detail": {
+          "read_response": 520368,
+          "queued_write_barrier": 399317,
+          "evaluation": 59626,
+          "other": 28737
+        },
+        "setup_detail": {
+          "serial_area_reciprocal": 61157,
+          "all": 337254
+        },
+        "no_depth_blend_cycles": 0,
+        "cache_lookup_hit_rate": 0.9123645316418804,
+        "dirty_replacements_fraction": 0.8790477857517942
+      }
+    ],
+    "aggregate_categories": {
+      "depth": 3858658,
+      "triangle_setup": 1953361,
+      "required_clears": 1201900,
+      "blend_detours": 1069514,
+      "exposed_perspective": 1029350,
+      "empty_sink_pending_texture_without_perspective_stall": 697853,
+      "other": 1452318
+    },
+    "aggregate_percent": {
+      "depth": 34.25973328133987,
+      "triangle_setup": 17.343238727602014,
+      "required_clears": 10.67126794622441,
+      "blend_detours": 9.495856948363635,
+      "exposed_perspective": 9.13925423117239,
+      "empty_sink_pending_texture_without_perspective_stall": 6.196003286526785,
+      "other": 12.894645578770898
+    },
+    "counters": {
+      "cycles": 11262954,
+      "cache_hits": 586637,
+      "cache_misses": 50754,
+      "cache_writebacks": 72837,
+      "read_misses": 31725,
+      "write_misses": 19029,
+      "texture_request_wait": 0,
+      "texture_source_blocked": 4025149,
+      "texture_source_exposed": 949915,
+      "texture_empty_tail": 184096,
+      "worker_empty_main": 12,
+      "worker_space_wait": 4659268,
+      "texture_empty_sink": 924212,
+      "texture_empty_sink_no_pss": 697853,
+      "dirty_replacements": 43163,
+      "clean_replacements": 4662,
+      "empty_allocations": 2929
+    },
+    "exclusive_depth_barrier_causes": {
+      "0": 0,
+      "1": 302005,
+      "2": 969485,
+      "3": 132051,
+      "4": 54563,
+      "5": 0
+    },
+    "cache_lookup_hit_rate": 0.9203722675720241,
+    "dirty_replacement_fraction": 0.8504354336604012,
+    "evidence": [
+      {
+        "path": "/tmp/quake2-gpu-20261011/bench/runs/world-leaf-v6/main/full/frames.csv",
+        "sha256": "54c043652aa07bd6d4c63048410036be91246a1e39d06923c09d595cf6d98bca"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/bench/runs/world-leaf-v6/main/full/summary.json",
+        "sha256": "17a5d0b6edc1e6d025724b16cea9a68c256c195cb20c8e6e5dc7a5d0acb12457"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/captures/final-v6/out/frames.csv",
+        "sha256": "78741f2c0a46594a957cbf860d6bbdb41fa7d0df4290f09ad3758a5a54816b53"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/captures/final-v6/captured.json",
+        "sha256": "5c26195d1fe5ecd913f9a1d0db27f5b652c2b621c9e1ab5ba8f30060a74812c0"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/captures/final-v6/commands.bin",
+        "sha256": "0b68f168fbabbf38a8fe6110956c09019aa243a44d277896bdd882cc0e914101"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/command.json",
+        "sha256": "8512ae7a272dd7fa365352662af4718bd7db24a178e33e73b2533ebfb14201cf"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/obj/Vtb_gpu__ALL.a",
+        "sha256": "b4768923d1af19e03c6c5467a56f6c84feb804dad8763bcf4a19af59216cd335"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/frozen/tb_gpu.v",
+        "sha256": "0ec28a31fc52d2b4cf741640abffcbf47be1143e27852fd7f31552bba6d97cdc"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/frozen/common/gpu_core.v",
+        "sha256": "5e9dd586e64034ba7b9f2bb97d9f4b8cba20c772da21d263f38ad74049269e5a"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/frozen/common/gpu_color_depth_cache.sv",
+        "sha256": "ab1f1aeeb135cd2f80e44adb39616c35f28f1e164ab639b2f5645fbb447000ae"
+      },
+      {
+        "path": "/tmp/quake2-gpu-20261011/rtl-tests/timing-replay/frozen/common/gpu_geometry_worker.v",
+        "sha256": "f37519018db8ebd65b5fcd78fa43ea87037d9150288022b953c2fde213fd52aa"
+      },
+      {
+        "path": "/tmp/quake2-gpu-next-20261011/gpu/runtime-results.json",
+        "sha256": "99a581d49beb6b274868fbbf293b87a7d15593551b5ce5711ab77f2d9bc318b1"
+      },
+      {
+        "path": "/tmp/quake2-gpu-next-20261011/gpu/frame-scope-results.json",
+        "sha256": "e2da4b55a37d70c880d0928daad64a494f22407f36393bd3f4599dbb32eb0097"
+      }
+    ],
+    "limitations": [
+      "Four sampled demo frames, not all levels or gameplay.",
+      "CPU eager model and standalone GPU model are separate, with different cache/memory approximations; cycle counts cannot simply be summed or overlapped to predict FPS.",
+      "Actual CPU/audio/scanout contention, CPU-paced ring gaps, texture upload service, CPU HUD blits and timing violations are not modeled here.",
+      "Cold standalone replay cache state differs from continuous hardware execution.",
+      "Categories describe observed occupancy, not speedups achievable by removing a block.",
+      "Raw texture, cache, worker and bus counters overlap; only the reported category partition may be summed.",
+      "Cache hit/miss counts are line-lookup decisions, not pixels. Writebacks are chunks, not unique lines."
+    ]
+  },
+  "gpu_next_experiment": "Reduce dependent depth/color read-after-write service with proven address-aware hazard tracking/forwarding or better dirty-line locality; worker arithmetic is ahead of rasterizer in these samples.",
+  "overall_priority": "CPU triangle preparation remains the stronger modeled whole-game lead. Actual hardware wait balance and FPS remain unmeasured.",
+  "gpu_compact_archive": {
+    "path": "docs/measurements/quake2-gpu-next-20261011/gpu-runtime-evidence.tar.gz",
+    "sha256": "6015e5335560e42995de936f70e6ef1b25470a1ac7ef9cb5459d75015431280e",
+    "bytes": 45876
+  },
+  "final_package_identity_check_passed": true
+}

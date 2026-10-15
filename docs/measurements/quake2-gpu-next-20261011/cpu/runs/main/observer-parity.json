@@ -1,0 +1,22 @@
+{
+  "startup": {
+    "totals_exact": true,
+    "oracle_exact": true,
+    "frame_csv_exact": true,
+    "trig_records": 1567
+  },
+  "full": {
+    "totals_exact": true,
+    "oracle_exact": true,
+    "frame_csv_exact": true,
+    "trig_records": 45660
+  },
+  "commands.bin": {
+    "sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "exact": true
+  },
+  "pixels.bin": {
+    "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "exact": true
+  }
+}

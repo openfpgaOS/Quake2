@@ -1,0 +1,85 @@
+{
+  "commands": [
+    [
+      "cc",
+      "-O2",
+      "-march=native",
+      "-std=gnu11",
+      "-fno-strict-aliasing",
+      "-ffp-contract=off",
+      "-fno-fast-math",
+      "-fno-math-errno",
+      "-I/tmp/quake2-cpu-opt-20261014/bench/qsim",
+      "/tmp/quake2-cpu-opt-20261014/review/trig_runner.c",
+      "/tmp/quake2-cpu-opt-20261014/bench/qsim/cpu.c",
+      "/tmp/quake2-cpu-opt-20261014/bench/qsim/fpu.c",
+      "/tmp/quake2-cpu-opt-20261014/bench/qsim/cache.c",
+      "/tmp/quake2-cpu-opt-20261014/bench/qsim/prof.c",
+      "/tmp/quake2-cpu-opt-20261014/bench/qsim/qelf.c",
+      "/tmp/quake2-cpu-opt-20261014/bench/qsim/lint.c",
+      "-lm",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/review/trig_runner"
+    ],
+    [
+      "riscv64-elf-gcc",
+      "-march=rv32imafc",
+      "-mabi=ilp32f",
+      "-O3",
+      "-flto=auto",
+      "-nostdinc",
+      "-I/home/alberto/Repos/Quake2/src/sdk/include",
+      "-isystem",
+      "/home/alberto/Repos/Quake2/src/sdk/musl/include",
+      "-fno-fast-math",
+      "-fno-builtin",
+      "-frounding-math",
+      "-c",
+      "/tmp/quake2-cpu-opt-20261014/review/trig_oracle.c",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/review/trig_oracle-baseline.o"
+    ],
+    [
+      "riscv64-elf-gcc",
+      "-march=rv32imafc",
+      "-mabi=ilp32f",
+      "-O3",
+      "-flto=auto",
+      "-nostdinc",
+      "-I/home/alberto/Repos/Quake2/src/sdk/include",
+      "-isystem",
+      "/home/alberto/Repos/Quake2/src/sdk/musl/include",
+      "-nostdlib",
+      "-static",
+      "-Wl,--gc-sections",
+      "-Wl,--no-warn-rwx-segments",
+      "-Wl,-e,review_test_main",
+      "-T",
+      "/home/alberto/Repos/Quake2/src/sdk/app.ld",
+      "/tmp/quake2-cpu-opt-20261014/review/trig_oracle-baseline.o",
+      "-L/home/alberto/Repos/Quake2/src/sdk/musl/lib",
+      "-Wl,--start-group",
+      "-lc",
+      "-lm",
+      "-lgcc",
+      "-Wl,--end-group",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/review/trig_oracle-baseline.elf"
+    ],
+    [
+      "/tmp/quake2-cpu-opt-20261014/review/trig_runner",
+      "/tmp/quake2-cpu-opt-20261014/review/trig_oracle-baseline.elf"
+    ]
+  ],
+  "source_pins": {
+    "/tmp/quake2-cpu-opt-20261014/review/trig_runner.c": "806dca2215aeae783f967c3240f9e5ea23702e28171b1815445cf8b3626eb6a8",
+    "/tmp/quake2-cpu-opt-20261014/review/trig_oracle.c": "9ccfda4b7f3be2795166deac38da684e95f2cd71a3b16d3d1347c629b23f3394",
+    "/home/alberto/Repos/Quake2/src/sdk/musl/lib/libc.a": "de6bb084326aefa2f1a2ca8d82780f972162f018764b05f366c44849960adaf0",
+    "/home/alberto/Repos/Quake2/src/sdk/musl/lib/libm.a": "f0a17a43c74d2fe5474fa2fd29c8f14799e777d7d75a2cc4d11c20a6e7b161c5",
+    "/home/alberto/Repos/Quake2/src/sdk/app.ld": "444dc8396b6d791e42ef431a1496bc4a01de3c6f1a03365fcb3c3e85a84641e7"
+  },
+  "limitations": [
+    "Tests actual bundled RV32 libm in pinned qsim arithmetic, not physical Vexii hardware.",
+    "Minimal runner supplies __errno_location backed by one integer rather than booting TLS; it exercises caller-visible errno behavior without OS startup."
+  ]
+}

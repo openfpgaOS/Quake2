@@ -1,0 +1,37 @@
+{
+  "core": {
+    "cores": [
+      {
+        "chip32_vm": "loader.bin",
+        "filename": "os30.rbf_r",
+        "id": 0,
+        "name": "default"
+      }
+    ],
+    "framework": {
+      "dock": {
+        "analog_output": false,
+        "supported": true
+      },
+      "hardware": {
+        "cartridge_adapter": 0,
+        "link_port": true
+      },
+      "sleep_supported": false,
+      "target_product": "Analogue Pocket",
+      "version_required": "2.2"
+    },
+    "magic": "APF_VER_1",
+    "metadata": {
+      "author": "thinkelastic",
+      "date_release": "2026-10-13",
+      "description": "Quake2 GPU particle experiment",
+      "platform_ids": [
+        "quake2"
+      ],
+      "shortname": "quake2",
+      "url": "",
+      "version": "1.0.6-native6"
+    }
+  }
+}

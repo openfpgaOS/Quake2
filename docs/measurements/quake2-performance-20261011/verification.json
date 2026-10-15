@@ -1,0 +1,98 @@
+{
+  "host_regressions": {
+    "passed": true,
+    "suite_count": 13,
+    "sanitizers": [
+      "AddressSanitizer",
+      "UndefinedBehaviorSanitizer"
+    ],
+    "command": "python3 tools/check_quake2_renderer.py",
+    "evidence": "validation/host-tests.log"
+  },
+  "lightmaps": {
+    "passed": true,
+    "frames": 3000,
+    "pages": 3,
+    "surfaces": 12,
+    "real_functions": [
+      "R_RegenAllLightmaps",
+      "R_BuildLightMap",
+      "ofgl_lm_index",
+      "ofgl_lm_store"
+    ],
+    "exact_checks": [
+      "complete RGBA pages",
+      "complete RGB565 pages",
+      "per-surface dirty_lightmap state",
+      "per-surface cached lightstyle values",
+      "copy index"
+    ],
+    "cases": [
+      "animated lightstyles",
+      "moving dynamic lights",
+      "intermittent visible surfaces/pages",
+      "restoring clean lightmaps",
+      "lightmap copy-mode changes",
+      "minimum-light setting changes"
+    ],
+    "baseline_upload_calls": 8598,
+    "selected_upload_calls": 8199,
+    "baseline_converted_pixels": 59351680,
+    "selected_converted_pixels": 36680448,
+    "negative_control": {
+      "method": "The same differential test includes original baseline gl1_surf.c and gl1_light.c for the candidate path; no optimization remains.",
+      "expected_failure": "Assertion upload_calls[1]<upload_calls[0] failed after exact page/state comparisons.",
+      "observed_failure": true,
+      "log": "validation/lighting-negative-test.log",
+      "test_source_sha256": "7623733000c09b1eb75bdbb4b6b8e57a5e80c7fb52b704d458aaf97e84bffede",
+      "meaning": "Confirms the test detects absence of the reduced-work behavior; it is not a deliberately corrupted-pixel test."
+    }
+  },
+  "textures": {
+    "passed": true,
+    "command": "python3 tools/check_quake2_textures.py . --report /tmp/quake2-perf-20261011/textures.json",
+    "evidence": "validation/textures.json"
+  },
+  "release_packaging": {
+    "passed": true,
+    "case_count": 7,
+    "command": "python3 tools/check_release_packaging.py",
+    "evidence": "validation/packaging.log"
+  },
+  "gpu_instrumentation": {
+    "passed": true,
+    "reproduction_command_template": "python3 tools/check_quake2_gpu_profile.py BASELINE_REPO . OUTPUT_DIR",
+    "evidence": "validation/gpu-profile.json",
+    "physical_overhead": "Not measured; two timer reads per blocked episode and per nonempty submission batch, no wait timer reads on immediately ready paths."
+  },
+  "diagnostic_smoke": {
+    "passed": true,
+    "frames": 230,
+    "geometry_capability": false,
+    "input_schedule": "220:17152,223:0 (L+R+Select, release)",
+    "all_six_overlay_lines_visually_checked": true,
+    "strict_memory_hazards": 0,
+    "advisory_worst_case_hazards": 0,
+    "invariant_errors": 0,
+    "ring_overflows": 0,
+    "summary": "diagnostic-summary.json",
+    "screenshot": "diagnostic-overlay.png",
+    "limit": "Synthetic displayed counters demonstrate overlay operation/legibility, not physical timing or 3D rendering."
+  },
+  "release_rebuild": {
+    "passed": true,
+    "fresh_release_elf_matches_benchmarked_selected_candidate": true,
+    "staged_normal_elf_unchanged_by_diagnostic_build": true
+  },
+  "selected_gpu_rtl_color_depth_replay": "Not repeated for this pass.",
+  "staged_package_vs_previous_receipt": {
+    "passed": true,
+    "previous_receipt": "docs/measurements/quake2-deployment-20261011.json",
+    "files_checked": 16,
+    "unchanged_files": 15,
+    "changed_files": [
+      "Assets/quake2/common/quake2.elf"
+    ],
+    "scope": "Local staged package comparison; no current SD verification."
+  }
+}

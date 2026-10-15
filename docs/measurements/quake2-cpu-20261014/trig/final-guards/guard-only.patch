@@ -1,0 +1,41 @@
+--- a/src/quake2/src/common/header/of_mathf.h
++++ b/src/quake2/src/common/header/of_mathf.h
+@@ -93,12 +93,14 @@
+ 
+ /* Reuse exact finite trig results, including rounding and exception flags.
+  * Bare function identifiers still name the underlying libm implementation. */
++#if defined(__riscv) && defined(__riscv_flen) && __riscv_flen >= 32
+ float OFQ2_Sinf(float value);
+ float OFQ2_Cosf(float value);
+ float OFQ2_Tanf(float value);
+ #define sinf(x) OFQ2_Sinf(x)
+ #define cosf(x) OFQ2_Cosf(x)
+ #define tanf(x) OFQ2_Tanf(x)
++#endif
+ 
+ #endif /* YQ2_OPENFPGA */
+ 
+--- a/src/quake2/openfpga/of_trig.c
++++ b/src/quake2/openfpga/of_trig.c
+@@ -10,6 +10,8 @@
+ #undef sinf
+ #undef cosf
+ #undef tanf
++
++#if defined(__riscv) && defined(__riscv_flen) && __riscv_flen >= 32
+ 
+ #ifndef OFQ2_TRIG_SETS
+ #define OFQ2_TRIG_SETS 64
+@@ -128,3 +130,12 @@
+ float OFQ2_Sinf(float value) { return ofq2_trig_reuse(value, 0); }
+ float OFQ2_Cosf(float value) { return ofq2_trig_reuse(value, 1); }
+ float OFQ2_Tanf(float value) { return ofq2_trig_reuse(value, 2); }
++
++#else
++
++/* The SDK also builds this source for its host app runner. */
++float OFQ2_Sinf(float value) { return sinf(value); }
++float OFQ2_Cosf(float value) { return cosf(value); }
++float OFQ2_Tanf(float value) { return tanf(value); }
++
++#endif

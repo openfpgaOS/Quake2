@@ -1,0 +1,2326 @@
+[
+  {
+    "label": "baseline",
+    "workload": "live",
+    "elf_sha256": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6140266.61,
+    "instructions_per_frame": 3044746.86,
+    "words_per_frame": 33483.82,
+    "services": {
+      "svc:mixer_stop_h": 3,
+      "svc:mixer_set_group_volume": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_init": 0,
+      "svc:input_poll": 100,
+      "svc:audio_init": 0,
+      "svc:mixer_init": 0,
+      "svc:video_wait_flip": 0,
+      "svc:cache_flush_range": 0,
+      "svc:input_get_state": 300,
+      "svc:video_set_mode": 0,
+      "svc:mixer_handle_active": 1043,
+      "svc:mixer_alloc_for_group_h": 12,
+      "svc:mixer_set_loop_h": 1,
+      "svc:video_flip": 100,
+      "svc:mixer_set_vol_lr_h": 1278,
+      "svc:input_get_keyboard_state": 100,
+      "svc:video_get_surface": 100,
+      "svc:video_get_mode": 0
+    },
+    "captures": {
+      "pixel_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+      "command_sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+      "command_count": 212959,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "f4c415b8179a4662e07496ea08a27f1fa28ba8b509e37a03e7756c4eba48b002",
+        "bytes": 142230
+      },
+      "commands.bin": {
+        "sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+        "bytes": 17008980
+      },
+      "pixels.bin": {
+        "sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "1ff1159f00510737212d7dc26b0aba57201255bc4199668bee238ffe59b2367e",
+        "bytes": 15782
+      },
+      "full/profile.tsv": {
+        "sha256": "130ec99bb93bf19fab05f71406015af5122522d3a7609923837960949a9f55dd",
+        "bytes": 42428
+      },
+      "startup/profile.tsv": {
+        "sha256": "a885e4d8e6430ef4dffd2de97f74d9e4e3428e5abcec564ad6847149e2d1f9a3",
+        "bytes": 39786
+      },
+      "full/summary.json": {
+        "sha256": "53dff72accf8fab3fbd140e37fbcc78825bc4733dc1777e7ee5daf9f9907bb76",
+        "bytes": 4700
+      },
+      "startup/summary.json": {
+        "sha256": "3a8dd1bba9beda605b0cf7cbf606a2d0b039fc322f84e51674c11b21db8e7bbb",
+        "bytes": 4692
+      }
+    },
+    "largest_self_cycle_functions": [
+      {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 740514.16,
+        "percent": 12.059967539422527,
+        "self_insns": 45871530,
+        "self_cycles": 74051416,
+        "calls": 3634,
+        "tailcalls": 162392
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "cycles_per_frame": 412552.88,
+        "percent": 6.7188105371209605,
+        "self_insns": 28426818,
+        "self_cycles": 41255288,
+        "calls": 242046,
+        "tailcalls": 46004
+      },
+      {
+        "function": "R_BuildLightMap",
+        "cycles_per_frame": 389589.55,
+        "percent": 6.344831173381248,
+        "self_insns": 18207466,
+        "self_cycles": 38958955,
+        "calls": 6587,
+        "tailcalls": 0
+      },
+      {
+        "function": "OFGL_DrawWorldPolys",
+        "cycles_per_frame": 383522.17,
+        "percent": 6.246018200177142,
+        "self_insns": 12998179,
+        "self_cycles": 38352217,
+        "calls": 4426,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_alias_cvert",
+        "cycles_per_frame": 295308.23,
+        "percent": 4.809371461477957,
+        "self_insns": 20168949,
+        "self_cycles": 29530823,
+        "calls": 546186,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "cycles_per_frame": 291956.77,
+        "percent": 4.754789792425641,
+        "self_insns": 18076620,
+        "self_cycles": 29195677,
+        "calls": 261980,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_lm_store",
+        "cycles_per_frame": 267494.18,
+        "percent": 4.35639357360087,
+        "self_insns": 18775970,
+        "self_cycles": 26749418,
+        "calls": 0,
+        "tailcalls": 347
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "cycles_per_frame": 254401.0,
+        "percent": 4.143158858699785,
+        "self_insns": 9920175,
+        "self_cycles": 25440100,
+        "calls": 1410,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "cycles_per_frame": 250940.06,
+        "percent": 4.086794205178657,
+        "self_insns": 13862920,
+        "self_cycles": 25094006,
+        "calls": 6481,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_cvert",
+        "cycles_per_frame": 230822.11,
+        "percent": 3.759154523096514,
+        "self_insns": 17246805,
+        "self_cycles": 23082211,
+        "calls": 138012,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_RecursiveWorldNode",
+        "cycles_per_frame": 174294.05,
+        "percent": 2.838542054772439,
+        "self_insns": 5146705,
+        "self_cycles": 17429405,
+        "calls": 26404,
+        "tailcalls": 0
+      },
+      {
+        "function": "CM_RecursiveHullCheck",
+        "cycles_per_frame": 162383.7,
+        "percent": 2.6445708356627855,
+        "self_insns": 7317360,
+        "self_cycles": 16238370,
+        "calls": 37273,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_DrawWorld",
+        "cycles_per_frame": 157876.62,
+        "percent": 2.571168811186197,
+        "self_insns": 2395882,
+        "self_cycles": 15787662,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "CL_AddEntities",
+        "cycles_per_frame": 147438.66,
+        "percent": 2.4011768440132926,
+        "self_insns": 3315808,
+        "self_cycles": 14743866,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "__muldf3",
+        "cycles_per_frame": 142257.42,
+        "percent": 2.3167954917188847,
+        "self_insns": 11977021,
+        "self_cycles": 14225742,
+        "calls": 57038,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_MarkSurfaceLights",
+        "cycles_per_frame": 139758.33,
+        "percent": 2.2760954674572345,
+        "self_insns": 2641050,
+        "self_cycles": 13975833,
+        "calls": 50172,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_MarkLights",
+        "cycles_per_frame": 139414.06,
+        "percent": 2.2704887076556437,
+        "self_insns": 3112706,
+        "self_cycles": 13941406,
+        "calls": 51000,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_fetch_attrs",
+        "cycles_per_frame": 130485.47,
+        "percent": 2.1250782463988154,
+        "self_insns": 7030479,
+        "self_cycles": 13048547,
+        "calls": 163593,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "cycles_per_frame": 107203.92,
+        "percent": 1.7459163715368378,
+        "self_insns": 7101621,
+        "self_cycles": 10720392,
+        "calls": 22273,
+        "tailcalls": 0
+      },
+      {
+        "function": "RI_RenderFrame",
+        "cycles_per_frame": 91977.33,
+        "percent": 1.4979370741036926,
+        "self_insns": 3842659,
+        "self_cycles": 9197733,
+        "calls": 100,
+        "tailcalls": 0
+      }
+    ]
+  },
+  {
+    "label": "baseline",
+    "workload": "main",
+    "elf_sha256": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+    "frames": 360,
+    "steady_frames": 340,
+    "steady_frame_indices": "20..359",
+    "cycles_per_frame": 5875097.7235294115,
+    "instructions_per_frame": 3109563.282352941,
+    "words_per_frame": 38686.31764705882,
+    "services": {
+      "svc:video_check_mode": 0,
+      "svc:video_init": 0,
+      "svc:input_poll": 340,
+      "svc:video_wait_flip": 0,
+      "svc:cache_flush_range": 0,
+      "svc:input_get_state": 1020,
+      "svc:video_set_mode": 0,
+      "svc:video_flip": 340,
+      "svc:input_get_keyboard_state": 340,
+      "svc:video_get_surface": 340,
+      "svc:video_get_mode": 0
+    },
+    "captures": {
+      "pixel_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "command_sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+      "command_count": 768864,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "2f71f0ba55972c052e0a51d3f20cc78b96c179fe9e6c5526388c592e55c58ff3",
+        "bytes": 123771
+      },
+      "commands.bin": {
+        "sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+        "bytes": 61424740
+      },
+      "pixels.bin": {
+        "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+        "bytes": 55307520
+      },
+      "full/frames.csv": {
+        "sha256": "ad7ead53b7926977eacf14ae5d8a1b7aef649db13cde8dcd944fe0c881667725",
+        "bytes": 47649
+      },
+      "full/profile.tsv": {
+        "sha256": "948cf3c7c249e93cb4cbb0f4efe05d994c894312aa676a08587a08aa97473465",
+        "bytes": 30083
+      },
+      "startup/profile.tsv": {
+        "sha256": "b5cd8041212cf50fd546e80ce0567d5942fb41e905ce694d2dfe3d2a182b4cd4",
+        "bytes": 28059
+      },
+      "full/summary.json": {
+        "sha256": "866e5926cb88631ebae22bbfe0bca600fb4da54ab82414668685ff3d3f8556d7",
+        "bytes": 4710
+      },
+      "startup/summary.json": {
+        "sha256": "15951843a0935f98d7a530ab2d127f5ae4a88edeb5e4328a585881af82990929",
+        "bytes": 4691
+      }
+    },
+    "largest_self_cycle_functions": [
+      {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 846202.3941176471,
+        "percent": 14.403205426331168,
+        "self_insns": 176934721,
+        "self_cycles": 287708814,
+        "calls": 9308,
+        "tailcalls": 625912
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "cycles_per_frame": 482876.2323529412,
+        "percent": 8.219033198699845,
+        "self_insns": 112876100,
+        "self_cycles": 164177919,
+        "calls": 976252,
+        "tailcalls": 148565
+      },
+      {
+        "function": "ofgl_alias_cvert",
+        "cycles_per_frame": 367507.6176470588,
+        "percent": 6.255344760908623,
+        "self_insns": 85602060,
+        "self_cycles": 124952590,
+        "calls": 2348130,
+        "tailcalls": 0
+      },
+      {
+        "function": "OFGL_DrawWorldPolys",
+        "cycles_per_frame": 348211.90882352943,
+        "percent": 5.926912626984258,
+        "self_insns": 41195509,
+        "self_cycles": 118392049,
+        "calls": 16879,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "cycles_per_frame": 337385.2794117647,
+        "percent": 5.742632638442031,
+        "self_insns": 71098221,
+        "self_cycles": 114710995,
+        "calls": 1030409,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "cycles_per_frame": 328166.4205882353,
+        "percent": 5.58571850258675,
+        "self_insns": 42220003,
+        "self_cycles": 111576583,
+        "calls": 10197,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "cycles_per_frame": 292514.76470588235,
+        "percent": 4.978891900544538,
+        "self_insns": 58061150,
+        "self_cycles": 99455020,
+        "calls": 26877,
+        "tailcalls": 0
+      },
+      {
+        "function": "__muldf3",
+        "cycles_per_frame": 225159.73235294118,
+        "percent": 3.8324423345536887,
+        "self_insns": 64789626,
+        "self_cycles": 76554309,
+        "calls": 308267,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_cvert",
+        "cycles_per_frame": 216737.41470588234,
+        "percent": 3.6890861208633536,
+        "self_insns": 55930251,
+        "self_cycles": 73690721,
+        "calls": 445695,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_lm_store",
+        "cycles_per_frame": 198828.30588235293,
+        "percent": 3.3842552964873684,
+        "self_insns": 47756528,
+        "self_cycles": 67601624,
+        "calls": 0,
+        "tailcalls": 816
+      },
+      {
+        "function": "R_RecursiveWorldNode",
+        "cycles_per_frame": 183414.4794117647,
+        "percent": 3.1218966567517814,
+        "self_insns": 17493326,
+        "self_cycles": 62360923,
+        "calls": 85885,
+        "tailcalls": 0
+      },
+      {
+        "function": "CL_AddEntities",
+        "cycles_per_frame": 170289.06764705884,
+        "percent": 2.8984891087864186,
+        "self_insns": 12677895,
+        "self_cycles": 57898283,
+        "calls": 340,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_fetch_attrs",
+        "cycles_per_frame": 166631.70294117648,
+        "percent": 2.8362371280025958,
+        "self_insns": 30870862,
+        "self_cycles": 56654779,
+        "calls": 718048,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "cycles_per_frame": 153370.1588235294,
+        "percent": 2.610512472146483,
+        "self_insns": 34299011,
+        "self_cycles": 52145854,
+        "calls": 105220,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_DrawWorld",
+        "cycles_per_frame": 151318.49411764706,
+        "percent": 2.575591100580772,
+        "self_insns": 7387135,
+        "self_cycles": 51448288,
+        "calls": 340,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_BuildLightMap",
+        "cycles_per_frame": 132131.9705882353,
+        "percent": 2.2490174088348307,
+        "self_insns": 24879480,
+        "self_cycles": 44924870,
+        "calls": 10817,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_blit_rect",
+        "cycles_per_frame": 114666.24117647059,
+        "percent": 1.951733342532146,
+        "self_insns": 9376871,
+        "self_cycles": 38986522,
+        "calls": 2680,
+        "tailcalls": 340
+      },
+      {
+        "function": "R_MarkLeaves",
+        "cycles_per_frame": 96752.11470588236,
+        "percent": 1.6468171128183278,
+        "self_insns": 4497429,
+        "self_cycles": 32895719,
+        "calls": 340,
+        "tailcalls": 0
+      },
+      {
+        "function": "RI_RenderFrame",
+        "cycles_per_frame": 91497.58235294117,
+        "percent": 1.5573797519401065,
+        "self_insns": 12757216,
+        "self_cycles": 31109178,
+        "calls": 340,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_box_bounds",
+        "cycles_per_frame": 87556.86470588236,
+        "percent": 1.490304822594225,
+        "self_insns": 9545776,
+        "self_cycles": 29769334,
+        "calls": 91236,
+        "tailcalls": 0
+      }
+    ]
+  },
+  {
+    "label": "baseline",
+    "workload": "sound",
+    "elf_sha256": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6959400.87,
+    "instructions_per_frame": 3700479.17,
+    "words_per_frame": 48142.84,
+    "services": {
+      "svc:mixer_stop_h": 64,
+      "svc:mixer_set_group_volume": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_init": 0,
+      "svc:input_poll": 100,
+      "svc:audio_init": 0,
+      "svc:mixer_init": 0,
+      "svc:video_wait_flip": 0,
+      "svc:cache_flush_range": 0,
+      "svc:input_get_state": 300,
+      "svc:video_set_mode": 0,
+      "svc:mixer_handle_active": 2006,
+      "svc:mixer_alloc_for_group_h": 90,
+      "svc:mixer_set_loop_h": 6,
+      "svc:video_flip": 100,
+      "svc:mixer_set_vol_lr_h": 2168,
+      "svc:input_get_keyboard_state": 100,
+      "svc:video_get_surface": 100,
+      "svc:video_get_mode": 0
+    },
+    "captures": {
+      "pixel_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+      "command_sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+      "command_count": 304796,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "ea62859f3ff2becd41dee062985892a5a7508972e121d74c0f1e7a768e3846d0",
+        "bytes": 105297
+      },
+      "commands.bin": {
+        "sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+        "bytes": 24355940
+      },
+      "pixels.bin": {
+        "sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "ca1b47517a62f14e094dbb4cbf1ea50e6b8f978941b7749ae4d81ec8c8fda159",
+        "bytes": 15896
+      },
+      "full/profile.tsv": {
+        "sha256": "7fe974973ac00caa6f094ad5f2f404e5fe59c38d6f552fad36148856f8ec9f1f",
+        "bytes": 30413
+      },
+      "startup/profile.tsv": {
+        "sha256": "197a2076c6175547cae1048b8c0cf2d44c924282409e6af50b5f55f24a99136f",
+        "bytes": 28941
+      },
+      "full/summary.json": {
+        "sha256": "0b75b92c2a1c77a521b6bb4e472fa0d6717fafbe25766678b3ab4d67dc796451",
+        "bytes": 4709
+      },
+      "startup/summary.json": {
+        "sha256": "eb18f8c1ec06063dbdb609e605fd8846eaf6cc9ea4499b99f327d60b664a9107",
+        "bytes": 4700
+      }
+    },
+    "largest_self_cycle_functions": [
+      {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 1075301.5,
+        "percent": 15.45106425231688,
+        "self_insns": 66146725,
+        "self_cycles": 107530150,
+        "calls": 2406,
+        "tailcalls": 235543
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "cycles_per_frame": 632632.67,
+        "percent": 9.09033236937248,
+        "self_insns": 43366050,
+        "self_cycles": 63263267,
+        "calls": 390848,
+        "tailcalls": 43068
+      },
+      {
+        "function": "ofgl_alias_cvert",
+        "cycles_per_frame": 521019.39,
+        "percent": 7.486555232735142,
+        "self_insns": 35719371,
+        "self_cycles": 52101939,
+        "calls": 985740,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "cycles_per_frame": 457780.53,
+        "percent": 6.577872701274643,
+        "self_insns": 17750885,
+        "self_cycles": 45778053,
+        "calls": 3388,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "cycles_per_frame": 408452.74,
+        "percent": 5.869079072032245,
+        "self_insns": 24105101,
+        "self_cycles": 40845274,
+        "calls": 9251,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "cycles_per_frame": 403052.67,
+        "percent": 5.791485179959176,
+        "self_insns": 24994905,
+        "self_cycles": 40305267,
+        "calls": 362245,
+        "tailcalls": 0
+      },
+      {
+        "function": "OFGL_DrawWorldPolys",
+        "cycles_per_frame": 378887.15,
+        "percent": 5.444249542130485,
+        "self_insns": 13233965,
+        "self_cycles": 37888715,
+        "calls": 5215,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_RecursiveWorldNode",
+        "cycles_per_frame": 216452.36,
+        "percent": 3.1102154343927024,
+        "self_insns": 6037898,
+        "self_cycles": 21645236,
+        "calls": 29338,
+        "tailcalls": 0
+      },
+      {
+        "function": "__muldf3",
+        "cycles_per_frame": 216443.36,
+        "percent": 3.1100861129156367,
+        "self_insns": 18228785,
+        "self_cycles": 21644336,
+        "calls": 86766,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_cvert",
+        "cycles_per_frame": 214058.38,
+        "percent": 3.0758162088743135,
+        "self_insns": 16209591,
+        "self_cycles": 21405838,
+        "calls": 129204,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_fetch_attrs",
+        "cycles_per_frame": 207893.67,
+        "percent": 2.9872351641097517,
+        "self_insns": 11469852,
+        "self_cycles": 20789367,
+        "calls": 266787,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_lm_store",
+        "cycles_per_frame": 190433.08,
+        "percent": 2.7363430208612196,
+        "self_insns": 13148097,
+        "self_cycles": 19043308,
+        "calls": 0,
+        "tailcalls": 171
+      },
+      {
+        "function": "R_DrawWorld",
+        "cycles_per_frame": 170079.76,
+        "percent": 2.4438850869069135,
+        "self_insns": 2363207,
+        "self_cycles": 17007976,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "CL_AddEntities",
+        "cycles_per_frame": 161589.85,
+        "percent": 2.3218931200898045,
+        "self_insns": 3756616,
+        "self_cycles": 16158985,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "cycles_per_frame": 159418.69,
+        "percent": 2.2906956069624997,
+        "self_insns": 10519591,
+        "self_cycles": 15941869,
+        "calls": 32693,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_BuildLightMap",
+        "cycles_per_frame": 125951.06,
+        "percent": 1.8097974574641797,
+        "self_insns": 7032120,
+        "self_cycles": 12595106,
+        "calls": 2286,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_blit_rect",
+        "cycles_per_frame": 115648.69,
+        "percent": 1.6617621568334804,
+        "self_insns": 2748658,
+        "self_cycles": 11564869,
+        "calls": 735,
+        "tailcalls": 100
+      },
+      {
+        "function": "R_MarkLeaves",
+        "cycles_per_frame": 108834.94,
+        "percent": 1.563855021905068,
+        "self_insns": 1550427,
+        "self_cycles": 10883494,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_box_bounds",
+        "cycles_per_frame": 102748.89,
+        "percent": 1.4764042468500596,
+        "self_insns": 3303179,
+        "self_cycles": 10274889,
+        "calls": 32493,
+        "tailcalls": 0
+      },
+      {
+        "function": "RI_RenderFrame",
+        "cycles_per_frame": 92627.64,
+        "percent": 1.3309714691000405,
+        "self_insns": 3718561,
+        "self_cycles": 9262764,
+        "calls": 100,
+        "tailcalls": 0
+      }
+    ]
+  },
+  {
+    "label": "direct",
+    "workload": "main",
+    "elf_sha256": "b44ba52b5b47d0b1d7c51cb8614785ca92b9a1bad119a71e7847079821db7a66",
+    "frames": 360,
+    "steady_frames": 340,
+    "steady_frame_indices": "20..359",
+    "cycles_per_frame": 5938445.902941177,
+    "instructions_per_frame": 3092887.9176470586,
+    "words_per_frame": 38686.31764705882,
+    "services": {
+      "svc:video_flip": 340,
+      "svc:video_get_surface": 340,
+      "svc:video_get_mode": 0,
+      "svc:video_set_mode": 0,
+      "svc:video_wait_flip": 0,
+      "svc:video_init": 0,
+      "svc:video_check_mode": 0,
+      "svc:input_get_keyboard_state": 340,
+      "svc:cache_flush_range": 0,
+      "svc:input_get_state": 1020,
+      "svc:input_poll": 340
+    },
+    "captures": {
+      "pixel_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "command_sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+      "command_count": 768864,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "626358b3415e1f6c3432c49196185fc3940f067941683a8e192aa8a39f08934c",
+        "bytes": 123721
+      },
+      "commands.bin": {
+        "sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+        "bytes": 61424740
+      },
+      "pixels.bin": {
+        "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+        "bytes": 55307520
+      },
+      "full/frames.csv": {
+        "sha256": "703b3f06e14e2bdd317d9bf88c310c29955097ce4bc6ecad473fcbb4da2aa8c6",
+        "bytes": 47649
+      },
+      "full/profile.tsv": {
+        "sha256": "f5137ea182cd0e6ac6fe1cafcecf9dcbbe95472a8570354cb11e1a0800bae23b",
+        "bytes": 30090
+      },
+      "startup/profile.tsv": {
+        "sha256": "2775a13e20cf925f08b7df133c7fde61c3f8ea46e65be269878f074722a01c67",
+        "bytes": 28048
+      },
+      "full/summary.json": {
+        "sha256": "72f5bf0d63eaa33626165bb393746312987d5023b15da10c8d214717e284534c",
+        "bytes": 4702
+      },
+      "startup/summary.json": {
+        "sha256": "57259d43f79a55269db0ce433a45a6b27af088a50ab97d3c1bcc9148179901bd",
+        "bytes": 4685
+      }
+    }
+  },
+  {
+    "label": "direct-early",
+    "workload": "main",
+    "elf_sha256": "11e000d2a39a708100d6113922aa22984ef7c4dec2ee70368334866102047939",
+    "frames": 360,
+    "steady_frames": 340,
+    "steady_frame_indices": "20..359",
+    "cycles_per_frame": 5918199.697058824,
+    "instructions_per_frame": 3070540.3588235294,
+    "words_per_frame": 38686.31764705882,
+    "services": {
+      "svc:video_check_mode": 0,
+      "svc:cache_flush_range": 0,
+      "svc:video_flip": 340,
+      "svc:video_get_surface": 340,
+      "svc:video_init": 0,
+      "svc:input_get_state": 1020,
+      "svc:video_set_mode": 0,
+      "svc:input_poll": 340,
+      "svc:video_wait_flip": 0,
+      "svc:video_get_mode": 0,
+      "svc:input_get_keyboard_state": 340
+    },
+    "captures": {
+      "pixel_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "command_sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+      "command_count": 768864,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "a23146b6f9db1d28c4e4e64d37d219aa8f642e365fc3d8a5ebc23762fc804d98",
+        "bytes": 123730
+      },
+      "commands.bin": {
+        "sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+        "bytes": 61424740
+      },
+      "pixels.bin": {
+        "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+        "bytes": 55307520
+      },
+      "full/frames.csv": {
+        "sha256": "1c1ea5e14e7bb392fb57b2391bc7d34a14e64a6898db1b26f5aa4a82d8c021df",
+        "bytes": 47649
+      },
+      "full/profile.tsv": {
+        "sha256": "e87366d59fb1c77e9287dad2fe072c895975c96aca6734616e427f62ea11f475",
+        "bytes": 30091
+      },
+      "startup/profile.tsv": {
+        "sha256": "1ea557cec2f2375e128e0d21b8fddcc696d92bb09d6c31f98f734331cd841caa",
+        "bytes": 28048
+      },
+      "full/summary.json": {
+        "sha256": "32169338ed034323b3471e93440fa2fcfd429371b05f1037639299df453c38c1",
+        "bytes": 4720
+      },
+      "startup/summary.json": {
+        "sha256": "ab3a76f53577e8d28f6bf1b8bccb8cabd7eab830b3ac386fe4d6db6a69665560",
+        "bytes": 4703
+      }
+    }
+  },
+  {
+    "label": "lighting",
+    "workload": "live",
+    "elf_sha256": "325145993d027d237bb8be872bed540f8998094145d78cb8fe99ea8298155183",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6025631.4,
+    "instructions_per_frame": 2980866.86,
+    "words_per_frame": 33483.82,
+    "services": {
+      "svc:mixer_set_vol_lr_h": 1278,
+      "svc:mixer_init": 0,
+      "svc:input_get_state": 300,
+      "svc:input_poll": 100,
+      "svc:input_get_keyboard_state": 100,
+      "svc:video_init": 0,
+      "svc:mixer_handle_active": 1043,
+      "svc:audio_init": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_set_mode": 0,
+      "svc:video_get_surface": 100,
+      "svc:mixer_set_group_volume": 0,
+      "svc:cache_flush_range": 0,
+      "svc:video_flip": 100,
+      "svc:mixer_alloc_for_group_h": 12,
+      "svc:video_get_mode": 0,
+      "svc:mixer_set_loop_h": 1,
+      "svc:mixer_stop_h": 3,
+      "svc:video_wait_flip": 0
+    },
+    "captures": {
+      "pixel_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+      "command_sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+      "command_count": 212959,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "2f963187d7227dccfa98c9b145d38e2ad1941d2bba952b997c041acac21f5d85",
+        "bytes": 142201
+      },
+      "commands.bin": {
+        "sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+        "bytes": 17008980
+      },
+      "pixels.bin": {
+        "sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "fd9340368b2b75b1243cfccdba6cdbf1798f88f26b2c01e9c35c2931093c8b0b",
+        "bytes": 15777
+      },
+      "full/profile.tsv": {
+        "sha256": "7bd19e52a539ea8125d9024a4a503cca290a97f9cfd820d3b20c3d2d83183e93",
+        "bytes": 42429
+      },
+      "startup/profile.tsv": {
+        "sha256": "753b5e9492fb16b4521dc755ac76e82398c9cda4451f491fd4cc99667aaaf1f8",
+        "bytes": 39796
+      },
+      "full/summary.json": {
+        "sha256": "8133350f46356609538a034d4de482c9bd0dcdd4bc1e7f4fe65d02d771c13b9e",
+        "bytes": 4700
+      },
+      "startup/summary.json": {
+        "sha256": "4f86b357874eb91393dc384ca37b7afe31d1edf60986741ff1007ec8e9a436c0",
+        "bytes": 4691
+      }
+    },
+    "largest_self_cycle_functions": [
+      {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 740828.1,
+        "percent": 12.29461363999132,
+        "self_insns": 45871530,
+        "self_cycles": 74082810,
+        "calls": 3634,
+        "tailcalls": 162392
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "cycles_per_frame": 414608.28,
+        "percent": 6.8807441490695895,
+        "self_insns": 28426818,
+        "self_cycles": 41460828,
+        "calls": 242046,
+        "tailcalls": 46004
+      },
+      {
+        "function": "R_BuildLightMap",
+        "cycles_per_frame": 389491.46,
+        "percent": 6.463911151286154,
+        "self_insns": 18207466,
+        "self_cycles": 38949146,
+        "calls": 6587,
+        "tailcalls": 0
+      },
+      {
+        "function": "OFGL_DrawWorldPolys",
+        "cycles_per_frame": 363180.39,
+        "percent": 6.027258653757015,
+        "self_insns": 12461313,
+        "self_cycles": 36318039,
+        "calls": 4426,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_alias_cvert",
+        "cycles_per_frame": 298246.9,
+        "percent": 4.949637311037645,
+        "self_insns": 20168949,
+        "self_cycles": 29824690,
+        "calls": 546186,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "cycles_per_frame": 292265.87,
+        "percent": 4.8503775056668745,
+        "self_insns": 18076620,
+        "self_cycles": 29226587,
+        "calls": 261980,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "cycles_per_frame": 255783.3,
+        "percent": 4.244921121461229,
+        "self_insns": 9920175,
+        "self_cycles": 25578330,
+        "calls": 1410,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "cycles_per_frame": 250537.62,
+        "percent": 4.157865016436285,
+        "self_insns": 13862920,
+        "self_cycles": 25053762,
+        "calls": 6481,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_RenderView",
+        "cycles_per_frame": 237848.42,
+        "percent": 3.9472779566304035,
+        "self_insns": 6195562,
+        "self_cycles": 23784842,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_cvert",
+        "cycles_per_frame": 230831.01,
+        "percent": 3.8308186259119665,
+        "self_insns": 17246805,
+        "self_cycles": 23083101,
+        "calls": 138012,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_lm_store",
+        "cycles_per_frame": 181670.88,
+        "percent": 3.014968356677111,
+        "self_insns": 12967905,
+        "self_cycles": 18167088,
+        "calls": 0,
+        "tailcalls": 260
+      },
+      {
+        "function": "R_RecursiveWorldNode",
+        "cycles_per_frame": 174121.53,
+        "percent": 2.889681071430954,
+        "self_insns": 5146705,
+        "self_cycles": 17412153,
+        "calls": 26404,
+        "tailcalls": 0
+      },
+      {
+        "function": "CM_RecursiveHullCheck",
+        "cycles_per_frame": 162295.6,
+        "percent": 2.693420643021742,
+        "self_insns": 7317360,
+        "self_cycles": 16229560,
+        "calls": 37273,
+        "tailcalls": 0
+      },
+      {
+        "function": "CL_AddEntities",
+        "cycles_per_frame": 147399.39,
+        "percent": 2.446206550238038,
+        "self_insns": 3315808,
+        "self_cycles": 14739939,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "__muldf3",
+        "cycles_per_frame": 142279.24,
+        "percent": 2.36123371237079,
+        "self_insns": 11977021,
+        "self_cycles": 14227924,
+        "calls": 57038,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_MarkSurfaceLights",
+        "cycles_per_frame": 139791.97,
+        "percent": 2.319955548558778,
+        "self_insns": 2641050,
+        "self_cycles": 13979197,
+        "calls": 50172,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_MarkLights",
+        "cycles_per_frame": 138956.18,
+        "percent": 2.3060849689544565,
+        "self_insns": 3112706,
+        "self_cycles": 13895618,
+        "calls": 51000,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_fetch_attrs",
+        "cycles_per_frame": 130549.64,
+        "percent": 2.1665719546004754,
+        "self_insns": 7030479,
+        "self_cycles": 13054964,
+        "calls": 163593,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "cycles_per_frame": 107392.56,
+        "percent": 1.782262353452287,
+        "self_insns": 7101621,
+        "self_cycles": 10739256,
+        "calls": 22273,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_blit_rect",
+        "cycles_per_frame": 86588.66,
+        "percent": 1.4370055891570135,
+        "self_insns": 2112602,
+        "self_cycles": 8658866,
+        "calls": 607,
+        "tailcalls": 100
+      }
+    ]
+  },
+  {
+    "label": "lighting",
+    "workload": "main",
+    "elf_sha256": "325145993d027d237bb8be872bed540f8998094145d78cb8fe99ea8298155183",
+    "frames": 360,
+    "steady_frames": 340,
+    "steady_frame_indices": "20..359",
+    "cycles_per_frame": 5788925.685294118,
+    "instructions_per_frame": 3057811.1970588234,
+    "words_per_frame": 38686.31764705882,
+    "services": {
+      "svc:video_wait_flip": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_get_surface": 340,
+      "svc:cache_flush_range": 0,
+      "svc:input_get_state": 1020,
+      "svc:video_flip": 340,
+      "svc:video_get_mode": 0,
+      "svc:input_get_keyboard_state": 340,
+      "svc:video_set_mode": 0,
+      "svc:video_init": 0,
+      "svc:input_poll": 340
+    },
+    "captures": {
+      "pixel_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "command_sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+      "command_count": 768864,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "a500f060d3d60f3805a03cd41785c594e5bc156b628d9d146298721a4da8a890",
+        "bytes": 123725
+      },
+      "commands.bin": {
+        "sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+        "bytes": 61424740
+      },
+      "pixels.bin": {
+        "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+        "bytes": 55307520
+      },
+      "full/frames.csv": {
+        "sha256": "d0aaed192bbb7c878145768feddec96ae26df5593895e4dbbeeafda154fc536d",
+        "bytes": 47646
+      },
+      "full/profile.tsv": {
+        "sha256": "4c3d60051da7bd13bafb3b110c232e55b76835e9c8f504caa7d4e0c2e6a24d2b",
+        "bytes": 30084
+      },
+      "startup/profile.tsv": {
+        "sha256": "8463fff8b3c52d06aa5f0f1d383cfff7e8458055af83c45ddf2dd99420292fe8",
+        "bytes": 28063
+      },
+      "full/summary.json": {
+        "sha256": "ed77ca4abbc13c2724ee40839c30d0a1ef2f55d0123cb946750261d69daadc5d",
+        "bytes": 4710
+      },
+      "startup/summary.json": {
+        "sha256": "74f8f4889307fc08e277be8df96d7ebf24479af7651d8b2b77b6501e02bb6b98",
+        "bytes": 4691
+      }
+    },
+    "largest_self_cycle_functions": [
+      {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 846675.1617647059,
+        "percent": 14.625773550963954,
+        "self_insns": 176934721,
+        "self_cycles": 287869555,
+        "calls": 9308,
+        "tailcalls": 625912
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "cycles_per_frame": 483778.9411764706,
+        "percent": 8.356972735121426,
+        "self_insns": 112876100,
+        "self_cycles": 164484840,
+        "calls": 976252,
+        "tailcalls": 148565
+      },
+      {
+        "function": "ofgl_alias_cvert",
+        "cycles_per_frame": 368570.2794117647,
+        "percent": 6.366816564048512,
+        "self_insns": 85602060,
+        "self_cycles": 125313895,
+        "calls": 2348130,
+        "tailcalls": 0
+      },
+      {
+        "function": "OFGL_DrawWorldPolys",
+        "cycles_per_frame": 342068.0588235294,
+        "percent": 5.909007602092752,
+        "self_insns": 40621595,
+        "self_cycles": 116303140,
+        "calls": 16879,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "cycles_per_frame": 338118.1705882353,
+        "percent": 5.840775801409454,
+        "self_insns": 71098221,
+        "self_cycles": 114960178,
+        "calls": 1030409,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "cycles_per_frame": 327620.48529411765,
+        "percent": 5.659434981630313,
+        "self_insns": 42220003,
+        "self_cycles": 111390965,
+        "calls": 10197,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "cycles_per_frame": 291791.16764705884,
+        "percent": 5.040506365253742,
+        "self_insns": 58061150,
+        "self_cycles": 99208997,
+        "calls": 26877,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_RenderView",
+        "cycles_per_frame": 236094.1911764706,
+        "percent": 4.078376610987283,
+        "self_insns": 20165928,
+        "self_cycles": 80272025,
+        "calls": 340,
+        "tailcalls": 0
+      },
+      {
+        "function": "__muldf3",
+        "cycles_per_frame": 225170.59411764707,
+        "percent": 3.8896784370484943,
+        "self_insns": 64789626,
+        "self_cycles": 76558002,
+        "calls": 308267,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_cvert",
+        "cycles_per_frame": 216754.01176470588,
+        "percent": 3.7442873435970405,
+        "self_insns": 55930251,
+        "self_cycles": 73696364,
+        "calls": 445695,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_RecursiveWorldNode",
+        "cycles_per_frame": 183518.42352941175,
+        "percent": 3.1701637489597134,
+        "self_insns": 17493326,
+        "self_cycles": 62396264,
+        "calls": 85885,
+        "tailcalls": 0
+      },
+      {
+        "function": "CL_AddEntities",
+        "cycles_per_frame": 170341.93823529413,
+        "percent": 2.942548367273427,
+        "self_insns": 12677895,
+        "self_cycles": 57916259,
+        "calls": 340,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_fetch_attrs",
+        "cycles_per_frame": 166621.76764705882,
+        "percent": 2.8782847924673827,
+        "self_insns": 30870862,
+        "self_cycles": 56651401,
+        "calls": 718048,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "cycles_per_frame": 153428.17352941175,
+        "percent": 2.650373866763787,
+        "self_insns": 34299011,
+        "self_cycles": 52165579,
+        "calls": 105220,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_BuildLightMap",
+        "cycles_per_frame": 131940.7794117647,
+        "percent": 2.279192834465644,
+        "self_insns": 24879480,
+        "self_cycles": 44859865,
+        "calls": 10817,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_lm_store",
+        "cycles_per_frame": 124357.65882352942,
+        "percent": 2.1481992615562686,
+        "self_insns": 30715604,
+        "self_cycles": 42281604,
+        "calls": 0,
+        "tailcalls": 574
+      },
+      {
+        "function": "ofgl_blit_rect",
+        "cycles_per_frame": 114664.47352941177,
+        "percent": 1.9807556663009054,
+        "self_insns": 9376871,
+        "self_cycles": 38985921,
+        "calls": 2680,
+        "tailcalls": 340
+      },
+      {
+        "function": "R_MarkLeaves",
+        "cycles_per_frame": 96721.10588235295,
+        "percent": 1.6707954314918596,
+        "self_insns": 4497429,
+        "self_cycles": 32885176,
+        "calls": 340,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_box_bounds",
+        "cycles_per_frame": 87350.28529411765,
+        "percent": 1.5089204809800498,
+        "self_insns": 9545776,
+        "self_cycles": 29699097,
+        "calls": 91236,
+        "tailcalls": 0
+      },
+      {
+        "function": "randk",
+        "cycles_per_frame": 51988.382352941175,
+        "percent": 0.8980661556082803,
+        "self_insns": 14417078,
+        "self_cycles": 17676050,
+        "calls": 177998,
+        "tailcalls": 0
+      }
+    ]
+  },
+  {
+    "label": "lighting",
+    "workload": "sound",
+    "elf_sha256": "325145993d027d237bb8be872bed540f8998094145d78cb8fe99ea8298155183",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6885034.34,
+    "instructions_per_frame": 3655109.82,
+    "words_per_frame": 48142.84,
+    "services": {
+      "svc:mixer_set_vol_lr_h": 2168,
+      "svc:mixer_init": 0,
+      "svc:input_get_state": 300,
+      "svc:input_poll": 100,
+      "svc:input_get_keyboard_state": 100,
+      "svc:video_init": 0,
+      "svc:mixer_handle_active": 2006,
+      "svc:audio_init": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_set_mode": 0,
+      "svc:video_get_surface": 100,
+      "svc:cache_flush_range": 0,
+      "svc:video_flip": 100,
+      "svc:mixer_alloc_for_group_h": 90,
+      "svc:video_get_mode": 0,
+      "svc:video_wait_flip": 0,
+      "svc:mixer_set_loop_h": 6,
+      "svc:mixer_stop_h": 64,
+      "svc:mixer_set_group_volume": 0
+    },
+    "captures": {
+      "pixel_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+      "command_sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+      "command_count": 304796,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "5e2d6f89ae7843ea3064f9a8bd82e372161b8187719cfcca4d4cef01ab0aa8c2",
+        "bytes": 105302
+      },
+      "commands.bin": {
+        "sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+        "bytes": 24355940
+      },
+      "pixels.bin": {
+        "sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "10eb8b87ce03017e7eb3b0876470b130f7a8478bf9ef2d3495ade8b258c8221f",
+        "bytes": 15896
+      },
+      "full/profile.tsv": {
+        "sha256": "96b59312b9321317d0d34d46c27b6343b4794b83c05ff4cb5cbabedcdd174857",
+        "bytes": 30423
+      },
+      "startup/profile.tsv": {
+        "sha256": "20efcf83f3eb54bfe867147f3128962fa98b24d2462b8781f5d0206f202c48ea",
+        "bytes": 28949
+      },
+      "full/summary.json": {
+        "sha256": "ac00b44568cefa11de8af41e5f8e82db345dce139d66afc501b75558d9653e04",
+        "bytes": 4709
+      },
+      "startup/summary.json": {
+        "sha256": "de73a6263a53a6b1a3126fe19741d6c432b9f638f5a75daae156d8a95422adfc",
+        "bytes": 4700
+      }
+    },
+    "largest_self_cycle_functions": [
+      {
+        "function": "ofgl_emit_ctri",
+        "cycles_per_frame": 1076012.79,
+        "percent": 15.628285014479681,
+        "self_insns": 66146725,
+        "self_cycles": 107601279,
+        "calls": 2406,
+        "tailcalls": 235543
+      },
+      {
+        "function": "ofgl_cached_tri",
+        "cycles_per_frame": 634530.52,
+        "percent": 9.216083590368847,
+        "self_insns": 43366050,
+        "self_cycles": 63453052,
+        "calls": 390848,
+        "tailcalls": 43068
+      },
+      {
+        "function": "ofgl_alias_cvert",
+        "cycles_per_frame": 522570.96,
+        "percent": 7.589954300794381,
+        "self_insns": 35719371,
+        "self_cycles": 52257096,
+        "calls": 985740,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_DrawAliasModel",
+        "cycles_per_frame": 458064.72,
+        "percent": 6.653049169831737,
+        "self_insns": 17750885,
+        "self_cycles": 45806472,
+        "calls": 3388,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_ApplyGLBuffer",
+        "cycles_per_frame": 407560.75,
+        "percent": 5.919516590239694,
+        "self_insns": 24105101,
+        "self_cycles": 40756075,
+        "calls": 9251,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_project_cvert",
+        "cycles_per_frame": 404039.35,
+        "percent": 5.868370875837926,
+        "self_insns": 24994905,
+        "self_cycles": 40403935,
+        "calls": 362245,
+        "tailcalls": 0
+      },
+      {
+        "function": "OFGL_DrawWorldPolys",
+        "cycles_per_frame": 373622.23,
+        "percent": 5.426584844019819,
+        "self_insns": 13089447,
+        "self_cycles": 37362223,
+        "calls": 5215,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_RenderView",
+        "cycles_per_frame": 256535.77,
+        "percent": 3.7259911473440814,
+        "self_insns": 6122842,
+        "self_cycles": 25653577,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_RecursiveWorldNode",
+        "cycles_per_frame": 217048.85,
+        "percent": 3.1524730201999254,
+        "self_insns": 6037898,
+        "self_cycles": 21704885,
+        "calls": 29338,
+        "tailcalls": 0
+      },
+      {
+        "function": "__muldf3",
+        "cycles_per_frame": 216446.75,
+        "percent": 3.143727965778018,
+        "self_insns": 18228785,
+        "self_cycles": 21644675,
+        "calls": 86766,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_cvert",
+        "cycles_per_frame": 214106.92,
+        "percent": 3.1097436763111337,
+        "self_insns": 16209591,
+        "self_cycles": 21410692,
+        "calls": 129204,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_fetch_attrs",
+        "cycles_per_frame": 207908.06,
+        "percent": 3.0197098479540774,
+        "self_insns": 11469852,
+        "self_cycles": 20790806,
+        "calls": 266787,
+        "tailcalls": 0
+      },
+      {
+        "function": "CL_AddEntities",
+        "cycles_per_frame": 161607.36,
+        "percent": 2.347226637071501,
+        "self_insns": 3756616,
+        "self_cycles": 16160736,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_setup_tri_state",
+        "cycles_per_frame": 159259.93,
+        "percent": 2.3131319632604765,
+        "self_insns": 10519591,
+        "self_cycles": 15925993,
+        "calls": 32693,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_BuildLightMap",
+        "cycles_per_frame": 125788.77,
+        "percent": 1.8269882732349596,
+        "self_insns": 7032120,
+        "self_cycles": 12578877,
+        "calls": 2286,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_lm_store",
+        "cycles_per_frame": 123362.69,
+        "percent": 1.791751266704648,
+        "self_insns": 8714402,
+        "self_cycles": 12336269,
+        "calls": 0,
+        "tailcalls": 127
+      },
+      {
+        "function": "ofgl_blit_rect",
+        "cycles_per_frame": 115659.14,
+        "percent": 1.679862935876076,
+        "self_insns": 2748658,
+        "self_cycles": 11565914,
+        "calls": 735,
+        "tailcalls": 100
+      },
+      {
+        "function": "R_MarkLeaves",
+        "cycles_per_frame": 108860.58,
+        "percent": 1.5811189113110509,
+        "self_insns": 1550427,
+        "self_cycles": 10886058,
+        "calls": 100,
+        "tailcalls": 0
+      },
+      {
+        "function": "ofgl_box_bounds",
+        "cycles_per_frame": 102489.07,
+        "percent": 1.4885774701887688,
+        "self_insns": 3303179,
+        "self_cycles": 10248907,
+        "calls": 32493,
+        "tailcalls": 0
+      },
+      {
+        "function": "R_RecursiveLightPoint",
+        "cycles_per_frame": 62455.41,
+        "percent": 0.9071183514242284,
+        "self_insns": 1306224,
+        "self_cycles": 6245541,
+        "calls": 5204,
+        "tailcalls": 0
+      }
+    ]
+  },
+  {
+    "label": "triangles",
+    "workload": "live",
+    "elf_sha256": "b518aa0e4e39cf4097b6af6ea610395bd948f785c071869b9862bef21e64f599",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6223850.43,
+    "instructions_per_frame": 3053510.37,
+    "words_per_frame": 33483.82,
+    "services": {
+      "svc:mixer_set_loop_h": 1,
+      "svc:input_get_state": 300,
+      "svc:cache_flush_range": 0,
+      "svc:video_check_mode": 0,
+      "svc:input_poll": 100,
+      "svc:mixer_handle_active": 1043,
+      "svc:input_get_keyboard_state": 100,
+      "svc:video_set_mode": 0,
+      "svc:video_wait_flip": 0,
+      "svc:mixer_stop_h": 3,
+      "svc:video_get_mode": 0,
+      "svc:mixer_alloc_for_group_h": 12,
+      "svc:video_get_surface": 100,
+      "svc:video_init": 0,
+      "svc:audio_init": 0,
+      "svc:mixer_set_group_volume": 0,
+      "svc:mixer_init": 0,
+      "svc:video_flip": 100,
+      "svc:mixer_set_vol_lr_h": 1278
+    },
+    "captures": {
+      "pixel_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+      "command_sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+      "command_count": 212959,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "7beac943435feaca8fee09bf4f2bc6e52bef98b7809bc3fc62ff78fd0b7e0fdb",
+        "bytes": 142441
+      },
+      "commands.bin": {
+        "sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+        "bytes": 17008980
+      },
+      "pixels.bin": {
+        "sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "3892baaf71e2f6d111cd5ee80cb922de86fd8645c48f848b80535b3ae4c8e22f",
+        "bytes": 15782
+      },
+      "full/profile.tsv": {
+        "sha256": "e3d752f6b32f6d0432c9ac5d531b61a5c1ef09f6da810701fcd3ac7f873d7ecc",
+        "bytes": 42528
+      },
+      "startup/profile.tsv": {
+        "sha256": "d1728ae72ca76e2563efdf9da39db4d49b872e23a10c2dad848af40cd7164e03",
+        "bytes": 39876
+      },
+      "full/summary.json": {
+        "sha256": "cc7aa8f31083248e30ddac8f8c2724c7f8a2d6ce20ce8cb2c9fd63cb7fa5f58b",
+        "bytes": 4703
+      },
+      "startup/summary.json": {
+        "sha256": "bb0a0b6919ba05a1c565038bd80dba4bc1649ccbb274d956f2e45500189af7a8",
+        "bytes": 4695
+      }
+    }
+  },
+  {
+    "label": "triangles",
+    "workload": "main",
+    "elf_sha256": "b518aa0e4e39cf4097b6af6ea610395bd948f785c071869b9862bef21e64f599",
+    "frames": 360,
+    "steady_frames": 340,
+    "steady_frame_indices": "20..359",
+    "cycles_per_frame": 5968613.4735294115,
+    "instructions_per_frame": 3119409.4205882354,
+    "words_per_frame": 38686.31764705882,
+    "services": {
+      "svc:video_get_mode": 0,
+      "svc:video_set_mode": 0,
+      "svc:video_flip": 340,
+      "svc:input_poll": 340,
+      "svc:input_get_state": 1020,
+      "svc:video_get_surface": 340,
+      "svc:cache_flush_range": 0,
+      "svc:video_wait_flip": 0,
+      "svc:input_get_keyboard_state": 340,
+      "svc:video_init": 0,
+      "svc:video_check_mode": 0
+    },
+    "captures": {
+      "pixel_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "command_sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+      "command_count": 768864,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "01a5205c241d504621ce786d24217fa3a537c967a309319a43a5940237b79d25",
+        "bytes": 124009
+      },
+      "commands.bin": {
+        "sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+        "bytes": 61424740
+      },
+      "pixels.bin": {
+        "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+        "bytes": 55307520
+      },
+      "full/frames.csv": {
+        "sha256": "e0607e46d56c0603e18aed4af9e105de9eef53c253505149f93b0a1be23caa6e",
+        "bytes": 47649
+      },
+      "full/profile.tsv": {
+        "sha256": "25f3c1a70cda5dd562e168b8335090361f4ef0e121453f8225fd6875ed3d455d",
+        "bytes": 30200
+      },
+      "startup/profile.tsv": {
+        "sha256": "06e009c496cac8301670e08df4aadd60d833e591e8aa082ebe5511555a87f5c0",
+        "bytes": 28157
+      },
+      "full/summary.json": {
+        "sha256": "ce22f4573538d0647a845c7089d9b5dcb911672742fab67843dd2df5a004be18",
+        "bytes": 4714
+      },
+      "startup/summary.json": {
+        "sha256": "d983017dca9fec5558ba4dd4fdf351229418a987a2eb59219f531b64d071d7be",
+        "bytes": 4694
+      }
+    }
+  },
+  {
+    "label": "triangles",
+    "workload": "sound",
+    "elf_sha256": "b518aa0e4e39cf4097b6af6ea610395bd948f785c071869b9862bef21e64f599",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 7082663.15,
+    "instructions_per_frame": 3713071.79,
+    "words_per_frame": 48142.84,
+    "services": {
+      "svc:mixer_set_loop_h": 6,
+      "svc:input_get_state": 300,
+      "svc:cache_flush_range": 0,
+      "svc:video_check_mode": 0,
+      "svc:input_poll": 100,
+      "svc:mixer_handle_active": 2006,
+      "svc:input_get_keyboard_state": 100,
+      "svc:video_set_mode": 0,
+      "svc:video_wait_flip": 0,
+      "svc:mixer_stop_h": 64,
+      "svc:video_get_mode": 0,
+      "svc:mixer_alloc_for_group_h": 90,
+      "svc:video_get_surface": 100,
+      "svc:video_init": 0,
+      "svc:audio_init": 0,
+      "svc:mixer_set_group_volume": 0,
+      "svc:mixer_init": 0,
+      "svc:video_flip": 100,
+      "svc:mixer_set_vol_lr_h": 2168
+    },
+    "captures": {
+      "pixel_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+      "command_sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+      "command_count": 304796,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "608bd0fa65ae4dfcbf60a8089c1bbdee1291864ef69c2cd348c63c2008f7263f",
+        "bytes": 105522
+      },
+      "commands.bin": {
+        "sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+        "bytes": 24355940
+      },
+      "pixels.bin": {
+        "sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "1e7496a021d556b12d0cc6705ae6af57a1b0dab2eee045b70fd4cdeac5fb6975",
+        "bytes": 15896
+      },
+      "full/profile.tsv": {
+        "sha256": "eea2fef2306f3aecebf952eec02eb8956f71d63343e1791a59e53d214e30ec44",
+        "bytes": 30519
+      },
+      "startup/profile.tsv": {
+        "sha256": "e1bd09f8ed5a9589ac4a844721bd397fa6c7622eb3a95c95f141ed4f117d3787",
+        "bytes": 29039
+      },
+      "full/summary.json": {
+        "sha256": "1b59ee93f4c388927b22d6f65f445cbbdd5396f5c0284f549bfda6844366958b",
+        "bytes": 4711
+      },
+      "startup/summary.json": {
+        "sha256": "dbbe1736bdc76c4b3fea1fe0d3f223648adf47d6ba44c6dff3a408bf0b5796aa",
+        "bytes": 4704
+      }
+    }
+  },
+  {
+    "label": "world",
+    "workload": "main",
+    "elf_sha256": "639e64da079dea07566f49eb1ebc1a4edbb12519eb32b3b4283e82ae5507a6a5",
+    "frames": 360,
+    "steady_frames": 340,
+    "steady_frame_indices": "20..359",
+    "cycles_per_frame": 5884216.914705883,
+    "instructions_per_frame": 3140038.370588235,
+    "words_per_frame": 38686.31764705882,
+    "services": {
+      "svc:video_flip": 340,
+      "svc:input_poll": 340,
+      "svc:video_get_surface": 340,
+      "svc:video_init": 0,
+      "svc:cache_flush_range": 0,
+      "svc:video_get_mode": 0,
+      "svc:video_wait_flip": 0,
+      "svc:video_set_mode": 0,
+      "svc:input_get_state": 1020,
+      "svc:video_check_mode": 0,
+      "svc:input_get_keyboard_state": 340
+    },
+    "captures": {
+      "pixel_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "command_sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+      "command_count": 768864,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "6c3373ce7eb7c14a522abed89ec6bc5b5b0c916a053571347dab5952b4c0385a",
+        "bytes": 123948
+      },
+      "commands.bin": {
+        "sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+        "bytes": 61424740
+      },
+      "pixels.bin": {
+        "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+        "bytes": 55307520
+      },
+      "full/frames.csv": {
+        "sha256": "83fcd4b2192b31bb764ad9ddef2d136171448a9ae4fd6052a121c3df6229c6c6",
+        "bytes": 47650
+      },
+      "full/profile.tsv": {
+        "sha256": "4954df6a296dc482e476ad23a3821295e4bc84a4a59be5757bec1aa8eee1ccd1",
+        "bytes": 30134
+      },
+      "startup/profile.tsv": {
+        "sha256": "78da59859173139479a8ae3cb756e5aa166ef363a2b2f5192e0755d77399fff1",
+        "bytes": 28102
+      },
+      "full/summary.json": {
+        "sha256": "5ab589676e574c256dcbb4a2f2dd8c66a42ba7966553fa064b7395351877a8cc",
+        "bytes": 4701
+      },
+      "startup/summary.json": {
+        "sha256": "3753bb9b63e9c85675e60c1cdbc513d707d29c12fba2dec4f0ef69ddc45552f6",
+        "bytes": 4681
+      }
+    }
+  },
+  {
+    "label": "world-v2",
+    "workload": "live",
+    "elf_sha256": "b2c7e06f88b1614f1a92b64cdd5aea01245e78e38334696fcdf93168bfa1e406",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6113784.27,
+    "instructions_per_frame": 3075744.14,
+    "words_per_frame": 33483.82,
+    "services": {
+      "svc:input_poll": 100,
+      "svc:mixer_alloc_for_group_h": 12,
+      "svc:video_init": 0,
+      "svc:video_flip": 100,
+      "svc:mixer_set_vol_lr_h": 1278,
+      "svc:video_check_mode": 0,
+      "svc:mixer_set_loop_h": 1,
+      "svc:mixer_handle_active": 1043,
+      "svc:audio_init": 0,
+      "svc:video_wait_flip": 0,
+      "svc:video_set_mode": 0,
+      "svc:video_get_surface": 100,
+      "svc:mixer_stop_h": 3,
+      "svc:input_get_state": 300,
+      "svc:input_get_keyboard_state": 100,
+      "svc:mixer_set_group_volume": 0,
+      "svc:mixer_init": 0,
+      "svc:video_get_mode": 0,
+      "svc:cache_flush_range": 0
+    },
+    "captures": {
+      "pixel_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+      "command_sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+      "command_count": 212959,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "ae3c8b66f999c292004788c59af69ae41e55bfa79efb76263ae7f78878374448",
+        "bytes": 142616
+      },
+      "commands.bin": {
+        "sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+        "bytes": 17008980
+      },
+      "pixels.bin": {
+        "sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "7f17dad1e09b2db6e2a18097109c5e6f789c6457de271a2963cfa7c41338b146",
+        "bytes": 15781
+      },
+      "full/profile.tsv": {
+        "sha256": "d79af451177d458359e9f806ebe08d63f84cff8eacb6cfaa9ec954bd3e447ab0",
+        "bytes": 42614
+      },
+      "startup/profile.tsv": {
+        "sha256": "8cfb67afaa825a885c13db157cb8aa74381a62f56abb74f46f16701d803703d0",
+        "bytes": 39972
+      },
+      "full/summary.json": {
+        "sha256": "c97eca6ac0d487637c363a14806cadc996c4fd110508b3f0292fb8bdad4b7601",
+        "bytes": 4700
+      },
+      "startup/summary.json": {
+        "sha256": "6b660b5f45ee920c1b64aee42783576e01cd4e136a80ca6854630e3d2fba88f5",
+        "bytes": 4692
+      }
+    }
+  },
+  {
+    "label": "world-v2",
+    "workload": "main",
+    "elf_sha256": "b2c7e06f88b1614f1a92b64cdd5aea01245e78e38334696fcdf93168bfa1e406",
+    "frames": 360,
+    "steady_frames": 340,
+    "steady_frame_indices": "20..359",
+    "cycles_per_frame": 5845590.4323529415,
+    "instructions_per_frame": 3143181.3588235294,
+    "words_per_frame": 38686.31764705882,
+    "services": {
+      "svc:input_poll": 340,
+      "svc:video_init": 0,
+      "svc:video_flip": 340,
+      "svc:cache_flush_range": 0,
+      "svc:input_get_state": 1020,
+      "svc:input_get_keyboard_state": 340,
+      "svc:video_wait_flip": 0,
+      "svc:video_set_mode": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_get_mode": 0,
+      "svc:video_get_surface": 340
+    },
+    "captures": {
+      "pixel_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "command_sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+      "command_count": 768864,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "395361fd79de0ac2a7a70abbfef172e04d6f2725dc3f79454b7eab5cb8b55f16",
+        "bytes": 124254
+      },
+      "commands.bin": {
+        "sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+        "bytes": 61424740
+      },
+      "pixels.bin": {
+        "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+        "bytes": 55307520
+      },
+      "full/frames.csv": {
+        "sha256": "2ee64f7553cb1116bb8a09a82879c9f495640359c9d449921d72d34fa02e6f8a",
+        "bytes": 47651
+      },
+      "full/profile.tsv": {
+        "sha256": "74eff6fcc72a3c6b40529c256d4bb18aa2c6c98278a1bfdcd841b76e0333b9ac",
+        "bytes": 30295
+      },
+      "startup/profile.tsv": {
+        "sha256": "2244c5e0ceadc9f443ecb350d6e52b17f2233f3e3ee59ca0961938bb699bbf3a",
+        "bytes": 28248
+      },
+      "full/summary.json": {
+        "sha256": "ddc6e3f9a28e10dd17c0210259470f47f2a41309e97934e7ccc8db3786c6d1de",
+        "bytes": 4710
+      },
+      "startup/summary.json": {
+        "sha256": "f074f84ff01fd357e3407cb9df46f6334f6048ed763d180084345a7313e2ba68",
+        "bytes": 4691
+      }
+    }
+  },
+  {
+    "label": "world-v2",
+    "workload": "sound",
+    "elf_sha256": "b2c7e06f88b1614f1a92b64cdd5aea01245e78e38334696fcdf93168bfa1e406",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6950157.75,
+    "instructions_per_frame": 3736868.99,
+    "words_per_frame": 48142.84,
+    "services": {
+      "svc:input_poll": 100,
+      "svc:mixer_alloc_for_group_h": 90,
+      "svc:video_init": 0,
+      "svc:video_flip": 100,
+      "svc:mixer_set_vol_lr_h": 2168,
+      "svc:video_check_mode": 0,
+      "svc:mixer_set_loop_h": 6,
+      "svc:mixer_handle_active": 2006,
+      "svc:audio_init": 0,
+      "svc:video_wait_flip": 0,
+      "svc:video_set_mode": 0,
+      "svc:video_get_surface": 100,
+      "svc:mixer_stop_h": 64,
+      "svc:input_get_state": 300,
+      "svc:input_get_keyboard_state": 100,
+      "svc:mixer_set_group_volume": 0,
+      "svc:mixer_init": 0,
+      "svc:video_get_mode": 0,
+      "svc:cache_flush_range": 0
+    },
+    "captures": {
+      "pixel_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+      "command_sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+      "command_count": 304796,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "8c5ea19e68e08af12c0fcaf1be0f0ac8fa44d48ce93a7837d7bcdc9c7ba8220d",
+        "bytes": 105732
+      },
+      "commands.bin": {
+        "sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+        "bytes": 24355940
+      },
+      "pixels.bin": {
+        "sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "7b7192a8519bfbf397562fccea4896f0b2819b86689473c3bcaf8b1ebf3626b0",
+        "bytes": 15896
+      },
+      "full/profile.tsv": {
+        "sha256": "95e417e467838080c5ed1160e827dd5f185446b584308557035274d5e4868ebb",
+        "bytes": 30608
+      },
+      "startup/profile.tsv": {
+        "sha256": "6dea85dc18875fbf361462f9cdc166d6dda8e3bbb5c2c2905ea2418134bf7a1e",
+        "bytes": 29128
+      },
+      "full/summary.json": {
+        "sha256": "fdaa22c338e61835d4ec82960bde7ac30452df34753565a030c1dc582bd7a31e",
+        "bytes": 4708
+      },
+      "startup/summary.json": {
+        "sha256": "e820ca7ddb0d22ba1c83e90df2169c58fcaa30a7f4a1310d65bbfd75335fb84f",
+        "bytes": 4700
+      }
+    }
+  },
+  {
+    "label": "world-v3",
+    "workload": "live",
+    "elf_sha256": "424dc245795558a85751b349d839a762388770ae913ce39d212dd62885abe9a5",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6086511.61,
+    "instructions_per_frame": 3048820.84,
+    "words_per_frame": 33483.82,
+    "services": {
+      "svc:video_flip": 100,
+      "svc:video_set_mode": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_get_surface": 100,
+      "svc:mixer_handle_active": 1043,
+      "svc:mixer_set_group_volume": 0,
+      "svc:video_init": 0,
+      "svc:video_wait_flip": 0,
+      "svc:mixer_alloc_for_group_h": 12,
+      "svc:video_get_mode": 0,
+      "svc:input_poll": 100,
+      "svc:cache_flush_range": 0,
+      "svc:mixer_init": 0,
+      "svc:audio_init": 0,
+      "svc:mixer_set_vol_lr_h": 1278,
+      "svc:input_get_state": 300,
+      "svc:mixer_set_loop_h": 1,
+      "svc:input_get_keyboard_state": 100,
+      "svc:mixer_stop_h": 3
+    },
+    "captures": {
+      "pixel_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+      "command_sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+      "command_count": 212959,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "46a3f763e4414113e92f433d354d4dd543c9b13cac568b66f20db83678b0b984",
+        "bytes": 142619
+      },
+      "commands.bin": {
+        "sha256": "3042fbf7f1fc942ebcff54cf72a9e4ca2ad36c7af71527ad2e242a9db4ca4603",
+        "bytes": 17008980
+      },
+      "pixels.bin": {
+        "sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "5dc29965b50604d45217d82bd421600055e1b89c0152bec24aef8ebc66ea25b0",
+        "bytes": 15781
+      },
+      "full/profile.tsv": {
+        "sha256": "aab148aeb6aed82d1f5c2529c29869392d76dc00e5e34bffd27acae7040b7e55",
+        "bytes": 42614
+      },
+      "startup/profile.tsv": {
+        "sha256": "4d1d6b013e4d15e1b2e5bb0258ec7565322794701c86423c08b8e922515a84f7",
+        "bytes": 39973
+      },
+      "full/summary.json": {
+        "sha256": "dd0915fd084ee7f5d84f52c66586837edde4c93f889bed6ff639e436a4795593",
+        "bytes": 4700
+      },
+      "startup/summary.json": {
+        "sha256": "b4ca99473c0661f32b69f5c63f440d54657715c08fab291910bff13fd05e00b6",
+        "bytes": 4692
+      }
+    }
+  },
+  {
+    "label": "world-v3",
+    "workload": "main",
+    "elf_sha256": "424dc245795558a85751b349d839a762388770ae913ce39d212dd62885abe9a5",
+    "frames": 360,
+    "steady_frames": 340,
+    "steady_frame_indices": "20..359",
+    "cycles_per_frame": 5819498.502941176,
+    "instructions_per_frame": 3117436.5411764705,
+    "words_per_frame": 38686.31764705882,
+    "services": {
+      "svc:input_get_state": 1020,
+      "svc:video_wait_flip": 0,
+      "svc:input_poll": 340,
+      "svc:video_init": 0,
+      "svc:video_set_mode": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_get_surface": 340,
+      "svc:video_flip": 340,
+      "svc:video_get_mode": 0,
+      "svc:input_get_keyboard_state": 340,
+      "svc:cache_flush_range": 0
+    },
+    "captures": {
+      "pixel_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "command_sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+      "command_count": 768864,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "db72e98db1077a88d2e3fc1179cbe4132bec2024c456e615769e467abf545532",
+        "bytes": 124194
+      },
+      "commands.bin": {
+        "sha256": "785ee846bbc094e3df210a9ce4de6075661a107e7f7abc14cfded4cd11b3d247",
+        "bytes": 61424740
+      },
+      "pixels.bin": {
+        "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+        "bytes": 55307520
+      },
+      "full/frames.csv": {
+        "sha256": "6674e81348144a4dd86d4631da5e71f96f38babf7b9b5880bdc39021b45d1602",
+        "bytes": 47651
+      },
+      "full/profile.tsv": {
+        "sha256": "a528123a7b21385e39ce64d965b48a9f9a4d825c2d1306c3672c0791cf598193",
+        "bytes": 30294
+      },
+      "startup/profile.tsv": {
+        "sha256": "6300035143a6b038b325bc22d15a24eda579f32b94c3079fb8b5514b0b6d2290",
+        "bytes": 28249
+      },
+      "full/summary.json": {
+        "sha256": "ddf0d24e1499a0b0e361e0c1b133ebbc7b3513beb0e1da9a89ebfec53eadf8bc",
+        "bytes": 4710
+      },
+      "startup/summary.json": {
+        "sha256": "36290468fdb39b007acf42ad17f5e472e3958b11f5e0450d9e68a48f7f4304d6",
+        "bytes": 4691
+      }
+    }
+  },
+  {
+    "label": "world-v3",
+    "workload": "sound",
+    "elf_sha256": "424dc245795558a85751b349d839a762388770ae913ce39d212dd62885abe9a5",
+    "frames": 120,
+    "steady_frames": 100,
+    "steady_frame_indices": "20..119",
+    "cycles_per_frame": 6921382.5,
+    "instructions_per_frame": 3708435.26,
+    "words_per_frame": 48142.84,
+    "services": {
+      "svc:video_flip": 100,
+      "svc:video_set_mode": 0,
+      "svc:video_check_mode": 0,
+      "svc:video_get_surface": 100,
+      "svc:mixer_handle_active": 2006,
+      "svc:mixer_set_group_volume": 0,
+      "svc:video_init": 0,
+      "svc:video_wait_flip": 0,
+      "svc:mixer_alloc_for_group_h": 90,
+      "svc:video_get_mode": 0,
+      "svc:input_poll": 100,
+      "svc:cache_flush_range": 0,
+      "svc:mixer_init": 0,
+      "svc:audio_init": 0,
+      "svc:mixer_set_vol_lr_h": 2168,
+      "svc:input_get_state": 300,
+      "svc:mixer_set_loop_h": 6,
+      "svc:input_get_keyboard_state": 100,
+      "svc:mixer_stop_h": 64
+    },
+    "captures": {
+      "pixel_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+      "command_sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+      "command_count": 304796,
+      "right_half_negative_control": true
+    },
+    "raw_evidence": {
+      "result.json": {
+        "sha256": "ce1359668bf43336df7b276935c133d0932249dc5a494f1e91d9e4d4d0062328",
+        "bytes": 105717
+      },
+      "commands.bin": {
+        "sha256": "f5882699b758a0242dc70a98288a09c502a49ee1be3142c375b4432f51aa41c8",
+        "bytes": 24355940
+      },
+      "pixels.bin": {
+        "sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+        "bytes": 18435840
+      },
+      "full/frames.csv": {
+        "sha256": "1c56591abb6fe19e7dbc68ecc65aa9ca32c9779a0f29402eed04b3831108fbac",
+        "bytes": 15896
+      },
+      "full/profile.tsv": {
+        "sha256": "9e8f1e189da5d47d36c78a96c88c7b8f8d1a35ceeca22b56ff10f621017f97c1",
+        "bytes": 30609
+      },
+      "startup/profile.tsv": {
+        "sha256": "0ce0e159037dd7699b6118d1f36376d30eb663a147d49136433956ca82099eaf",
+        "bytes": 29128
+      },
+      "full/summary.json": {
+        "sha256": "04411ecec4f37d17fa526b76b3019cdeaf44e7352e0a409499bd51d633cfb771",
+        "bytes": 4708
+      },
+      "startup/summary.json": {
+        "sha256": "adc0a7051b66797aa76895aeafd870756b4bfee3b173c38c7f7303aceb7d1f05",
+        "bytes": 4700
+      }
+    }
+  }
+]

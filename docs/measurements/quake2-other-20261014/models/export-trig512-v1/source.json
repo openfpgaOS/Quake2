@@ -1,0 +1,14 @@
+[
+  {
+    "path": "src/quake2/openfpga/of_trig.c",
+    "before_sha256": "cf9cc2bcedb4a6bec4bbcad70d5ea5399c1fe0c2788ce4d00f65a51238c660eb",
+    "after_sha256": "d150f2adcc82eb7745723aa58b0ec45990ba33c1db2607c084bff1d7858de08a",
+    "preimage_from": "/tmp/quake2-other-20261014/baseline/src/quake2/openfpga/of_trig.c"
+  },
+  {
+    "path": "tools/tests/quake2_trig_oracle.c",
+    "before_sha256": "81a0aabae2c37bded4ab899b1f07b40b7cb10f7941a0f88e21fbf98e1f863ba4",
+    "after_sha256": "d87b0ca09461ea428d651841ff0a8c8b18cb1a8ca23c0fd83afd77e6fcddbe15",
+    "preimage_from": "/home/alberto/Repos/Quake2/tools/tests/quake2_trig_oracle.c"
+  }
+]

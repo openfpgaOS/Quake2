@@ -1,0 +1,49 @@
+Quake2 renderer and Pocket os30 update, 2026-10-08 UTC
+
+The lightmap upload path now clips each rectangle once and advances contiguous
+source/destination pointers. RGB565 conversion, source stride, black-pixel
+validity, serial/version updates and allocation behavior are preserved.
+No graphics features were removed. Existing normal build flags are unchanged.
+
+Validation:
+- 28,930 old/new rectangle differential cases, including clipping/empty/extreme
+  coordinates, with ASan and UBSan.
+- Eight renderer, model/asset loader, water and audio sanitizer suites pass;
+  texture length and allocation/lifecycle regressions pass.
+- Fresh public q2demo1.dm2 corpus: 362 frames have identical frame progression,
+  GPU commands and CPU image/depth/palette checksums.
+- Four sampled replays on the selected GPU RTL have identical color, nontrivial
+  rendered depth and cycle counts between baseline and optimized software.
+- Normal GPU_PROFILE=0 executable has no profiling instrumentation.
+
+The steady 340-frame scalar CPU model falls from 6,763,274.415 to
+6,709,883.724 cycles/frame (0.789% less modeled time). This uses a fixed 30 Hz
+sound-disabled demo and an OS25-derived CPU cost model, not Pocket FPS or an
+actual Vexii cycle simulation. GPU/CPU memory contention and OS/audio are not
+fully represented. Do not claim a large device speedup from this result.
+
+The Pocket runtime now uses the same qualified os30 build as SM64. GPU render
+cache grows from 8 to 32 KiB. Hardware capabilities remain 0x2b136753; existing
+Quake2 commands are compatible. Quake2 continues to prepare geometry on the CPU;
+this update does not enable a geometry accelerator in its renderer.
+Configured clock: 100 MHz; reported timing limit: 90.33 MHz hot / 91.75 MHz cold.
+The build meets the requested >90 MHz estimate, not 100 MHz setup closure.
+
+Rotation memoization was rejected because it worsened modeled total time.
+A genuine GCC edge-profile experiment was rejected after GCC 13.2 crashed in
+the LTO link; no experimental profile data or flags are in the shipped build.
+
+Selected SHA256:
+  of_gl1.c   a920bb512a578029265ab2f756dd273faac6e641fa2a4ff75cf9a266e8e843fb
+  quake2.elf 6f4ec790371d6a610976fa72d220df6636cfb5fbccf36284f028dc4893bc9959
+  os30.rbf_r b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4
+Required existing os.bin remains unchanged:
+  054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7
+
+Normal rebuild (from repository root, SDK Docker image available):
+  bash tools/sdk-container.sh -C src/quake2 make GPU_PROFILE=0 "$PWD/.obj/quake2/app.elf"
+Full normal packaging remains the existing make workflow. Existing diagnostic
+ELF is retained as an older diagnostic build; GPU_PROFILE=1 rebuilds separately.
+
+Detailed evidence and reversible deployment backups are in sibling
+openfpgaCore/docs/measurements/quake2-optimize-20261008/.

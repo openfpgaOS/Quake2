@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "frame": 300,
+  "argv": [
+    "/tmp/quake2-cpu-opt-20261014/raster/frozen/Vtb_gpu",
+    "+fast_tex=1",
+    "+tagged_tex=1",
+    "+memory_traffic=0",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00300.vec",
+    "/tmp/quake2-cpu-opt-20261014/raster/replays/trig-v1/frame_00300.bin"
+  ],
+  "color_sha256": "bc44251a648d125b7eea685bdac1ecf9bdb10dfa8bf4ed2ec308bb9753ef35fe",
+  "depth_sha256": "813b8bb0381093e87bd8758c6c14c3f997ace555d550eb69730c75dce5ce975e",
+  "vector_sha256": "9659215aae522d102d801da500ec72bf9e7df13d84e6c0f9afb7b4ce676a085c",
+  "removed_next_frame_clear": [
+    285212675,
+    1344274432,
+    41943280,
+    41943040
+  ],
+  "frame_tagged_commands_exact": true
+}

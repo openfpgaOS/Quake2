@@ -1,0 +1,7 @@
+{
+  "recipe_sha256": "372a8df626c29c27b25b32d9a8833f91427dfdcf40782b64e305d32792ab0093",
+  "passed": true,
+  "tests": 2,
+  "command": "PYTHONDONTWRITEBYTECODE=1 python3 docs/measurements/quake2-gpu-20261011/review/test_core_recipe.py",
+  "scope": "Mocked orchestration: timing failure blocks reversed artifact; pass bit-reverses correct bytes. Does not establish actual FPGA timing."
+}

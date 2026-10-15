@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+  "command_sha256": "0b68f168fbabbf38a8fe6110956c09019aa243a44d277896bdd882cc0e914101",
+  "limits": "Four exact command-composed color/depth RTL samples; no coupled CPU timing."
+}

@@ -1,0 +1,107 @@
+{
+  "date": "2026-10-14",
+  "selected": "Packed alias cache lookup and local triangle UV subtraction reuse",
+  "production_files": [
+    "src/quake2/openfpga/of_gl1.c"
+  ],
+  "evidence": "quake2-vertices-20261014/",
+  "cpu_model": [
+    {
+      "workload": "main",
+      "baseline_cycles_per_frame": 5253613.782352941,
+      "candidate_cycles_per_frame": 5155662.844117647,
+      "reduction_percent": 1.864448783127426,
+      "exact_parity_passed": true
+    },
+    {
+      "workload": "sound",
+      "baseline_cycles_per_frame": 6320827.16,
+      "candidate_cycles_per_frame": 6184792.92,
+      "reduction_percent": 2.15215883232599,
+      "exact_parity_passed": true
+    },
+    {
+      "workload": "live",
+      "baseline_cycles_per_frame": 5693977.46,
+      "candidate_cycles_per_frame": 5612397.99,
+      "reduction_percent": 1.4327325770622124,
+      "exact_parity_passed": true
+    }
+  ],
+  "validation": {
+    "renderer_groups": 14,
+    "alias_stress_batches": 2592,
+    "alias_stress_packets": 9612,
+    "negative_wrap_and_seam_controls_detected": true,
+    "target_packet_and_fcsr_cases": 60000,
+    "rtl_color_depth_exact": true,
+    "rtl_frames": [
+      20,
+      80,
+      180,
+      300
+    ]
+  },
+  "final_build": {
+    "normal_elf_sha256": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9",
+    "profile_elf_sha256": "b6a1ef0a0ad68ada7ceece71bed20934fced3c3e7ccfee829d967ec1ea46eb87",
+    "normal_matches_benchmarked_elf": true,
+    "profile_matches_benchmarked_elf": true,
+    "baseline_elf_sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+    "source_input_count": 716,
+    "changed_production_inputs": [
+      "src/quake2/openfpga/of_gl1.c"
+    ],
+    "selected_source_sha256": "9daf5977fb0fbf037248faea79e50a273fa9bb64e122ec259e196a55f5824fa2",
+    "compiler": "riscv64-elf-gcc (Arch Linux Repositories) 15.2.0",
+    "commands": [
+      [
+        "make",
+        "-C",
+        "src/quake2",
+        "USE_SDK_CONTAINER=0",
+        "GPU_PROFILE=0",
+        "OBJ_DIR=/tmp/quake2-vertices-20261014/production-obj",
+        "/tmp/quake2-vertices-20261014/production-obj/app.elf",
+        "-j6"
+      ],
+      [
+        "make",
+        "-C",
+        "src/quake2",
+        "USE_SDK_CONTAINER=0",
+        "GPU_PROFILE=1",
+        "OBJ_DIR=/tmp/quake2-vertices-20261014/profile-obj",
+        "/tmp/quake2-vertices-20261014/profile-obj/app.elf",
+        "-j6"
+      ]
+    ],
+    "size_output": "   text\t   data\t    bss\t    dec\t    hex\tfilename\n1219468\t  99436\t9790880\t11109784\t a98598\t/tmp/quake2-vertices-20261014/baseline-obj/app.elf\n1219852\t  99436\t9790880\t11110168\t a98718\t/tmp/quake2-vertices-20261014/production-obj/app.elf\n"
+  },
+  "package": {
+    "package": "/home/alberto/Repos/Quake2/build/experimental/quake2-vertices-20261014/deployment",
+    "zip": "/home/alberto/Repos/Quake2/build/experimental/quake2-vertices-20261014/quake2-vertices-experimental-update.zip",
+    "zip_sha256": "92f93524571b2f8d0bca09478d7f0b3e87b56b8ddd7960a6f1d913ba1b00e892",
+    "zip_bytes": 2780847,
+    "files": {
+      "README.txt": "c6f0a505edad712e27b5d49b38544dd89686342653c5edd3ec0d24b1f31ce66b",
+      "core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4",
+      "install.py": "1313665b6de91fa316fa3c64c00d33036469314f15e64d326f6187d9f83e33e2",
+      "manifest.json": "106dfc2e244ca32e9f93badf4421fc0b7edcfda39469b4f68a26b3d9c245c9d4",
+      "os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+      "quake2-gpuprofile.elf": "b6a1ef0a0ad68ada7ceece71bed20934fced3c3e7ccfee829d967ec1ea46eb87",
+      "quake2.elf": "33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9"
+    },
+    "deployed": false
+  },
+  "deployed": false,
+  "core_changed": false,
+  "timing_qualified": false,
+  "physical_FPS_measured": false,
+  "limitations": [
+    "Scalar CPU model, not physical Vexii timing or Pocket FPS.",
+    "qsim does not rasterize3D; actualRTL separately checks four stated frames.",
+    "Full CPU/GPU/audio/scanout memory contention excluded.",
+    "Unchanged experimental100MHz core still has -1.038ns worst setup slack."
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "date": "2026-10-14",
+  "decision": "Approved final guarded exact-result trig cache; no remaining review blocker.",
+  "source_hashes": {
+    "src/quake2/openfpga/of_trig.c": "cf9cc2bcedb4a6bec4bbcad70d5ea5399c1fe0c2788ce4d00f65a51238c660eb",
+    "src/quake2/src/common/header/of_mathf.h": "181bb8539dee11b8856f1bc33dc8f79dad1cd5ccfe6bf3a10a4684891e28e0dc",
+    "src/quake2/Makefile": "510c5300e4029b382b02ead7c0c0e8f0167d5cf76bf2a100bcba73134350b05d",
+    "tools/check_quake2_trig.py": "f221283330a6cd954016cb28c8bbcb91e2188560e1e6f86fa494abb865e9efed",
+    "tools/tests/quake2_trig_oracle.c": "81a0aabae2c37bded4ab899b1f07b40b7cb10f7941a0f88e21fbf98e1f863ba4",
+    "tools/tests/quake2_trig_runner.c": "806dca2215aeae783f967c3240f9e5ea23702e28171b1815445cf8b3626eb6a8"
+  },
+  "fresh_control": {
+    "source_files_checked": 715,
+    "source_and_current_mismatches": [],
+    "harness_files_checked": 37,
+    "harness_mismatches": []
+  },
+  "fresh_control_note": "715 baseline inputs matched both fresh snapshot and current checkout before authorized integration; all37 harness pins matched. Benchmark comparisons use fresh baseline-20261014, not October11 v6.",
+  "code_review": [
+    "Exact argument bits, rounding mode and operation key results. Cache domain is 2^-12 <= abs(x) <=65536; tiny, nonfinite and unusual ranges call original libm.",
+    "Miss isolates operation fflags, stores raised flags, and restores caller flags; hit ORs stored flags. Errno sentinel prevents caching errors and preserves prior errno when libm leaves it unchanged.",
+    "Volatile original function pointers prevent fast-math from assuming a side-effect-free builtin or merging requested calls. No polynomial replacement, angle quantization, or combined sincos evaluation.",
+    "128 entries in64 two-way sets; static single-game-thread state (2624 bytes cache+victim storage). No model/material lifetime coupling.",
+    "Found native SDK app_pc regression from unguarded CSR asm; root fixed source and header routing with RISC-V F-extension guards. Native calls retain normal libm. Guarded source/header compile+execution now pass.",
+    "Build integration adds exactly one platform source and guarded function-like math routing. Desktop CMake paths stay separate; native SDK forwarding is covered by checker."
+  ],
+  "oracle": {
+    "receipt": "/tmp/quake2-cpu-opt-20261014/review/production-trig-guarded/result.json",
+    "passed": true,
+    "native_source_and_header_passed": true,
+    "comparisons": 39636,
+    "candidate": {
+      "magic": 1364017492,
+      "comparisons": 39636,
+      "failures": 0,
+      "first_input_bits": 0,
+      "first_frm": 0,
+      "first_operation": 0,
+      "first_initial_fflags": 0,
+      "first_initial_errno": 0,
+      "expected_result_bits": 0,
+      "actual_result_bits": 0,
+      "expected_fcsr": 0,
+      "actual_fcsr": 0,
+      "expected_errno": 0,
+      "actual_errno": 0,
+      "reserved": 0,
+      "hits": 23343,
+      "misses": 4665,
+      "bypasses": 11628
+    },
+    "negative_failures": 24211,
+    "negative_control_rejected_for_flags": true,
+    "cases": "sin/cos/tan; frm0..4; preseeded sticky flags and errno; signed zero/subnormal/NaN/infinity; cache bounds including exact65536 neighbors; four deliberate same-set collision keys and eviction/revisit; wide random and interleaved rounding-mode inputs"
+  },
+  "uv_review": "Not selected. V2 lifecycle/material/clip gating review found no visible correctness blocker; V3 max-coefficient factorization has a valid monotonicity argument for guarded nonnegative finite coefficients and fixed iw. No final RV32 V3 certification claimed. Additional memory/complexity was not justified by measured gain. Renderer floating-environment side effects are not guaranteed by UV caching.",
+  "benchmark_receipt": "/tmp/quake2-cpu-opt-20261014/trig-v1-export/comparison.json",
+  "benchmark_checks": [
+    {
+      "workload": "main",
+      "baseline": "baseline-20261014",
+      "baseline_elf_sha256": "3a06cbc8e71d9257f91307fa43562f621ad2d56891e8ee5738366c3483a41935",
+      "passed": true,
+      "change_percent": -4.8263774453471076
+    },
+    {
+      "workload": "sound",
+      "baseline": "baseline-20261014",
+      "baseline_elf_sha256": "3a06cbc8e71d9257f91307fa43562f621ad2d56891e8ee5738366c3483a41935",
+      "passed": true,
+      "change_percent": -4.194433149060228
+    },
+    {
+      "workload": "live",
+      "baseline": "baseline-20261014",
+      "baseline_elf_sha256": "3a06cbc8e71d9257f91307fa43562f621ad2d56891e8ee5738366c3483a41935",
+      "passed": true,
+      "change_percent": -3.182634228503878
+    }
+  ],
+  "limits": [
+    "Pinned qsim RV32 arithmetic; not physical Vexii FPU behavior.",
+    "Real bundled libm with errno integer shim instead of OS/TLS startup.",
+    "Test counters enabled; full-game command/frame parity is separate.",
+    "Game CPU model improvements are not physical Pocket FPS. No FPGA build or deployment performed in this review."
+  ],
+  "command": "python3 tools/check_quake2_trig.py --qsim-source /tmp/quake2-cpu-opt-20261014/bench/qsim --out /tmp/quake2-cpu-opt-20261014/review/production-trig-guarded"
+}

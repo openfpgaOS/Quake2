@@ -1,0 +1,77 @@
+--- a/src/fpga/targets/pocket/os30/core_top.v
++++ b/src/fpga/targets/pocket/os30/core_top.v
+@@ -2625,6 +2625,20 @@
+     wire geometry_cpu_sdram_wlast;
+     wire geometry_cpu_sdram_bvalid;
+     wire [1:0] geometry_cpu_sdram_bresp;
++`ifdef EXCLUDE_OS30_RAW_LOAD
++    // Quake2 uses the command-stream geometry worker. Omit the separate
++    // SM64 raw-LOAD engine, advertising no LOAD ABI at its register window.
++    // Preserve the CPU alias bridge and its normal SDRAM forwarding path.
++    assign geometry_reg_rdata = 32'd0;
++    assign geometry_arvalid = 1'b0;
++    assign geometry_araddr = 32'd0;
++    assign geometry_arlen = 8'd0;
++    assign geometry_rready = 1'b1;
++    assign geometry_view_data = 32'd0;
++    assign geometry_view_block = 1'b0;
++    assign geometry_view_valid = 1'b0;
++    assign geometry_view_count = 6'd0;
++`else
+     geometry_load_alias geometry_load (
+         .clk(clk_cpu),.reset(geometry_reset),
+         .reg_wr(geometry_reg_wr),.reg_addr(geometry_reg_addr),
+@@ -2635,6 +2649,7 @@
+         .view_active(geometry_view_active),.view_block(geometry_view_block),
+         .view_valid(geometry_view_valid),.view_count(geometry_view_count)
+     );
++`endif
+     geometry_bram_alias geometry_alias (
+         .clk(clk_cpu),.reset(geometry_reset),.cpu_reset(!reset_n_cpu_core),
+         .s_arvalid(cpu_sdram_bus_arvalid),.m_arvalid(geometry_cpu_sdram_arvalid),
+--- a/src/fpga/common/gpu_geometry_worker.v
++++ b/src/fpga/common/gpu_geometry_worker.v
+@@ -104,18 +104,24 @@
+ 
+ reg emit;
+ reg [31:0] emit_data;
++// Only the write-enable path needs queue/producer availability. Keeping
++// those conditions out of the data mux removes a ring-pointer -> queue-data
++// timing path; data while emit=0 is unobservable and never written.
+ always @(*) begin
+     emit = 1'b0;
++    if (enable) case (state)
++        SPACE: emit = free_words >= needed && mode == PASS;
++        COPY: emit = !input_empty && mode == PASS && free_words != 0;
++        EMIT, TRI_HEADER, TRI_WORD: emit = 1'b1;
++        default: ;
++    endcase
++end
++always @(*) begin
+     emit_data = 32'd0;
+-    if (enable) case (state)
+-        SPACE: if (free_words >= needed && mode == PASS) begin
+-            emit = 1'b1; emit_data = header;
+-        end
+-        COPY: if (!input_empty && mode == PASS && free_words != 0) begin
+-            emit = 1'b1; emit_data = input_data;
+-        end
++    case (state)
++        SPACE: emit_data = header;
++        COPY: emit_data = input_data;
+         EMIT: begin
+-            emit = 1'b1;
+             case (index)
+                 0: emit_data = 32'h5c000006;
+                 1: emit_data = {rgb, 11'd0, slot};
+@@ -127,8 +133,8 @@
+                 default: emit_data = 0;
+             endcase
+         end
+-        TRI_HEADER: begin emit=1'b1; emit_data=32'h54000001; end
+-        TRI_WORD: begin emit=1'b1; emit_data=triangle; end
++        TRI_HEADER: emit_data = 32'h54000001;
++        TRI_WORD: emit_data = triangle;
+         default: ;
+     endcase
+ end

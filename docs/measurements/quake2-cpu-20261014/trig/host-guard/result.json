@@ -1,0 +1,108 @@
+{
+  "commands": [
+    [
+      "cc",
+      "-O0",
+      "-fno-builtin",
+      "-include",
+      "/tmp/quake2-cpu-opt-20261014/baseline/src/quake2/src/common/header/of_mathf.h",
+      "-c",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/probe.c",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/desktop-baseline.o"
+    ],
+    [
+      "cc",
+      "-O0",
+      "-fno-builtin",
+      "-include",
+      "/home/alberto/Repos/Quake2/src/quake2/src/common/header/of_mathf.h",
+      "-c",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/probe.c",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/desktop-final.o"
+    ],
+    [
+      "cc",
+      "-O0",
+      "-fno-builtin",
+      "-DYQ2_OPENFPGA=1",
+      "-DOF_PC",
+      "-include",
+      "/tmp/quake2-cpu-opt-20261014/baseline/src/quake2/src/common/header/of_mathf.h",
+      "-c",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/probe.c",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/app_pc-baseline.o"
+    ],
+    [
+      "cc",
+      "-O0",
+      "-fno-builtin",
+      "-DYQ2_OPENFPGA=1",
+      "-DOF_PC",
+      "-include",
+      "/home/alberto/Repos/Quake2/src/quake2/src/common/header/of_mathf.h",
+      "-c",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/probe.c",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/app_pc-final.o"
+    ],
+    [
+      "cc",
+      "-O3",
+      "-flto=auto",
+      "-ffast-math",
+      "-fno-math-errno",
+      "-fno-trapping-math",
+      "-fno-strict-aliasing",
+      "-fwrapv",
+      "-fsingle-precision-constant",
+      "-DYQ2_OPENFPGA=1",
+      "-DOF_PC",
+      "-include",
+      "/home/alberto/Repos/Quake2/src/quake2/src/common/header/of_mathf.h",
+      "-c",
+      "/home/alberto/Repos/Quake2/src/quake2/openfpga/of_trig.c",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/of_trig.o"
+    ],
+    [
+      "cc",
+      "-O2",
+      "-fno-fast-math",
+      "-fno-builtin",
+      "-flto=auto",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/main.c",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/of_trig.o",
+      "-lm",
+      "-o",
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/host-check"
+    ],
+    [
+      "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/host-check"
+    ]
+  ],
+  "header_modes": {
+    "desktop": {
+      "baseline": "                 U cosf\n                 U sinf\n                 U tanf\n",
+      "final": "                 U cosf\n                 U sinf\n                 U tanf\n"
+    },
+    "app_pc": {
+      "baseline": "                 U cosf\n                 U sinf\n                 U tanf\n",
+      "final": "                 U cosf\n                 U sinf\n                 U tanf\n"
+    }
+  },
+  "source_sha256": {
+    "/home/alberto/Repos/Quake2/src/quake2/openfpga/of_trig.c": "cf9cc2bcedb4a6bec4bbcad70d5ea5399c1fe0c2788ce4d00f65a51238c660eb",
+    "/home/alberto/Repos/Quake2/src/quake2/src/common/header/of_mathf.h": "181bb8539dee11b8856f1bc33dc8f79dad1cd5ccfe6bf3a10a4684891e28e0dc",
+    "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/probe.c": "94517349074abba3c862a12d107d13b4c263fc861cf348e01f9add9f8f1fd796",
+    "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/main.c": "72dccb014bae571f3855aa7e7442f8781d068f3a638d6cea45ccd017f504d276",
+    "/tmp/quake2-cpu-opt-20261014/trig-v1-export/host-guard/host-check": "cdf410e0a098005a4daf1144d630fb9cf1b94bf3952bbb3047239561d28bdf32"
+  },
+  "passed": true,
+  "limits": [
+    "Focused compile/link of the changed source and forced-header host paths, not a complete SDL app_pc build.",
+    "Native libc checks forwarding only; exact cache oracle is separate real-RV32 test."
+  ]
+}

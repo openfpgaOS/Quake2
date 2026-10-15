@@ -1,0 +1,1 @@
+lighting-negative-test: /tmp/quake2-perf-20261011/lighting-negative-test.c:326: main: Assertion `upload_calls[1]<upload_calls[0]' failed.

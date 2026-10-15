@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "label": "world-quality-v5-geoff",
+  "elf_sha256": "19bab10d101a580cd1ef90c4bfea7967a5c8af7d84c3fdf5f5c7cff90a4949f6",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 5839344.164705883,
+      "words_per_frame": 38686.31764705882
+    },
+    {
+      "workload": "sound",
+      "steady_frames": 100,
+      "cycles_per_frame": 6934417.88,
+      "words_per_frame": 48142.84
+    },
+    {
+      "workload": "live",
+      "steady_frames": 100,
+      "cycles_per_frame": 6074228.87,
+      "words_per_frame": 33483.82
+    }
+  ]
+}

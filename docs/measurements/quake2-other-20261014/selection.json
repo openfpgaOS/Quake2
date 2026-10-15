@@ -1,0 +1,7 @@
+{
+  "label": "combined-no-world",
+  "elf_sha256": "b0d6929cdffe5aa426443f46dcf10de29dc1a636010940de716c5fd55554cb6d",
+  "elf": "/tmp/quake2-other-20261014/combined-no-world-obj/app.elf",
+  "private_root": "/tmp/quake2-other-20261014/selected",
+  "reason": "Exact outputs in all three workloads; nearly matches no-RNG combined gains while avoiding the 8192-byte world cache and 8352 bytes of text. Sound workload is faster. Shared flush, active texture chains and scalar RNG only."
+}

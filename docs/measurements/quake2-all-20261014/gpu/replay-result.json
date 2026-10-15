@@ -1,0 +1,762 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "passed": true,
+      "frame": 20,
+      "variant": "baseline",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/baseline/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00020.vec",
+        "/tmp/quake2-all-20261014/gpu/baseline/replays/frame_00020.bin"
+      ],
+      "seconds": 2.4352227279450744,
+      "executable_sha256": "16b49076010e530ef9b302603aba2cad25371b7d9a6f815b39ee78267c2697a4",
+      "vector_sha256": "d52edc83957d18300914d1cd646b66ebceecf8c19e2c1569ab7f44b07d55cd07",
+      "color_sha256": "2db82b0ed70fd158cd5db9a8fdcbe4b87cd576cf0b00e2b0ca7e519492b31829",
+      "depth_sha256": "5f46f274cbf3cc91362ed1d8e158f207bdc926bbab6056c8834570283e00348a",
+      "register_bytes": "140000008755d56fecf6077a",
+      "stats": {
+        "RESULT": {
+          "cycles": 2564510,
+          "busy_cycles": 2564375,
+          "batches": 38
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 68369,
+          "2": 201246,
+          "3": 27004,
+          "4": 11643,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 113662,
+          "misses": 10359,
+          "writebacks": 14109
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 478018,
+          "2": 59659,
+          "3": 14339,
+          "4": 308262,
+          "5": 4132,
+          "6": 26252,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 903,
+          "11": 136844,
+          "12": 75965,
+          "13": 431410,
+          "14": 2985,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": 0.0,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 80,
+      "variant": "baseline",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/baseline/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00080.vec",
+        "/tmp/quake2-all-20261014/gpu/baseline/replays/frame_00080.bin"
+      ],
+      "seconds": 2.988584197824821,
+      "executable_sha256": "16b49076010e530ef9b302603aba2cad25371b7d9a6f815b39ee78267c2697a4",
+      "vector_sha256": "54c5947d75ede0078ee5301a46de9395ba299ad18f8daea1002c8efe21a58278",
+      "color_sha256": "07bc33670a457532f5d5cd548bd0fd8f37297dff6ce5f1b963de02330eec1c2f",
+      "depth_sha256": "cc457c900b4647ed05743dfa17e8bccf47e4f5f9dfd69c30eab6e4c2f1b922bc",
+      "register_bytes": "50000000519a1c79dd834c78",
+      "stats": {
+        "RESULT": {
+          "cycles": 3270910,
+          "busy_cycles": 3270775,
+          "batches": 43
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 63198,
+          "2": 208296,
+          "3": 30057,
+          "4": 12234,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 161241,
+          "misses": 13621,
+          "writebacks": 19726
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 500390,
+          "2": 54257,
+          "3": 528253,
+          "4": 313785,
+          "5": 4402,
+          "6": 27278,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 40858,
+          "11": 195404,
+          "12": 83348,
+          "13": 432514,
+          "14": 1607,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": 0.0,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 180,
+      "variant": "baseline",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/baseline/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00180.vec",
+        "/tmp/quake2-all-20261014/gpu/baseline/replays/frame_00180.bin"
+      ],
+      "seconds": 2.933723409892991,
+      "executable_sha256": "16b49076010e530ef9b302603aba2cad25371b7d9a6f815b39ee78267c2697a4",
+      "vector_sha256": "4b9a8ae9e993b5f3e93d09faf527adabe04db908a026e0763c7371f54b1e0a34",
+      "color_sha256": "7f4a3191fb6b7e59685d4d27b61b96cb3e1c7b85f44abe0536c24da3a31a1adc",
+      "depth_sha256": "2403ffab168ed03973f8029695f31dda0ad8bc86793ec474d2615f850cb40c08",
+      "register_bytes": "b40000007dd05f392fd81557",
+      "stats": {
+        "RESULT": {
+          "cycles": 3153254,
+          "busy_cycles": 3153119,
+          "batches": 32
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 89636,
+          "2": 291001,
+          "3": 40072,
+          "4": 16031,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 192779,
+          "misses": 15348,
+          "writebacks": 22931
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 539951,
+          "2": 67751,
+          "3": 519992,
+          "4": 436740,
+          "5": 2124,
+          "6": 27609,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 41015,
+          "11": 216419,
+          "12": 65022,
+          "13": 346130,
+          "14": 406,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": 0.0,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 300,
+      "variant": "baseline",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/baseline/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00300.vec",
+        "/tmp/quake2-all-20261014/gpu/baseline/replays/frame_00300.bin"
+      ],
+      "seconds": 2.1745527379680425,
+      "executable_sha256": "16b49076010e530ef9b302603aba2cad25371b7d9a6f815b39ee78267c2697a4",
+      "vector_sha256": "463cd58f0eaaa11bd38be43b6d1414f680dd41c8f5575da94bb4f02c05dcf02c",
+      "color_sha256": "bc44251a648d125b7eea685bdac1ecf9bdb10dfa8bf4ed2ec308bb9753ef35fe",
+      "depth_sha256": "813b8bb0381093e87bd8758c6c14c3f997ace555d550eb69730c75dce5ce975e",
+      "register_bytes": "2c0100001233b46532d6d994",
+      "stats": {
+        "RESULT": {
+          "cycles": 2274280,
+          "busy_cycles": 2274145,
+          "batches": 25
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 80802,
+          "2": 268942,
+          "3": 34918,
+          "4": 14655,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 118955,
+          "misses": 11426,
+          "writebacks": 16071
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 520368,
+          "2": 59626,
+          "3": 6930,
+          "4": 399317,
+          "5": 2925,
+          "6": 25812,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 228,
+          "11": 120069,
+          "12": 58387,
+          "13": 332708,
+          "14": 65,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": 0.0,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 20,
+      "variant": "depth",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/depth/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00020.vec",
+        "/tmp/quake2-all-20261014/gpu/depth/replays/frame_00020.bin"
+      ],
+      "seconds": 2.668222141917795,
+      "executable_sha256": "c48184ac127120decd45a5f5b97b4c4ccbc802e35976bebd9651b03f6a588ef9",
+      "vector_sha256": "d52edc83957d18300914d1cd646b66ebceecf8c19e2c1569ab7f44b07d55cd07",
+      "color_sha256": "2db82b0ed70fd158cd5db9a8fdcbe4b87cd576cf0b00e2b0ca7e519492b31829",
+      "depth_sha256": "5f46f274cbf3cc91362ed1d8e158f207bdc926bbab6056c8834570283e00348a",
+      "register_bytes": "140000008755d56fecf6077a",
+      "stats": {
+        "RESULT": {
+          "cycles": 2551998,
+          "busy_cycles": 2551863,
+          "batches": 38
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 68209,
+          "2": 66085,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 113662,
+          "misses": 10359,
+          "writebacks": 14109
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 623831,
+          "2": 59659,
+          "3": 14313,
+          "4": 134294,
+          "5": 7702,
+          "6": 28081,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 903,
+          "11": 136844,
+          "12": 77109,
+          "13": 440439,
+          "14": 3082,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": -0.48789047420364495,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 80,
+      "variant": "depth",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/depth/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00080.vec",
+        "/tmp/quake2-all-20261014/gpu/depth/replays/frame_00080.bin"
+      ],
+      "seconds": 3.2686286121606827,
+      "executable_sha256": "c48184ac127120decd45a5f5b97b4c4ccbc802e35976bebd9651b03f6a588ef9",
+      "vector_sha256": "54c5947d75ede0078ee5301a46de9395ba299ad18f8daea1002c8efe21a58278",
+      "color_sha256": "07bc33670a457532f5d5cd548bd0fd8f37297dff6ce5f1b963de02330eec1c2f",
+      "depth_sha256": "cc457c900b4647ed05743dfa17e8bccf47e4f5f9dfd69c30eab6e4c2f1b922bc",
+      "register_bytes": "50000000519a1c79dd834c78",
+      "stats": {
+        "RESULT": {
+          "cycles": 3256926,
+          "busy_cycles": 3256791,
+          "batches": 43
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 63032,
+          "2": 62018,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 161241,
+          "misses": 13621,
+          "writebacks": 19726
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 657320,
+          "2": 54257,
+          "3": 528295,
+          "4": 125050,
+          "5": 8209,
+          "6": 29061,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 40858,
+          "11": 195404,
+          "12": 84878,
+          "13": 443140,
+          "14": 1640,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": -0.4275262847342143,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 180,
+      "variant": "depth",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/depth/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00180.vec",
+        "/tmp/quake2-all-20261014/gpu/depth/replays/frame_00180.bin"
+      ],
+      "seconds": 3.168762627057731,
+      "executable_sha256": "c48184ac127120decd45a5f5b97b4c4ccbc802e35976bebd9651b03f6a588ef9",
+      "vector_sha256": "4b9a8ae9e993b5f3e93d09faf527adabe04db908a026e0763c7371f54b1e0a34",
+      "color_sha256": "7f4a3191fb6b7e59685d4d27b61b96cb3e1c7b85f44abe0536c24da3a31a1adc",
+      "depth_sha256": "2403ffab168ed03973f8029695f31dda0ad8bc86793ec474d2615f850cb40c08",
+      "register_bytes": "b40000007dd05f392fd81557",
+      "stats": {
+        "RESULT": {
+          "cycles": 3132646,
+          "busy_cycles": 3132511,
+          "batches": 32
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 89307,
+          "2": 87917,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 192778,
+          "misses": 15348,
+          "writebacks": 22931
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 756518,
+          "2": 67752,
+          "3": 519837,
+          "4": 177224,
+          "5": 7704,
+          "6": 29863,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 41015,
+          "11": 216419,
+          "12": 66632,
+          "13": 359205,
+          "14": 413,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": -0.6535470976965385,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 300,
+      "variant": "depth",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/depth/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00300.vec",
+        "/tmp/quake2-all-20261014/gpu/depth/replays/frame_00300.bin"
+      ],
+      "seconds": 2.418160503031686,
+      "executable_sha256": "c48184ac127120decd45a5f5b97b4c4ccbc802e35976bebd9651b03f6a588ef9",
+      "vector_sha256": "463cd58f0eaaa11bd38be43b6d1414f680dd41c8f5575da94bb4f02c05dcf02c",
+      "color_sha256": "bc44251a648d125b7eea685bdac1ecf9bdb10dfa8bf4ed2ec308bb9753ef35fe",
+      "depth_sha256": "813b8bb0381093e87bd8758c6c14c3f997ace555d550eb69730c75dce5ce975e",
+      "register_bytes": "2c0100001233b46532d6d994",
+      "stats": {
+        "RESULT": {
+          "cycles": 2254910,
+          "busy_cycles": 2254775,
+          "batches": 25
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 80579,
+          "2": 77663,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 118955,
+          "misses": 11426,
+          "writebacks": 16071
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 722220,
+          "2": 59627,
+          "3": 6963,
+          "4": 158242,
+          "5": 7622,
+          "6": 27669,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 228,
+          "11": 120069,
+          "12": 59763,
+          "13": 344650,
+          "14": 65,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": -0.8516981198445239,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 20,
+      "variant": "srw",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/srw/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00020.vec",
+        "/tmp/quake2-all-20261014/gpu/srw/replays/frame_00020.bin"
+      ],
+      "seconds": 2.668274109950289,
+      "executable_sha256": "4984cf3583ae44c5b0a6b0b6afe194f4510f9aac7312de8df54de75d14b77d6d",
+      "vector_sha256": "d52edc83957d18300914d1cd646b66ebceecf8c19e2c1569ab7f44b07d55cd07",
+      "color_sha256": "2db82b0ed70fd158cd5db9a8fdcbe4b87cd576cf0b00e2b0ca7e519492b31829",
+      "depth_sha256": "5f46f274cbf3cc91362ed1d8e158f207bdc926bbab6056c8834570283e00348a",
+      "register_bytes": "140000008755d56fecf6077a",
+      "stats": {
+        "RESULT": {
+          "cycles": 2555760,
+          "busy_cycles": 2555625,
+          "batches": 38
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 68233,
+          "2": 66648,
+          "3": 5824,
+          "4": 2690,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 113662,
+          "misses": 10359,
+          "writebacks": 14109
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 620411,
+          "2": 59659,
+          "3": 14126,
+          "4": 143395,
+          "5": 7721,
+          "6": 27948,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 903,
+          "11": 136844,
+          "12": 76889,
+          "13": 439160,
+          "14": 3023,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": -0.3411957839899227,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 80,
+      "variant": "srw",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/srw/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00080.vec",
+        "/tmp/quake2-all-20261014/gpu/srw/replays/frame_00080.bin"
+      ],
+      "seconds": 3.26882535405457,
+      "executable_sha256": "4984cf3583ae44c5b0a6b0b6afe194f4510f9aac7312de8df54de75d14b77d6d",
+      "vector_sha256": "54c5947d75ede0078ee5301a46de9395ba299ad18f8daea1002c8efe21a58278",
+      "color_sha256": "07bc33670a457532f5d5cd548bd0fd8f37297dff6ce5f1b963de02330eec1c2f",
+      "depth_sha256": "cc457c900b4647ed05743dfa17e8bccf47e4f5f9dfd69c30eab6e4c2f1b922bc",
+      "register_bytes": "50000000519a1c79dd834c78",
+      "stats": {
+        "RESULT": {
+          "cycles": 3253982,
+          "busy_cycles": 3253847,
+          "batches": 43
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 63047,
+          "2": 62317,
+          "3": 5064,
+          "4": 2335,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 161168,
+          "misses": 13621,
+          "writebacks": 19726
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 654558,
+          "2": 54257,
+          "3": 522056,
+          "4": 132763,
+          "5": 8223,
+          "6": 28925,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 40858,
+          "11": 195404,
+          "12": 84722,
+          "13": 441732,
+          "14": 1640,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": -0.5175318183624711,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 180,
+      "variant": "srw",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/srw/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00180.vec",
+        "/tmp/quake2-all-20261014/gpu/srw/replays/frame_00180.bin"
+      ],
+      "seconds": 3.1189085592050105,
+      "executable_sha256": "4984cf3583ae44c5b0a6b0b6afe194f4510f9aac7312de8df54de75d14b77d6d",
+      "vector_sha256": "4b9a8ae9e993b5f3e93d09faf527adabe04db908a026e0763c7371f54b1e0a34",
+      "color_sha256": "7f4a3191fb6b7e59685d4d27b61b96cb3e1c7b85f44abe0536c24da3a31a1adc",
+      "depth_sha256": "2403ffab168ed03973f8029695f31dda0ad8bc86793ec474d2615f850cb40c08",
+      "register_bytes": "b40000007dd05f392fd81557",
+      "stats": {
+        "RESULT": {
+          "cycles": 3131346,
+          "busy_cycles": 3131211,
+          "batches": 32
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 89359,
+          "2": 89513,
+          "3": 6376,
+          "4": 2951,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 192706,
+          "misses": 15348,
+          "writebacks": 22931
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 751841,
+          "2": 67751,
+          "3": 514252,
+          "4": 188199,
+          "5": 7681,
+          "6": 29654,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 41015,
+          "11": 216419,
+          "12": 66540,
+          "13": 357524,
+          "14": 413,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": -0.6947743505597681,
+      "complete_color_depth_register_exact": true
+    },
+    {
+      "passed": true,
+      "frame": 300,
+      "variant": "srw",
+      "command": [
+        "/tmp/quake2-all-20261014/gpu/srw/obj/Vtb_gpu",
+        "+fast_tex=1",
+        "+tagged_tex=1",
+        "+memory_traffic=0",
+        "/tmp/quake2-all-20261014/gpu/inputs/frame_00300.vec",
+        "/tmp/quake2-all-20261014/gpu/srw/replays/frame_00300.bin"
+      ],
+      "seconds": 2.4177019668277353,
+      "executable_sha256": "4984cf3583ae44c5b0a6b0b6afe194f4510f9aac7312de8df54de75d14b77d6d",
+      "vector_sha256": "463cd58f0eaaa11bd38be43b6d1414f680dd41c8f5575da94bb4f02c05dcf02c",
+      "color_sha256": "bc44251a648d125b7eea685bdac1ecf9bdb10dfa8bf4ed2ec308bb9753ef35fe",
+      "depth_sha256": "813b8bb0381093e87bd8758c6c14c3f997ace555d550eb69730c75dce5ce975e",
+      "register_bytes": "2c0100001233b46532d6d994",
+      "stats": {
+        "RESULT": {
+          "cycles": 2259002,
+          "busy_cycles": 2258867,
+          "batches": 25
+        },
+        "REVIEW_BARRIER": {
+          "0": 0,
+          "1": 80614,
+          "2": 79502,
+          "3": 5851,
+          "4": 2680,
+          "5": 0
+        },
+        "REVIEW_CACHE": {
+          "hits": 118955,
+          "misses": 11426,
+          "writebacks": 16071
+        },
+        "CRITICAL_FRAG": {
+          "0": 0,
+          "1": 717776,
+          "2": 59626,
+          "3": 6928,
+          "4": 168647,
+          "5": 7612,
+          "6": 27523,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 228,
+          "11": 120069,
+          "12": 59604,
+          "13": 343113,
+          "14": 65,
+          "15": 0
+        }
+      },
+      "rgb565_exact": true,
+      "rgb565_different_pixels": 0,
+      "depth_exact": true,
+      "depth_different_pixels": 0,
+      "cycle_change_percent": -0.6717730446558878,
+      "complete_color_depth_register_exact": true
+    }
+  ],
+  "limits": "Fixed current-app commands; maximal-rate producer with no CPU/audio/scanout traffic. GPU service time only; not hardware FPS."
+}

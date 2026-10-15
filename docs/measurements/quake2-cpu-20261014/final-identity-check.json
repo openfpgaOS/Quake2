@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "protected_artifacts_unchanged": 40,
+  "selected_production_sources_match": true,
+  "package_files_and_zip_match": true,
+  "new_source_whitespace_clean": true,
+  "deployed": false
+}

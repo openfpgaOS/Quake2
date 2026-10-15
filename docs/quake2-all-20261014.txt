@@ -1,0 +1,139 @@
+Quake2 remaining optimization trials — 2026-10-14
+
+Selected direct particle preparation and sampled lightmap updates after
+testing every remaining lead from the preceding review. Earlier trig, alias,
+projection, clipping, menu and input fixes remain. The FPGA core is unchanged.
+
+Particles now build their three vertices directly through the existing
+classification, clipping and triangle emitter. This removes temporary GL
+array construction and repeated decoding while preserving position arithmetic,
+UVs, gamma, RGB565, byte alpha, draw order and render state. Unsupported states
+use the original path. The new caller restores the original GL state.
+
+The renderer consumes lightmap colours only at original BSP/brush vertices;
+clipping interpolates those colours. Dynamic updates now rebuild and upload
+exactly those samples. Up to 64 unique samples across at most 256 polygon
+vertices are collected before any output is written. Unsupported polygons
+use the full builder and a strided rectangle upload. Sample coordinates are
+checked with integer bit tests before conversion, including under fast-math.
+Dynamic-light axis rejection precedes integer distance addition, matching the
+full builder for distant lights. Lightstyle and dirty-surface decisions,
+binding state, copy-ID aliasing and vertex-colour invalidation are preserved.
+Full initial lightmap construction and other full-builder callers remain.
+
+Fresh worker-mode scalar CPU-model cycles per steady frame:
+                       Previous update     Selected       Reduction
+  main timedemo        5,155,662.84       4,834,583.03       6.2277%
+  sound timedemo       6,184,792.92       5,853,759.64       5.3524%
+  live forward         5,612,397.99       5,094,101.02       9.2349%
+
+These are additional savings over the preceding vertex update, not Pocket
+FPS measurements. A fresh GCC 15.2.0 build reproduced the prior ELF exactly
+from 716 pinned inputs. Production and isolated selected builds are byte-
+identical. Text grows 6,016 bytes; data and BSS sizes are unchanged. There is
+no new persistent allocation. The selected lightmap helper uses 1,328 stack
+bytes; R_RenderView uses 384 bytes with particle preparation inlined.
+
+Main runs 360 frames; sound/live run 120 each. The first 20 are excluded only
+from cost metrics. All 600 frames match complete command bytes, order, frame
+assignment and trailing records, full 320x240 CPU framebuffer bytes, sound
+service counts and twelve frame fields. No address normalization is used.
+Paired CPU-geometry and older inline-geometry main runs save 6.0860% and
+6.2204%, respectively, with exact output. The optional profiling ELF also
+matches normal main output. Its different LTO/cache layout happens to score
+2.0452% lower in this CPU model; that is not negative instrumentation overhead
+or a reason to replace the regular build with diagnostic mode.
+
+Validation:
+- All sixteen renderer, loader, lighting, audio, menu and input ASan/UBSan
+  groups pass, along with geometry and profiling-accounting checks.
+- The direct-particle fixture compares 40,000 billboards through actual
+  generic/direct renderer paths, including rotated views, padded strides,
+  clipping, culling, alpha, the scale threshold and state/failure restoration.
+- Existing 3,000-frame full-page lightmap history equivalence remains tested.
+  Another 3,000-frame fixture compares all consumed RGBA/RGB565 samples across
+  polygon chains, moving/disappearing lights, styles and mixed fallback paths.
+- Host sparse/full comparisons cover 4,000 random cases. The actual target
+  builder passes 6,000 cases across all five RV32 rounding modes, with missing
+  samples, zero-to-four styles, negative lights, gamma/minlight, UV boundaries,
+  distant lights and atomic fallback. NaN/infinite UVs are rejected. Removing
+  the axis reject produces a mismatch at trial 32. This test compares output bytes,
+  not floating-point exception flags or physical FPU behavior.
+- Actual selected-core RTL frames 20, 80, 180 and 300 match all 153,600 colour
+  bytes and 153,600 depth bytes. The byte-identical control reuses preceding
+  images with explicit pins; current selected images were freshly rendered.
+  Both captures cross-check commands, instructions and CPU framebuffer bytes
+  against the first 302 frames of the fresh CPU benchmarks. The next frame's
+  eager clear is excluded from each replay.
+
+All requested optimization areas were tried:
+- Single-use DrawArrays without memo bookkeeping saved 1.40–1.70% alone,
+  but became 0.011–0.056% slower when added to the better particle path.
+  It is superseded and not integrated. A focused 6,404-batch fixture compares
+  13,529 packets and detects deliberately broken shared-world projection and
+  clipped-endpoint precision controls.
+- Deferring clipped-intersection projection preserved output but regressed
+  0.012–0.038% across all three workloads. Only 21–28 projection calls/frame
+  were removed; added traversal/layout costs outweighed them.
+- Particle preparation alone saved 2.32–3.02% and is selected. A separate
+  floor-conversion assembly rewrite passed 60,000 exact target packet/state/
+  floating-status cases but saved only 0.096–0.185%; it is not integrated.
+- Sparse lighting alone, including both admission/overflow fixes, saved
+  2.97–7.11% and is selected. Reusing adjacent light-marking plane tests
+  saved only 0.056–0.188% and is not integrated.
+- Fresh current-core RTL trials of broad selective read waits and a smaller
+  depth-only tracker saved only 0.34–0.85% GPU service cycles. All four
+  colour/depth/register outputs were exact. The queue test passed 723,153
+  checks; the current cache passed 477,748. Directed quiet/contended tests
+  preserved full output, write order, fences, resets and posted-write hazards.
+  Frame 80 depth-gate waits fell from 313,785 to 125,050 cycles, but depth
+  response waits rose from 500,390 to 657,320: most waiting moved downstream.
+  Neither variant was promoted or sent to Quartus. Added dependency hardware
+  is not justified by this result on the current 1,847/1,848-LAB core, which
+  already fails 100 MHz timing. No timing gate was weakened.
+
+The CPU model is scalar and OS25-derived with OS30 cache sizes, a fixed guest
+clock, instantaneous texture uploads and functional sound services. It does
+not model physical Vexii time, kernel scheduling or coupled CPU/GPU/audio/
+scanout contention. Its GPU records commands without rasterizing; the stated
+four RTL samples are a separate visual check with resident textures, cold
+caches and maximal producer rate. Live is a short forward walk, not prolonged
+combat. Independent GPU service savings must not be added to CPU percentages.
+
+Remaining CPU cost is concentrated in triangle emission (11.58–14.81%),
+GL buffer application (7.63–11.09%), cached triangle processing (6.78–9.11%)
+and alias model preparation (4.96–7.66%). Inlining changes symbol attribution;
+whole-frame paired totals remain the performance gate. GPU depth/cache memory
+service is still a separate limit. Larger gains need architectural work and
+physical profiling, not more cache capacity or blindly removed waits.
+
+Staged package:
+  build/experimental/quake2-all-20261014/deployment/
+  build/experimental/quake2-all-20261014/quake2-all-experimental-update.zip
+Normal ELF: 762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac
+Profile ELF: 53341f8e498b006e96b1a04177de532af65f1c8c7ac7a5865daf6fb8dd6ee92e
+Core: a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1
+ZIP: 409210d30d6d7e98a56051cd2e21ca0f2c852a95618381c37fd842029592274b
+
+The installer and core are unchanged. The previously authorized experimental
+core is configured at 100 MHz but retains -1.038 ns worst setup slack; this
+application update does not qualify FPGA timing or physical stability. Older
+normal/experimental packages are preserved. Independent audit verifies the
+seven-file ZIP, both builds, all selected source pins and 113 protected older
+artifacts. Normal/profile install and restore tests preserve unrelated files;
+wrong OS pairing is rejected before writing. No game assets are included.
+
+Not deployed: /run/media/alberto/POCKETDEV is absent here. The check-only
+preflight changed no files. Install from a terminal with card access:
+  python3 /home/alberto/Repos/Quake2/build/experimental/quake2-all-20261014/deployment/install.py
+Choose the usual Quake2 / thinkelastic.quake2 core (1.0.2-gpu). The installer
+verifies the existing OS/loader pairing and backs up the three replaced files;
+PAKs, settings, saves and launch entries are preserved.
+
+Durable evidence: docs/measurements/quake2-all-20261014/ and sibling JSON.
+It includes selected preimages/patch, compact profiles and comparisons,
+target fixtures, GPU trial source/replay recipes, rejection evidence and
+compressed complete colour/depth outputs. Full working inputs remain under
+/tmp/quake2-all-20261014; completed experiment captures were losslessly gzip-
+archived and rebuildable object directories removed after a temporary quota
+failure. The final build and checks were rerun successfully after recovery.

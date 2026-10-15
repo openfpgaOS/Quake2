@@ -1,0 +1,28 @@
+{
+  "game": {
+    "elf_sha256": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+    "frames": 140,
+    "stop_reason": "frame limit",
+    "memory_hazards": 0,
+    "invariant_errors": 0,
+    "ring_overflows": 0,
+    "advisory_worst_case_hazards": 0,
+    "renderer_initializations": 1,
+    "demo2_loads": 0,
+    "demo1_loads": 1,
+    "config_write_supported": false
+  },
+  "final-navigation": {
+    "elf_sha256": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+    "frames": 1100,
+    "stop_reason": "frame limit",
+    "memory_hazards": 0,
+    "invariant_errors": 0,
+    "ring_overflows": 0,
+    "advisory_worst_case_hazards": 9603,
+    "renderer_initializations": 2,
+    "demo2_loads": 2,
+    "demo1_loads": 0,
+    "config_write_supported": false
+  }
+}

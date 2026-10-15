@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "label": "combined-final",
+  "elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 4834583.0264705885,
+      "words_per_frame": 36137.07352941176
+    },
+    {
+      "workload": "sound",
+      "steady_frames": 100,
+      "cycles_per_frame": 5853759.64,
+      "words_per_frame": 45483.03
+    },
+    {
+      "workload": "live",
+      "steady_frames": 100,
+      "cycles_per_frame": 5094101.02,
+      "words_per_frame": 31490.0
+    }
+  ]
+}

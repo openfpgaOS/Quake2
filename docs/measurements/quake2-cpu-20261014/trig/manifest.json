@@ -1,0 +1,40 @@
+{
+  "production_files": [
+    "src/quake2/Makefile",
+    "src/quake2/src/common/header/of_mathf.h",
+    "src/quake2/openfpga/of_trig.c"
+  ],
+  "baseline_elf": "/tmp/quake2-cpu-opt-20261014/baseline-obj/app.elf",
+  "candidate_elf": "/tmp/quake2-cpu-opt-20261014/trig/obj/app.elf",
+  "files": {
+    "src/quake2/Makefile": {
+      "before": "af18bb2ba1b70482a7b7fe44d7e6ce4ab941aaff9b3c4ae3c3df993c215b0fc6",
+      "after": "510c5300e4029b382b02ead7c0c0e8f0167d5cf76bf2a100bcba73134350b05d"
+    },
+    "src/quake2/src/common/header/of_mathf.h": {
+      "before": "38fcd7bff8ea3aa52ebfa8b464b2b13aa05fe96b67ff279b317f1672b94016d8",
+      "after": "28c64652c2e87f9b61d9adf33fec10e348443bb9f17da9d799013fd4064c1ca5"
+    },
+    "src/quake2/openfpga/of_trig.c": {
+      "before": null,
+      "after": "61d4811430af918f7ec367ea60e864982ac9bb73ec98a72a27f71eec4aacb870"
+    }
+  },
+  "baseline_elf_sha256": "3a06cbc8e71d9257f91307fa43562f621ad2d56891e8ee5738366c3483a41935",
+  "candidate_elf_sha256": "fce08015662e17831547b3573b17f5e501719db03bde5535da23ffc858ab53a4",
+  "patch_sha256": "bd349821335af53175d6e453b3993c07ad5d4d728358ac50df6dd394e6ab64bd",
+  "memory": {
+    "cache_entries": 128,
+    "cache_entry_bytes": 20,
+    "cache_array_bytes": 2560,
+    "victim_bytes": 64,
+    "function_pointer_bytes": 12,
+    "text_before": 1219892,
+    "text_after": 1219468,
+    "data_before": 99428,
+    "data_after": 99436,
+    "bss_before": 9790880,
+    "bss_after": 9790880,
+    "bss_note": "Cache occupies 2624 B; section size unchanged because of internal linker alignment. No heap-address normalization was used."
+  }
+}

@@ -1,0 +1,10 @@
+--- a/src/quake2/src/client/refresh/gl1/gl1_light.c
++++ b/src/quake2/src/client/refresh/gl1/gl1_light.c
+@@ -773,7 +773,6 @@
+ 				if (sd < 0) sd = -sd;
+ 				if (td < 0) td = -td;
+ 				/* Match the full builder before adding the integer distances. */
+-				if (sd >= fminlight || td >= fminlight) continue;
+ 				fdist = sd > td ? sd + (td >> 1) : td + (sd >> 1);
+ 				if (fdist < fminlight)
+ 					for (int c = 0; c < 3; c++) values[k][c] += (frad - fdist) * dl->color[c];

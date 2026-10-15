@@ -1,0 +1,48 @@
+{
+  "finding": "Latest installation replaced a later native6/tiny-audio app/core pair with the older world-geometry app/core generation.",
+  "backup_verified": true,
+  "backup": "/home/alberto/Repos/Quake2/build/experimental/quake2-other-20261014/deployment/backups/before-20261014T233328Z-z8rlmdmz",
+  "predecessor": {
+    "Assets/quake2/common/quake2.elf": "10581bdb05e98c87dcd08abb2798549267793920f6c91e1c6be964b0dd9fb636",
+    "Cores/thinkelastic.quake2/os30.rbf_r": "7c7021e65b0bf02b5522be9b184bb9e36497f989f403149b9f98fe1ebbe82551",
+    "Cores/thinkelastic.quake2/core.json": "d780a23ad7138584f2eaeca67c072537f8b1df0a9cbf61ee169b5514e9a63af8"
+  },
+  "exact_export_match": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013",
+  "predecessor_metadata": {
+    "version": "1.0.6-native6",
+    "date_release": "2026-10-13"
+  },
+  "replaced_with_metadata": {
+    "version": "1.0.2-gpu",
+    "date_release": "2026-10-11"
+  },
+  "predecessor_features": [
+    "GPU native MD2 mesh jobs, opcode0x60/status12, app OFQ2_CAP_NATIVE_MESH and OFGL_DrawNativeAlias",
+    "GPU particle billboards, context0x61/billboard0x62/status13, app OFQ2_CAP_PARTICLES and OFGL_DrawNativeParticleBillboards",
+    "Full32-voice audio plus app opt-in SCF1 immutable-sample cache",
+    "I-cache64KiB/D-cache64KiB, seed16"
+  ],
+  "current_app_missing_native_paths": true,
+  "physical_prior_evidence": {
+    "recovery_core_deployed_utc": "2026-10-14T18:57:27.824948+00:00",
+    "user_confirmation_recorded_utc": "2026-10-14T19:10:36.890444+00:00",
+    "user_statement": "performance is back",
+    "agent_instrumented_FPS": false
+  },
+  "latest_install_utc": "2026-10-14T23:33:28.316863+00:00",
+  "root_cause_scope": "The predecessor mismatch and removed features are verified. The exact fraction of the reported half-speed slowdown attributable to each removed feature is not measured. Both cores still configure100MHz and lack timing closure; timing estimates are not runtime frequencies.",
+  "deployment_guard_gap": "Installer validated OS/loader and launcher names but accepted any installed app/core hashes. Package audit proved internal correctness and backup/restore, not that the package superseded the physical installed generation.",
+  "recovery_recommendation": "Restore all three verified files from this exact backup; do not mix the old app with the native6 core or restore only one component. No restore performed by this read-only review.",
+  "future_gate": "Pin and compare installed app/core/metadata before replacement, preserve native ABI features, and benchmark against actual deployed10581/7c7021 pair before proposing a replacement.",
+  "source_references": {
+    "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/qualification.json": "0644d10f8672318f42187cbf0c3e6616ed673eb9d2ac30647912091272ef8e75",
+    "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/README.txt": "115032eea99e75d63f4a5f42abb70978794c70553869068b56abc3e643d6a8e4",
+    "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/app/manifest.json": "40ce036cdd3ac724868217d4f763185100b5dd445ac28e4a8d7b729c8de9d8a0",
+    "/home/alberto/Repos/openfpgaCore/docs/measurements/os30-icache32-20261013/HARDWARE-REGRESSION-20261014.json": "e36b7ba629e6002ce6f912b95233b4176673f546e4ab4b85604b0b7ad200cbf8",
+    "/home/alberto/Repos/openfpgaCore/docs/measurements/os30-icache32-20261013/hardware-regression-20261014/pocket-confirmation.json": "e46139b90a8e068ebad3a137e82dbfe46f8f2740031f42662c455e069c05e582",
+    "/home/alberto/Repos/openfpgaCore/docs/measurements/os30-icache32-20261013/hardware-regression-20261014/completion.json": "b9451b8955347d179cdabdf3763cf1a999a18fcbfd532485f0fc45c3bdc0bf70",
+    "/home/alberto/Repos/Quake2/build/experimental/quake2-other-20261014/deployment/backups/before-20261014T233328Z-z8rlmdmz/receipt.json": "05460645d0b5324d2a38292e1799a00a555bae6c650bdf7873c9af5dafb95f28",
+    "/home/alberto/Repos/Quake2/build/experimental/quake2-other-20261014/deployment/backups/before-20261014T233328Z-z8rlmdmz/Cores/thinkelastic.quake2/core.json": "d780a23ad7138584f2eaeca67c072537f8b1df0a9cbf61ee169b5514e9a63af8"
+  },
+  "writes": "This private report only; no source, sibling or physical-card writes."
+}

@@ -1,0 +1,22 @@
+{
+  "/home/alberto/Repos/Quake2/.obj/quake2-gpu-20261011/app.elf": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2": null,
+  "/home/alberto/Repos/Quake2/build/diagnostics/quake2-gpuprofile.elf": "5e883b6bcd444deab17557965d44a9db203c45f2b78421d71a75480b00ccd87c",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Assets/quake2/common/bank.ofsf": "605fc6c6df4c3f7250854744475e9ed0a9c30e80353edab1454695f7ba8584c6",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Assets/quake2/common/config.cfg": "907330935a4da2ad8ebf0d513e754a967a93b010f86370bb30700b7086d553c5",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Assets/quake2/common/os.bin": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Assets/quake2/common/quake2.elf": "325145993d027d237bb8be872bed540f8998094145d78cb8fe99ea8298155183",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Assets/quake2/common/quake2.ini": "bd5f841a032af344687444ff734aad0a4edbba56309c9347b9dc214584860869",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Assets/quake2/thinkelastic.quake2/quake2.json": "4ed13d23c436cfefda723b95451bdd22700e027ba4b0e37e2d4920c351a140cc",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/audio.json": "64993a5e54ccec690f8ef50234a4a2e575f09ea69fd996fbd3852af3776b30da",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/core.json": "8e9bafd6a4498a3a451401e891719d3707673b5ab5943916c0b2d96bbaefcd52",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/data.json": "5da965a32d5f6227fd15c01a0c1e61eb174e17e197f31ffa6a84e609c95be20c",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/input.json": "b3d2157dced73cad5285634e92276566cc11111a9d92cc6a36e83ed8deb4e281",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/interact.json": "b6e05b85dab955cea6c70921749bb1f57ba417643b57b8d784623418d775a9ca",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/loader.bin": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/os30.rbf_r": "b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/variants.json": "93bedfd28d1160474d79025a1bcaa10cdee8396699851d3ea3d747746a41e3ed",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Cores/thinkelastic.quake2/video.json": "9b6ad53f1be0cfb7b1d625024f7386bb039b5a19465b462714bcaf935e85a2ed",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/Platforms/quake2.json": "e5096bea67d29e47575df908f52ef777acea4eb9dafd1895328f1602792e6320",
+  "/home/alberto/Repos/Quake2/build/pocket/quake2/mister/external_files.csv": "593aae19a068c9531d3f26bb31c108561718d86ff9fd83538217aacf95f03950"
+}

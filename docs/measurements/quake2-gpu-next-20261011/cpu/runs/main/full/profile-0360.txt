@@ -1,0 +1,377 @@
+qsim profile
+elf: /tmp/quake2-gpu-20261011/bench/elf/world-leaf-v6.elf
+elf_sha256: 53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e
+argv: quake2.elf
+instructions: 1553679817  est_cycles: 2801943968 (1.803 cycles/insn)  unattributed insns: 0
+
+approximate timing model (os30 config; qsim os25-derived latencies)
+  instructions                       1553679817
+  est_cycles                         2801943968   (1.8034 /insn)
+ instruction cache
+  line_changes                        144655901   (0.0931 /insn)
+  icache_miss_sdram                      689742   (0.0004 /insn)
+  icache_miss_bram                            0   (0.0000 /insn)
+  icache_inflight_waits                    2237   (0.0000 /insn)
+  nl_prefetch_cmds                            0   (0.0000 /insn)
+  nl_prefetch_fills                           0   (0.0000 /insn)
+ data cache
+  loads                               318469463   (0.2050 /insn)
+  stores                              154954790   (0.0997 /insn)
+  dcache_load_miss                      5092047   (0.0033 /insn)
+  dcache_store_miss                     2326407   (0.0015 /insn)
+  dcache_writebacks                     3321067   (0.0021 /insn)
+  dcache_inflight_waits                       0   (0.0000 /insn)
+  storebuf_load_hazards                  139761   (0.0001 /insn)
+  storebuf_full                          326966   (0.0002 /insn)
+  cbo_ops                                     0   (0.0000 /insn)
+  cbo_redo                                    0   (0.0000 /insn)
+  uncached_bram                               2   (0.0000 /insn)
+  uncached_mmio                        16272781   (0.0105 /insn)
+  uncached_cram                               0   (0.0000 /insn)
+  uncached_sdram_alias                  1235549   (0.0008 /insn)
+  misaligned_load_store                       0   (0.0000 /insn)
+ control flow
+  cond_branches                       171390339   (0.1103 /insn)
+  cond_taken                           77968221   (0.0502 /insn)
+  cond_mispredicts                      8303925   (0.0053 /insn)
+  btb_alias                             1971748   (0.0013 /insn)
+  jal                                  27052406   (0.0174 /insn)
+  jalr                                 11536369   (0.0074 /insn)
+  returns                              10050373   (0.0065 /insn)
+  jump_mispredicts                      2501374   (0.0016 /insn)
+  ras_mispredicts                        820443   (0.0005 /insn)
+  btb_taken_redirects                 108353117   (0.0697 /insn)
+ multi-cycle ops
+  div_rem                               8602851   (0.0055 /insn)
+  fdiv                                  1678793   (0.0011 /insn)
+  fsqrt                                   13398   (0.0000 /insn)
+  fcvt_to_int                          12888483   (0.0083 /insn)
+ penalty cycles
+  icache                               21782259   (0.0140 /insn)
+  nl_prefetch                                 0   (0.0000 /insn)
+  dcache                              376822388   (0.2425 /insn)
+  store_buffer                         25882910   (0.0167 /insn)
+  uncached_io                         101132697   (0.0651 /insn)
+  cbo                                         0   (0.0000 /insn)
+  misaligned_traps                            0   (0.0000 /insn)
+  mispredict                           86442392   (0.0556 /insn)
+  btb_taken                           216706234   (0.1395 /insn)
+  dependency_stalls                   323905823   (0.2085 /insn)
+    dep:load                          126071165   (0.0811 /insn)
+    dep:mul                             6819944   (0.0044 /insn)
+    dep:div                                4279   (0.0000 /insn)
+    dep:fcvt_to_int                     7732362   (0.0050 /insn)
+    dep:fcmp/fclass/fmv                 8858530   (0.0057 /insn)
+    dep:fadd/fsub                      16800811   (0.0108 /insn)
+    dep:fmul                           30194853   (0.0194 /insn)
+    dep:fmadd*                         90479104   (0.0582 /insn)
+    dep:fdiv/fsqrt                       570715   (0.0004 /insn)
+    dep:fsgnj/fmin/fmax                11256790   (0.0072 /insn)
+    dep:flw                            16529897   (0.0106 /insn)
+    dep:fcvt_to_float                   8587373   (0.0055 /insn)
+  div_extra                            53799738   (0.0346 /insn)
+  fdiv_extra                           28539481   (0.0184 /insn)
+  fsqrt_extra                            361746   (0.0002 /insn)
+  f2i_extra                            12888483   (0.0083 /insn)
+
+== functions by self est_cycles (top 80 of 463) ==
+function                              self_insns   %ins    self_cycles   %cyc  cyc/i  icache_ms  dcache_ms    mispred       calls tailcalls
+ofgl_TexImage2D.lto_priv.0             203300714  13.09      286999109  10.24   1.41       1008     260966     418854         291         0
+ofgl_emit_ctri.isra.0                  149698545   9.64      249780693   8.91   1.67      10367     349483     544223        9564    520364
+ofgl_cached_tri.lto_priv.0             102223617   6.58      146643048   5.23   1.43       8584       5320     909474      893543    149925
+ofgl_alias_cvert.lto_priv.0             91389216   5.88      131569285   4.70   1.44       1795     276515     846454     2509407         0
+R_DrawAliasModel                        44075637   2.84      117152850   4.18   2.66      72061     345037     439472       10680         0
+R_LightScaleTexture                     67776519   4.36      111499987   3.98   1.65         11     151201        709         243         0
+R_ApplyGLBuffer                         61825091   3.98      106869884   3.81   1.73      19301     128643     553343       28380         0
+R_RenderView                            20699820   1.33       83625298   2.98   4.04      36981     827224     280994         356         0
+ofgl_project_cvert                      51068073   3.29       82762651   2.95   1.62       3707       7000       2402      740117         0
+ofgl_cvert                              61388076   3.95       82258493   2.94   1.34        981     135486      82319      449775         0
+__muldf3                                67326169   4.33       79496197   2.84   1.18      17976        862     304908      320437         0
+OFGL_DrawWorldPolys.constprop.0         33175823   2.14       79114382   2.82   2.38      23001     199988     214082       17780         0
+R_BuildLightMap                         37703772   2.43       66779104   2.38   1.77       3450     130022     257212       19753         0
+R_RecursiveWorldNode.lto_priv.0         18507915   1.19       65989593   2.36   3.57       5488     537120     498168       90767         0
+LoadPCX                                 39711917   2.56       61990413   2.21   1.56         56      25555     109745         125         0
+CL_AddEntities.part.0                   12954695   0.83       59063067   2.11   4.56      20694     525487      67327         356         0
+ofgl_lm_store                           41207428   2.65       58198539   2.08   1.41        798     240005      27805           0       626
+ofgl_fetch_attrs                        32306417   2.08       57269372   2.04   1.77       1374      57509      92779      751433         0
+Mod_ForName                             29520153   1.90       56500945   2.02   1.91        475     121983     284516         123         0
+ofgl_setup_tri_state                    34710918   2.23       53788506   1.92   1.55      13930      72037     205201      107089         0
+R_Upload8                               29273369   1.88       50159765   1.79   1.71        726     203209      10261         231         0
+OFQ2_TexCreate                          12007002   0.77       44663609   1.59   3.72         15     129819       2177         237         0
+ofgl_blit_rect                           9888048   0.64       41143575   1.47   4.16       3901      86711     135831        2808       357
+memcpy                                  21750602   1.40       41114205   1.47   1.89       1624     283707     203128      234721      1246
+ofgl_world_project_original.isra.0      24731142   1.59       38400684   1.37   1.55       4638        169      59342       96050         0
+R_MarkLeaves                             4895963   0.32       35764285   1.28   7.30       1425     444944     192999         356         0
+memset                                  15430720   0.99       32568437   1.16   2.11        368     251755      36543      143863      2753
+ofgl_box_bounds                         10100908   0.65       31433752   1.12   3.11       1783     122714      27039       96744         0
+strcmp                                   6501944   0.42       22590440   0.81   3.47        356     115215     257756      439582         0
+__adddf3                                13390164   0.86       18759996   0.67   1.40       4283         44     311172      124808         0
+randk                                   14956746   0.96       18359700   0.66   1.23       1465      23970      94258      184661         0
+DoMD4                                   15771360   1.02       15837574   0.57   1.00         22          0          2       32857         0
+R_RecursiveLightPoint                    2732916   0.18       14830867   0.53   5.43       3607     112068      55152       11149         0
+R_Upload32                               8492275   0.55       14807501   0.53   1.74       1160      43677       1548         243         0
+BoxOnPlaneSide.part.0                    6599570   0.42       14527298   0.52   2.20          4      30709     174330      212505         0
+R_RenderLightmappedPoly.lto_priv.0       3128510   0.20       12715438   0.45   4.06        754     104989     178110       92015         0
+__subdf3                                 8542568   0.55       12486873   0.45   1.46      26919         17     110692       78856         0
+CL_Frame.part.0                          1160827   0.07       12220668   0.44  10.53      15635     136449      33972         366         0
+memcmp                                   8694042   0.56       11644728   0.42   1.34        141       3342      31664       24047         0
+ofgl_begin3d.lto_priv.0                  5217845   0.34       11459689   0.41   2.20      22777      37938      70254       22888         0
+ofgl_clipped_tri                         5932595   0.38       11412228   0.41   1.92       5148       4814      61467           0      5898
+R_FloodFillSkin                          6522895   0.42        9523695   0.34   1.46         12       8675      38214          61         0
+Cvar_FindVar.lto_priv.0                  2133561   0.14        8194078   0.29   3.84       1080      62784       3747        1566         0
+PerformMD4.lto_priv.0                    5914282   0.38        7780728   0.28   1.32         21      32861         16           1         0
+ofgl_tri3d                               6146925   0.40        7693326   0.27   1.25        560         26       1473      149925         0
+printf_core                              4082333   0.26        7689754   0.27   1.88       8956       3540     159266       18236         0
+R_MarkSurfaceLights                      1201366   0.08        7022542   0.25   5.85        340      61632      32010       16945         0
+strcasecmp                               3750634   0.24        6611032   0.24   1.76          7       4365      39483       15381     23485
+stbi__convert_format.lto_priv.0          3947922   0.25        6361501   0.23   1.61         27      43030       1580           0         6
+R_MarkLights.constprop.0                 1235386   0.08        6194176   0.22   5.01        177      53309      34798       17464         0
+ofgl_DrawArrays.lto_priv.0               2559889   0.16        6181346   0.22   2.41       4284       2327       6798         736         0
+R_FindImage                              2783864   0.18        5794680   0.21   2.08       2716       6617     221654        5073         6
+ofgl_world_prepare                       2396585   0.15        4956426   0.18   2.07       7751       9011      14900       40289         0
+stbi__tga_load.constprop.0               2768862   0.18        4860365   0.17   1.76         53      15388        129           6         0
+RDraw_PicScaled                          2202194   0.14        4495882   0.16   2.04       1792       9731       5174        2602         0
+Qcommon_Init.constprop.0                 3947921   0.25        4378643   0.16   1.11       1247      17959       2071           1         0
+CL_ParticleEffect                        1333660   0.09        4334880   0.15   3.25        678      21358      10610         270         0
+SV_InitGame                              3934977   0.25        4224651   0.15   1.07         33      16645        323           1         0
+CL_ParseDelta                            1696783   0.11        4045308   0.14   2.38       5620      32093      14633       12294         0
+__truncdfsf2                             2379968   0.15        3960405   0.14   1.66       1030          0     136743       45341         0
+CL_DeltaEntity.constprop.1               1544428   0.10        3831000   0.14   2.48       2918      27151       6126        7069         0
+CL_ParseEntityBits                       1942867   0.13        3466607   0.12   1.78        364        731      48608        7864         0
+RDraw_PicScaledCol                       1829913   0.12        3446252   0.12   1.88       2854       5421       8957         356         0
+__sindf                                  1709680   0.11        3360038   0.12   1.97      18034       3044      53106        1057     18823
+CM_LoadMap.part.0                        1734308   0.11        3168950   0.11   1.83         49      16402       6251           1         0
+ofgl_mat_postmul                         2356257   0.15        2963246   0.11   1.26        869        433      19300       11373      1425
+FS_FOpenFile                             1751649   0.11        2949990   0.11   1.68       3052       3688      33441        1496         0
+sift                                     1897747   0.12        2849350   0.10   1.50       1785        855      54012       12306      9192
+calloc                                   1172513   0.08        2740335   0.10   2.34         18      17427       4775        2269         0
+R_LoadPic                                 533460   0.03        2738359   0.10   5.13       1905      24811       6063         279         0
+__cosdf                                  1624830   0.10        2737421   0.10   1.68       3794       3344      33833       10387      9428
+CL_ParseFrame                             978950   0.06        2735718   0.10   2.79      17572       7515      28696         356         0
+CL_DeltaEntity.constprop.0               1084890   0.07        2646929   0.09   2.44       2840      18638       3527        5046         0
+R_DrawBrushModel                          417311   0.03        2635571   0.09   6.32       5856      21878      16879        1546         0
+SCR_UpdateScreen                          213547   0.01        2535667   0.09  11.87      14563      19822      27229         374         0
+CL_PMpointcontents                        381804   0.02        2515273   0.09   6.59       3405      20059      12345         355         0
+Cvar_Get                                  590933   0.04        2430296   0.09   4.11       1820       5775     160029        1351         0
+cycle                                    1341177   0.09        2306032   0.08   1.72        714          1      55039       30690         0
+SCR_ExecuteLayoutString                   744976   0.05        2290910   0.08   3.08       8397       6589      36777         356         0
+COM_Parse                                1295045   0.08        2265388   0.08   1.75       1084       2901      44075       26350         0
+
+== soft-float helpers (libgcc) ==
+helper                         calls tailcalls     self_insns    self_cycles
+__muldf3                      320437         0       67326169       79496197
+__adddf3                      124808         0       13390164       18759996
+__subdf3                       78856         0        8542568       12486873
+__truncdfsf2                   45341         0        2379968        3960405
+__extendsfdf2                  43278         0        1471454        1930645
+__divdf3                        1441         0         306374         823970
+__gtdf2                         2049         0          57534         272266
+__ltdf2                         2049         0          57614         227306
+__multf3                         217         0         135617         169849
+__fixdfsi                       2049         0          57372         157210
+__trunctfdf2                     639         0          56844          87075
+__floatsidf                     1553         0          49696          82859
+__addtf3                         110         0          30004          42962
+__subtf3                          32         0           8898          17233
+__floatunsitf                    183         0           9951          12352
+__floatsitf                      140         0           8685          11887
+__extenddftf2                    161         0           7866          10162
+__divtf3                           5         0           3890           6872
+__netf2                           44         0           1760           2968
+__lttf2                           30         0           1110           1879
+__gttf2                           11         0            440            947
+__trunctfsf2                       3         0            225            519
+TOTAL                         623436                               118562432 (4.23% of cycles)
+
+== soft-float calls by caller ==
+caller                             helper                     calls
+__sindf                            __muldf3                  159040
+__cosdf                            __muldf3                  138705
+__cosdf                            __adddf3                   59445
+__sindf                            __adddf3                   39760
+__sindf                            __subdf3                   39760
+__sindf                            __truncdfsf2               19880
+__cosdf                            __subdf3                   19815
+__cosdf                            __truncdfsf2               19815
+cosf                               __extendsfdf2              18823
+sinf                               __extendsfdf2              18823
+__tandf                            __muldf3                   14230
+__tandf                            __adddf3                    8538
+sinf                               __adddf3                    7635
+cosf                               __adddf3                    7366
+cosf                               __subdf3                    6337
+__rem_pio2f                        __muldf3                    6147
+__rem_pio2f                        __subdf3                    6147
+sinf                               __subdf3                    6068
+R_SetPerspective                   __truncdfsf2                3560
+R_SetPerspective                   __muldf3                    2136
+__rem_pio2f                        __adddf3                    2049
+__rem_pio2f                        __extendsfdf2               2049
+__rem_pio2f                        __fixdfsi                   2049
+__rem_pio2f                        __gtdf2                     2049
+__rem_pio2f                        __ltdf2                     2049
+R_SetPerspective                   __extendsfdf2               1424
+R_SetPerspective                   __floatsidf                 1424
+tanf                               __extendsfdf2               1423
+__tandf                            __truncdfsf2                1423
+R_SetPerspective                   __divdf3                     712
+__tandf                            __divdf3                     711
+tanf                               __subdf3                     711
+strtod                             __trunctfdf2                 639
+R_ApplyGLBuffer                    __extendsfdf2                356
+R_RenderView                       __extendsfdf2                356
+CL_Frame.part.0                    __truncdfsf2                 356
+Cvar_AddToList                     __truncdfsf2                 265
+decfloat                           __multf3                     199
+decfloat                           __floatunsitf                183
+decfloat                           __extenddftf2                161
+decfloat                           __floatsitf                  140
+decfloat                           __floatsidf                  129
+decfloat                           __muldf3                     129
+decfloat                           __addtf3                     110
+scalbn                             __muldf3                      32
+decfloat                           __subtf3                      32
+fmodl                              __lttf2                       30
+fmodl                              __netf2                       30
+ofgl_Frustumf.lto_priv.0           __extendsfdf2                 18
+ofgl_Frustumf.lto_priv.0           __muldf3                      18
+ofgl_Frustumf.lto_priv.0           __truncdfsf2                  18
+scalbnl                            __multf3                      16
+decfloat                           __netf2                       14
+ofgl_Frustumf.lto_priv.0           __adddf3                      12
+ofgl_Frustumf.lto_priv.0           __divdf3                      12
+ofgl_Frustumf.lto_priv.0           __subdf3                      12
+decfloat                           __gttf2                       11
+VID_MenuInit                       __truncdfsf2                   7
+ofgl_Orthof.lto_priv.0             __divdf3                       6
+ofgl_Orthof.lto_priv.0             __extendsfdf2                  6
+ofgl_Orthof.lto_priv.0             __subdf3                       6
+ofgl_Orthof.lto_priv.0             __truncdfsf2                   6
+decfloat                           __divtf3                       5
+ofgl_Orthof.lto_priv.0             __adddf3                       3
+__isoc99_vfscanf                   __trunctfsf2                   3
+fmodl                              __multf3                       2
+Cvar_FullSet.isra.0                __truncdfsf2                   2
+Cvar_SetVar.lto_priv.0             __truncdfsf2                   2
+SV_InitGame                        __truncdfsf2                   2
+CL_PrepRefresh.part.0              __truncdfsf2                   1
+CL_SendConnectPacket               __truncdfsf2                   1
+SV_CheckForSavegame.lto_priv.0     __truncdfsf2                   1
+SV_Map                             __truncdfsf2                   1
+SV_SpawnServer                     __truncdfsf2                   1
+
+== libm functions ==
+function                       calls tailcalls     self_insns    self_cycles
+__sindf                         1057     18823        1709680        3360038
+__cosdf                        10387      9428        1624830        2737421
+sinf                           23143         0         695959        1889863
+cosf                           21094         0         659443        1814415
+__rem_pio2f                     2049         0         202851         656883
+__tandf                            0      1423         171468         496272
+atanf                            711         0          41238         254269
+tanf                            1423         0          36278         136382
+fmodl                             30         0          49334          64702
+fabsf                            711         0           1422          19254
+scalbnl                           16         0            976           1797
+scalbn                            32         0            736           1368
+acosf                              6         0            114            735
+atan2f                             3         0             83            371
+fabsl                             11         0            176            228
+sqrtf                              1         0              2             73
+
+== libm calls by caller ==
+caller                             function                   calls
+sinf                               __sindf                    11549
+cosf                               __cosdf                    10492
+AngleVectors                       cosf                        9504
+AngleVectors                       sinf                        9504
+sinf                               __cosdf                     9323
+cosf                               __sindf                     8331
+R_DrawAliasModel                   sinf                        6271
+ofgl_Rotatef.lto_priv.0            cosf                        5578
+ofgl_Rotatef.lto_priv.0            sinf                        5578
+R_DrawAliasModel                   cosf                        4222
+sinf                               __rem_pio2f                 2049
+RotatePointAroundVector            cosf                        1424
+RotatePointAroundVector            sinf                        1424
+tanf                               __tandf                     1423
+R_SetPerspective                   tanf                         712
+atanf                              fabsf                        711
+AngleVectors.constprop.1           cosf                         366
+AngleVectors.constprop.1           sinf                         366
+SCR_UpdateScreen                   atanf                        356
+SCR_UpdateScreen                   tanf                         356
+CL_CalcViewValues                  atanf                        355
+CL_CalcViewValues                  tanf                         355
+decfloat                           scalbn                        32
+decfloat                           fmodl                         30
+decfloat                           scalbnl                       16
+decfloat                           fabsl                         11
+CL_ParseTEnt                       acosf                          6
+CL_ParseTEnt                       atan2f                         3
+acosf                              sqrtf                          1
+
+== OS service calls (kernel cost not modelled) ==
+video_init                              1
+video_get_surface                     360
+video_flip                            360
+video_wait_flip                         3
+input_poll                            516
+input_get_state                      1548
+cache_flush_range                     239
+input_get_keyboard_state              516
+video_set_mode                          1
+video_get_mode                          1
+video_check_mode                        1
+
+== OS service calls by caller ==
+IN_Update                          svc:input_get_state                 1548
+IN_Update                          svc:input_get_keyboard_state         516
+IN_Update                          svc:input_poll                       516
+RI_EndFrame                        svc:video_flip                       357
+RI_EndFrame                        svc:video_get_surface                356
+OFQ2_TexCreate                     svc:cache_flush_range                237
+RI_InitContext                     svc:video_get_surface                  4
+RI_InitContext                     svc:video_flip                         3
+RI_InitContext                     svc:video_wait_flip                    3
+RI_InitContext                     svc:cache_flush_range                  1
+ofgl_begin3d.lto_priv.0            svc:cache_flush_range                  1
+RI_InitContext                     svc:video_check_mode                   1
+RI_InitContext                     svc:video_get_mode                     1
+RI_InitContext                     svc:video_init                         1
+RI_InitContext                     svc:video_set_mode                     1
+
+== ecalls (kernel cost not modelled) ==
+linux 25              1
+linux 34              2
+linux 56           4895
+linux 57            615
+linux 61              2
+linux 62           1232
+linux 63              2
+linux 65            687
+linux 66            130
+linux 96              1
+linux 214             3
+linux 215           962
+linux 222          1069
+linux 291             7
+linux 403             1
+vendor 0xC0DE0006/2         1083
+vendor 0xC0DE0006/3          536
+
+== GPU model ==
+gpu: batches=10005 words=12908963
+gpu:   op 0x02 count=359 payload_words=359 nop=0 pixels=0
+gpu:   op 0x11 count=714 payload_words=2142 nop=0 pixels=0
+gpu:   op 0x23 count=357 payload_words=714 nop=0 pixels=0
+gpu:   op 0x4a count=97011 payload_words=1649187 nop=0 pixels=0
+gpu:   op 0x4e count=529471 payload_words=9001007 nop=529471 pixels=0
+gpu:   op 0x50 count=429 payload_words=11154 nop=429 pixels=0
+gpu:   op 0x59 count=53439 payload_words=1268840 nop=53439 pixels=0
+gpu:   op 0x5b count=146890 payload_words=146890 nop=146890 pixels=0
+gpu: records=0 affine=0 persp=0 (constz=0 q29=0) passes=0 recips=0
+gpu: pixels=0 texels=0 cmap=0 cache_hits=0 cache_fills=0
+gpu: written=0 skip0=0 ztests=0 zfail=0 zwrites=0 transluc=0
+gpu: sched=eager publishes=10005 observations fence/rdptr/wait=360/3159/0 barriers=359/3159/0 barrier_px=0 wait_px=0 queue_max_words=4093
+gpu: clears=714 clear_bytes=109670400 fences=359 flips=0 tex_flushes=3 overflows=0

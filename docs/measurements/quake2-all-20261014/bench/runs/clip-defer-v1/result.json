@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "label": "clip-defer-v1",
+  "elf_sha256": "276f7e703f6bbda7ae09bab31f158471b8fe4f5ea94d8c2b8582d50937400de5",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 5157610.570588236,
+      "words_per_frame": 36137.07352941176
+    },
+    {
+      "workload": "sound",
+      "steady_frames": 100,
+      "cycles_per_frame": 6185557.77,
+      "words_per_frame": 45483.03
+    },
+    {
+      "workload": "live",
+      "steady_frames": 100,
+      "cycles_per_frame": 5614246.5,
+      "words_per_frame": 31490.0
+    }
+  ]
+}

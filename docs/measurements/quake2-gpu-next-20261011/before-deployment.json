@@ -1,0 +1,43 @@
+{
+  "created_at_utc": "20261012T022530Z",
+  "source": "/run/media/alberto/POCKETDEV",
+  "backup": "/home/alberto/Repos/Quake2/build/backups/quake2-before-gpu-20261012T022530Z",
+  "files": [
+    {
+      "path": "Assets/quake2/common/quake2.elf",
+      "sha256": "22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962",
+      "bytes": 1770312
+    },
+    {
+      "path": "Cores/thinkelastic.quake2/os30.rbf_r",
+      "sha256": "b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4",
+      "bytes": 2191068
+    },
+    {
+      "path": "Cores/thinkelastic.quake2/core.json",
+      "sha256": "8e9bafd6a4498a3a451401e891719d3707673b5ab5943916c0b2d96bbaefcd52",
+      "bytes": 769
+    },
+    {
+      "path": "Assets/quake2/common/config.cfg",
+      "sha256": "907330935a4da2ad8ebf0d513e754a967a93b010f86370bb30700b7086d553c5",
+      "bytes": 518
+    },
+    {
+      "path": "Assets/quake2/common/autoexec.cfg",
+      "sha256": "e06f5189f96fab0d284166605639e12df4fe9ad28b4ad3493f85aa233697f2f1",
+      "bytes": 696
+    },
+    {
+      "path": "Saves/quake2/common/config.cfg",
+      "sha256": "bfbccf861a6e26c7b159eefde392937c6203144396c27666061b274adbacb7ae",
+      "bytes": 4934
+    },
+    {
+      "path": "Saves/quake2/common/quake2.sav",
+      "sha256": "bcabd6f5e3478bdf34df5aa1d1fb765958c534b264fc355803b762aedae244a0",
+      "bytes": 3659
+    }
+  ],
+  "source_modified": false
+}

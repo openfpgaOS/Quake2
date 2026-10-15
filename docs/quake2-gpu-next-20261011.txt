@@ -1,0 +1,173 @@
+Quake2 experimental GPU deployment and next bottlenecks — 2026-10-11
+
+Deployment
+
+The user explicitly requested deploying the GPU version after disclosure that
+its new FPGA core misses 100 MHz setup timing. The selected v6 app and the
+best high-performance compiler trial are now packaged together. The FPGA
+remains configured at 100 MHz; this is an experimental build with -1.038 ns
+worst setup slack, not a timing-qualified release. No compiler/RTL or game
+implementation changes were made during this follow-up.
+
+Deployment from this assistant session is blocked. The user reports that the
+card is writable on the desktop, but findmnt/statvfs inside this session expose
+/run/media/alberto/POCKETDEV as read-only. Session policy also restricts writes
+to the Quake2 checkout and /tmp. The installer passed pairing/checksum checks
+then refused the read-only target without staging or replacing any card files.
+This does not establish that the physical card or the desktop mount is faulty.
+
+Run in a local terminal with writable card access:
+  python3 /home/alberto/Repos/Quake2/build/experimental/quake2-gpu-20261011/deployment/install.py
+
+The default target is /run/media/alberto/POCKETDEV; a different mount can be
+passed as the positional argument. After a successful copy and eject, launch
+the usual thinkelastic.quake2 / Quake2 core. Metadata version is 1.0.2-gpu.
+The OS still displays the configured 100 MHz. Startup GPU capabilities should
+show GEOMETRY=1 WORKER=1. No on-device boot, stability or FPS result is claimed.
+
+The update replaces only:
+  Assets/quake2/common/quake2.elf
+  Cores/thinkelastic.quake2/os30.rbf_r
+  Cores/thinkelastic.quake2/core.json
+
+Settings, saved settings, saves, PAKs, OS, loader and launch entries are kept.
+The installer verifies both binary hashes, loader/OS pairing, launch JSON and
+the INI's ELF selection. It saves and syncs a local backup, writes and verifies
+all temporary files, replaces the three destinations and checks them again.
+Caught replacement failures attempt rollback and report any remaining changed
+files. The three-file replacement is not atomic across power loss. The
+--restore option restores a backup made by this installer.
+
+The raw RBF was checked against the final compiled-build receipt before
+bit-reversing it, and reversing it back reproduces the raw input exactly.
+The default core build recipe still rejects timing failures; it has not been
+weakened by this explicitly requested experimental export.
+
+App SHA-256:
+  53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e
+Experimental reversed core SHA-256:
+  a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1
+The complete update ZIP and installer are under
+  build/experimental/quake2-gpu-20261011/
+
+Nine installer fixture checks pass: normal install and preservation, profile
+selection, exact restore, tampered payload refusal, wrong INI refusal,
+source-change refusal, read-only refusal, successful rollback after a failed
+replacement, and disclosure when rollback itself fails. These tests use a
+private temporary card and do not imply an actual SD deployment.
+
+Hardware profiling
+
+The optional --profile switch installs the diagnostic executable under the
+same quake2.elf filename. It keeps automatic launch selection unchanged.
+In active gameplay, wait at least five seconds and hold L+R while pressing
+Select to display the latest completed roughly two-second sample. Hide the
+panel before collecting another sample; menus/loading/pause reset sampling.
+The normal install command restores the uninstrumented executable.
+
+RING and FENC measure CPU time blocked on downstream GPU progress. COPY is
+command submission time and may include bus stalls. MODE CPU denotes CPU-ring
+transport, not software geometry rendering. FRAME includes the whole game,
+rendering, waits and presentation. FRAME minus the displayed categories is
+not pure CPU geometry time, and GPU work overlapping CPU work is not a wait.
+The existing panel uses software timers, not hardware utilization counters.
+The selected core omits optional RTL GPU_PROFILE counters; the SDK's old
+channel-utilization field names also do not match this phase10 core's optional
+SSP1 map. That API needs a signature/mapping fix before use in future profiling.
+
+Next CPU bottlenecks
+
+The largest remaining exclusive CPU symbol is ofgl_emit_ctri, including its
+inlined triangle preparation and command emission. Animated-model processing
+also remains substantial; the worker accelerates eligible BSP world geometry.
+
+Exclusive modeled CPU time           Main demo   Sound demo   Live movement
+ofgl_emit_ctri                         12.59%       13.84%        10.58%
+ofgl_cached_tri                         7.37%        8.32%         6.04%
+ofgl_alias_cvert                        6.57%        7.82%         4.96%
+R_DrawAliasModel                        5.85%        6.83%         4.30%
+Lighting group                         6.09%        5.13%        14.84%
+Software FP helpers + libm             6.63%        5.44%         4.02%
+
+These are distinct exclusive function groups, not inclusive call-tree sums.
+Main/sound/live use the same 340/100/100 steady frames as the GPU-migration
+comparison, after removing 20 startup frames. Sound and main cover different
+windows, so their difference does not measure audio overhead. LTO inlining
+also means individual symbol names can contain several kinds of source work.
+
+The strongest small next experiment is exact reuse of repeated trigonometric
+results. The source already calls sinf/cosf, but the RV32F library evaluates
+their polynomials using software double arithmetic. A private passive observer
+of unchanged v6 records actual arguments and rounding modes. A simulated
+64-entry two-way cache hits 60.07/62.85/71.41% of eligible nontrivial finite
+trig calls in the three workloads; 128 entries reaches 73.90/74.40/84.79%.
+That is a measured hit opportunity, not an implemented or measured speedup.
+Lookup cost, cache traffic and exact floating-point/exception behavior still
+need testing. Use existing libm results on misses, preserve input bits and
+rounding, and handle signed zero/nonfinite/fflags/errno correctly; do not
+quantize angles as a shortcut. All three passive-observer runs retain every
+command/framebuffer byte and the original modeled instruction/cycle totals.
+
+A larger triangle-path experiment is precomputing immutable per-triangle
+MD2 UV minima/rebasing/conversions, with skin-size and seam-aware keys. This
+could remove arithmetic from ofgl_emit_ctri; it requires memory-cost and
+exact-output measurement. The prior indexed GPU alias path and simple packet
+copy rearrangements regressed and should not be re-enabled without new evidence.
+For live gameplay, lighting input reuse is another target to measure; the
+redundant historical lightmap maintenance has already been removed.
+
+Next GPU bottlenecks and whole-game priority
+
+Four actual v6 frames replayed on the selected GPU RTL show this partition:
+  Dependent depth handling             34.26% of GPU service cycles
+  Triangle plane setup                 17.34%
+  Required color and depth clears      10.67%
+  Blend detours                         9.50%
+  Exposed perspective setup             9.14%
+  Waiting for queued texture results    6.20%
+  Other processing/control             12.89%
+
+Depth handling includes 18.10% waiting for read responses and 12.95% waiting
+for earlier writes to drain. The real render cache is active (92.04% lookup
+hits), but 85.04% of misses replace dirty lines. Exact address-aware dependency
+tracking/forwarding or better dirty-line locality is the next GPU experiment.
+The existing disabled selective-read-wait path is not proven ready to enable;
+all queued/staged/posted write hazards and exact output must remain correct.
+
+The geometry worker is already ahead of the rasterizer in these maximal-rate
+samples: the backend waits on its empty output for just 2–6 cycles per frame,
+while the worker spends 0.70–1.43 million cycles waiting for output space.
+More worker arithmetic throughput is therefore not the demonstrated GPU target.
+The two frames with a screen-wide color wash also spend about 590,000 cycles
+each on that pass (18–19% of those frames). A coherent sequential blend path
+could help; preserving the visual effect and RGB565 rounding is necessary.
+
+Frame    Modeled CPU cycles    Standalone GPU cycles    CPU/GPU ratio
+20             7,428,550              2,564,510               2.90
+80             6,996,140              3,270,910               2.14
+180            6,964,990              3,153,254               2.21
+300            4,409,785              2,274,280               1.94
+
+The matched command hashes, words and instruction counts establish that these
+are the same sampled frames. CPU triangle work remains the stronger overall
+optimization lead in these models. The CPU observer and GPU replay are
+independent; their times cannot simply be added or overlapped to predict FPS.
+Real contention, CPU-paced command gaps, texture uploads, CPU HUD blits and
+physical timing faults are not modeled. GPU percentages are not whole-game
+percentages or promised speedups. Pocket RING/FENC/COPY samples are needed to
+confirm the balance on hardware.
+
+For this profiling pass, one trailing eager color clear for the next frame was
+removed from each standalone capture. The remaining commands exactly match
+the independent frame-tagged trace, and current color/depth remain byte-exact.
+This corrects capture accounting; it is not an optimization to the game. The
+passive C++ observer reuses the compiled RTL and preserves all prior replay
+outputs, state counters and total cycles. Only four demo frames were sampled,
+with cold cache state, resident fast textures and no competing memory traffic.
+
+Evidence
+
+Deployment receipt, package checksums, backup identity, installer tests and
+the CPU/GPU analyses are in measurements/quake2-gpu-next-20261011/ and its
+parent quake2-gpu-next-20261011.json receipt. Large game traces and replay
+buffers stay under /tmp/quake2-gpu-next-20261011; they are not in the update ZIP.

@@ -1,0 +1,182 @@
+--- a/src/quake2/openfpga/of_gl1.c
++++ b/src/quake2/openfpga/of_gl1.c
+@@ -1306,7 +1306,7 @@
+ }
+ 
+ /* Read array element `i` and transform it into camera space. */
+-static inline __attribute__((always_inline)) const float *
++static inline __attribute__((always_inline)) void
+ ofgl_fetch_position(int i, ofgl_cvert_t *out)
+ {
+ 	const float *mv = OFGL_MV;
+@@ -1321,7 +1321,7 @@
+ 	out->x =   mv[0] * wx + mv[4] * wy + mv[8]  * wz + mv[12];
+ 	out->y = -(mv[1] * wx + mv[5] * wy + mv[9]  * wz + mv[13]);
+ 	out->z = -(mv[2] * wx + mv[6] * wy + mv[10] * wz + mv[14]);
+-	return v;
++	if (ofgl_batch_world) ofgl_world_project_original(v, out);
+ }
+ 
+ static inline __attribute__((always_inline)) void
+@@ -1347,8 +1347,7 @@
+ static inline __attribute__((always_inline)) void
+ ofgl_fetch_cvert(int i, ofgl_cvert_t *out)
+ {
+-	const float *v = ofgl_fetch_position(i, out);
+-	if (ofgl_batch_world) ofgl_world_project_original(v, out);
++	ofgl_fetch_position(i, out);
+ 	ofgl_classify_cvert(out);
+ }
+ 
+@@ -1489,8 +1488,7 @@
+ 	{
+ 		return &ofgl_vmemo[slot];
+ 	}
+-	const float *v = ofgl_fetch_position(i, &ofgl_vmemo[slot]);
+-	if (ofgl_batch_world) ofgl_world_project_original(v, &ofgl_vmemo[slot]);
++	ofgl_fetch_position(i, &ofgl_vmemo[slot]);
+ 	if (ofgl_batch_inside)
+ 		ofgl_vmemo[slot].clipcode = ofgl_vmemo[slot].viewcode = 0;
+ 	else
+@@ -2379,29 +2377,6 @@
+ 	return ofgl_box_bounds(ofgl_draw_center, ofgl_draw_extent, &min_z, &max_z) == 1;
+ }
+ 
+-/* cw is the bounded positive 24.8 depth accepted by the raw worker. Start
+- * with the hardware floating-point divider, then correct to the exact integer
+- * quotient. This avoids the RV32 software 64-bit division without changing a
+- * bit of the worker's depth or screen-coordinate convention. */
+-static uint32_t
+-ofgl_world_depth(uint32_t cw)
+-{
+-	const uint64_t numerator = UINT64_C(1) << 38;
+-	uint32_t q = (uint32_t)(0x1p38f / (float)cw);
+-	uint64_t product = (uint64_t)q * cw;
+-	while (product > numerator)
+-	{
+-		--q;
+-		product -= cw;
+-	}
+-	while (numerator - product >= cw)
+-	{
+-		++q;
+-		product += cw;
+-	}
+-	return q;
+-}
+-
+ /* Original BSP vertices on a GPU/CPU shared edge need identical screen
+  * coordinates and independent depth. Match the worker's fixed matrix and
+  * reciprocal here, while retaining float camera coordinates for CPU clipping.
+@@ -2412,45 +2387,37 @@
+ static int
+ ofgl_world_project_original(const float xyz[3], ofgl_cvert_t *v)
+ {
+-	int32_t q[3], cam[3];
+-	if (!(v->z >= 16.0f && v->z <= 4096.0f)) return 0;
+-	for (int j = 0; j < 3; j++)
+-	{
+-		float f = xyz[j] * 4.0f;
+-		if (!ofgl_finite(f) || f < -32768.0f || f > 32767.0f) return 0;
+-		q[j] = (int32_t)f;
+-		if ((float)q[j] != f) return 0;
+-	}
+-	for (int row = 0; row < 3; row++)
+-	{
+-		int64_t sum = 0;
+-		for (int j = 0; j < 3; j++)
+-			sum += (int64_t)ofgl_world_object.matrix[row][j] * q[j];
+-		/* Unsigned addition reproduces RTL wrapping without C overflow. */
+-		cam[row] = (int32_t)((uint32_t)(sum >> 16) +
+-			(uint32_t)ofgl_world_object.matrix[row][3]);
+-	}
+-	if (cam[2] < 4096 || cam[2] > 1048576 ||
+-		cam[2] < ofgl_world_object.near_clip) return 0;
+-	uint32_t depth = ofgl_world_depth((uint32_t)cam[2]);
+-	uint32_t zi = depth >> 6;
+-	int32_t rx = (int32_t)(((int64_t)cam[0] * zi) >> 16);
+-	int32_t ry = (int32_t)(((int64_t)cam[1] * zi) >> 16);
+-	int64_t px = (int64_t)ofgl_world_object.xcenter * 16 +
+-		(((int64_t)ofgl_world_object.xscale * rx) >> 12);
+-	int64_t py = (int64_t)ofgl_world_object.ycenter -
+-		(((int64_t)ofgl_world_object.yscale * ry) >> 16);
+-	/* Every GPU-eligible polygon is inside the viewport margin. Outside this
+-	 * representable CPU guard, preserve the established CPU clipping path. */
+-	if (px < -32752 || px > 32752 || py < -32752 || py > 32752) return 0;
+-	v->px = (int16_t)px;
+-	v->py = (int16_t)py;
+-	v->sx = (float)px * (1.0f / 16.0f);
+-	v->sy = (float)py * (1.0f / 16.0f);
+-	v->iw = 1.0f / v->z;
+-	v->depth = (int32_t)depth;
+-	v->projected_valid = 1;
+-	return 1;
++    int32_t q[3], cam[3];
++    if (!(v->z >= 16.0f && v->z <= 4096.0f)) return 0;
++    for (int j=0;j<3;j++) {
++        float f=xyz[j]*4.0f;
++        if (!ofgl_finite(f) || f < -32768.0f || f > 32767.0f) return 0;
++        q[j]=(int32_t)f;
++        if ((float)q[j]!=f) return 0;
++    }
++    for (int row=0;row<3;row++) {
++        int64_t sum=0;
++        for (int j=0;j<3;j++)
++            sum+=(int64_t)ofgl_world_object.matrix[row][j]*q[j];
++        /* uint32 addition reproduces RTL wrapping without signed C overflow. */
++        cam[row]=(int32_t)((uint32_t)(sum>>16)+(uint32_t)ofgl_world_object.matrix[row][3]);
++    }
++    if (cam[2] < 4096 || cam[2] > 1048576 || cam[2] < ofgl_world_object.near_clip) return 0;
++    uint32_t depth=(UINT64_C(1)<<38)/(uint32_t)cam[2];
++    uint32_t zi=depth>>6;
++    int32_t rx=(int32_t)(((int64_t)cam[0]*zi)>>16);
++    int32_t ry=(int32_t)(((int64_t)cam[1]*zi)>>16);
++    int64_t px=(int64_t)ofgl_world_object.xcenter*16+
++        (((int64_t)ofgl_world_object.xscale*rx)>>12);
++    int64_t py=(int64_t)ofgl_world_object.ycenter-
++        (((int64_t)ofgl_world_object.yscale*ry)>>16);
++    /* Every vertex of a GPU-eligible polygon is inside the viewport margin.
++     * Outside this representable CPU guard, keep the existing CPU clip path. */
++    if (px < -32752 || px > 32752 || py < -32752 || py > 32752) return 0;
++    v->px=(int16_t)px;v->py=(int16_t)py;
++    v->sx=(float)px*(1.0f/16.0f);v->sy=(float)py*(1.0f/16.0f);
++    v->iw=1.0f/v->z;v->depth=(int32_t)depth;v->projected_valid=1;
++    return 1;
+ }
+ 
+ static void
+@@ -2500,16 +2467,6 @@
+ 			p->words[i * 5 + 2] = (p->words[i * 5 + 2] & 65535u) | ((uint32_t)rgb << 16);
+ 		}
+ 	}
+-}
+-
+-/* The worker's fixed reciprocal must retain enough UV precision before its
+- * common attribute normalization and plane setup. Large texture spans or
+- * steep depth ratios keep the adaptive CPU attribute path. */
+-static int
+-ofgl_world_precision(float max_st, float min_z, float max_z)
+-{
+-	float span = max_st + 1.0f;
+-	return span * span * max_z <= 262144.0f * min_z;
+ }
+ 
+ void
+@@ -2538,7 +2495,6 @@
+ 		 * surfaces on the CPU clipper. */
+ 		if (geometry && inside && p->raw_ok && min_z >= 16.0f && max_z <= 4096.0f &&
+ 			min_z >= p->max_st / 32.0f &&
+-			ofgl_world_precision(p->max_st, min_z, max_z) &&
+ 			(ofgl_geometry_state_ready || OFQ2_SetObjectState(&ofgl_world_object)) &&
+ 			OFQ2_DrawGeometryFan(p->words, p->count, cull))
+ 		{
+@@ -2553,8 +2509,7 @@
+ 		ofgl_cvert_t verts[OFGL_WORLD_VERTS];
+ 		for (int i = 0; i < p->count; i++)
+ 		{
+-			const float *v = ofgl_fetch_position(i, &verts[i]);
+-			if (ofgl_batch_world) ofgl_world_project_original(v, &verts[i]);
++			ofgl_fetch_position(i, &verts[i]);
+ 			/* The inflated surface bounds already prove every vertex lies
+ 			 * inside all clip planes. Reuse that result on CPU-only cores. */
+ 			if (inside) verts[i].clipcode = verts[i].viewcode = 0;

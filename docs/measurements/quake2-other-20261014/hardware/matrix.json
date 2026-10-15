@@ -1,0 +1,552 @@
+{
+  "date": "2026-10-14",
+  "status": "READ_ONLY_AUDIT_COMPLETE_NO_HARDWARE_PROMOTION",
+  "current": {
+    "core_sha256": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+    "configured_mhz": 100,
+    "setup_slack_ns": -1.038,
+    "LABs": [
+      1847,
+      1848
+    ],
+    "M10Ks": [
+      303,
+      308
+    ],
+    "note": "Exact application pin verified in the copied current release receipt.",
+    "app_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac"
+  },
+  "conclusion": "No inspected replacement meets configured100MHz timing. Native mesh/particles offer the largest historical modeled CPU savings but need an integrated current app, restored audio and fresh qualification. The independent SFX sample cache is the best distinct throughput candidate; small cycle-neutral routing/RAM changes are timing-repair ingredients only. No Quartus, source integration or deployment performed.",
+  "fresh_readonly_verification": {
+    "sweep": {
+      "passed": true,
+      "all30_attempted": true,
+      "selected_seed": 16,
+      "fmax_mhz": 90.69,
+      "configured_mhz": 100,
+      "timing_closed_at_configured_100_mhz": false
+    },
+    "targeted": {
+      "passed": true,
+      "seed": 1,
+      "fmax": 90.07,
+      "scope": "targeted-seed-qualification"
+    },
+    "meaning": "Offline source/artifact hashes and timing reports/selection reparsed; not new hardware validation."
+  },
+  "native_physical_trials": [
+    {
+      "trial": "fit-mixer-off-v2",
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/qualification/physical/fit-mixer-off-v2/result.json",
+      "sha256": "dfd2756d19426cbdc781b5810fa34b009bdab324484b87e0612996d45369fa53",
+      "phase_returncodes": {
+        "map": 0,
+        "fit": 0,
+        "asm": 0,
+        "sta": 0,
+        "corners": 3
+      },
+      "fit_successful": true,
+      "ALMs": {
+        "used": 17164,
+        "available": 18480
+      },
+      "M10Ks": {
+        "used": 300,
+        "available": 308
+      },
+      "DSPs": {
+        "used": 35,
+        "available": 66
+      },
+      "main_clock_restricted_Fmax_MHz": {
+        "slow_85": 88.84,
+        "slow_0": 90.46
+      },
+      "worst_setup_ns": -1.256,
+      "worst_hold_ns": -0.02,
+      "constrained_timing_passed": false
+    },
+    {
+      "trial": "fit-mixer-on-v1",
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/qualification/physical/fit-mixer-on-v1/result.json",
+      "sha256": "f5d56187c550663733544ca1df0b92e30b9741a6620d2a274e8a77b31978728b",
+      "phase_returncodes": {
+        "map": 0,
+        "fit": 0,
+        "asm": 0,
+        "sta": 0,
+        "corners": 3
+      },
+      "fit_successful": true,
+      "ALMs": {
+        "used": 18196,
+        "available": 18480
+      },
+      "M10Ks": {
+        "used": 304,
+        "available": 308
+      },
+      "DSPs": {
+        "used": 45,
+        "available": 66
+      },
+      "main_clock_restricted_Fmax_MHz": {
+        "slow_85": 74.52,
+        "slow_0": 73.39
+      },
+      "worst_setup_ns": -3.626,
+      "worst_hold_ns": 0.067,
+      "constrained_timing_passed": false
+    },
+    {
+      "trial": "fit-mixer-on-v2",
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/qualification/physical/fit-mixer-on-v2/result.json",
+      "sha256": "60e0c7fe501b4d9f0290de11421d74cf80cce3895daeaf6db3a692e0ad5bcb60",
+      "phase_returncodes": {
+        "map": 0,
+        "fit": 3
+      },
+      "fit_successful": false,
+      "ALMs": {
+        "used": 18308,
+        "available": 18480
+      },
+      "M10Ks": {
+        "used": 0,
+        "available": 308
+      },
+      "DSPs": {
+        "used": 45,
+        "available": 66
+      },
+      "main_clock_restricted_Fmax_MHz": null,
+      "worst_setup_ns": null,
+      "worst_hold_ns": null,
+      "constrained_timing_passed": false
+    },
+    {
+      "trial": "fit-silent-v3",
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/qualification/physical/fit-silent-v3/result.json",
+      "sha256": "23936ed53c6541f08cc3d35ffce028e23de7cace38a0da2167e9aef73f21b1a6",
+      "phase_returncodes": {
+        "map": 0,
+        "fit": 0,
+        "asm": 0,
+        "sta": 0,
+        "corners": 3
+      },
+      "fit_successful": true,
+      "ALMs": {
+        "used": 17107,
+        "available": 18480
+      },
+      "M10Ks": {
+        "used": 296,
+        "available": 308
+      },
+      "DSPs": {
+        "used": 35,
+        "available": 66
+      },
+      "main_clock_restricted_Fmax_MHz": {
+        "slow_85": 86.73,
+        "slow_0": 85.68
+      },
+      "worst_setup_ns": -1.671,
+      "worst_hold_ns": 0.041,
+      "constrained_timing_passed": false
+    },
+    {
+      "trial": "fit-silent-v4",
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/qualification/physical/fit-silent-v4/result.json",
+      "sha256": "729b74fb8499c5e72eb2e12ae9d62b647170488683c0c14d435c09c46999910c",
+      "phase_returncodes": {
+        "map": 0,
+        "fit": 0,
+        "asm": 0,
+        "sta": 0,
+        "corners": 3
+      },
+      "fit_successful": true,
+      "ALMs": {
+        "used": 17115,
+        "available": 18480
+      },
+      "M10Ks": {
+        "used": 296,
+        "available": 308
+      },
+      "DSPs": {
+        "used": 35,
+        "available": 66
+      },
+      "main_clock_restricted_Fmax_MHz": {
+        "slow_85": 92.27,
+        "slow_0": 91.47
+      },
+      "worst_setup_ns": -0.933,
+      "worst_hold_ns": 0.009,
+      "constrained_timing_passed": false
+    },
+    {
+      "trial": "fit-silent-v5",
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/qualification/physical/fit-silent-v5/result.json",
+      "sha256": "eb46526a546811f01312a59b733baa32f87cfffe15ba0db10093a87abfe36b52",
+      "phase_returncodes": {
+        "map": 0,
+        "fit": 0,
+        "asm": 0,
+        "sta": 0,
+        "corners": 3
+      },
+      "fit_successful": true,
+      "ALMs": {
+        "used": 17097,
+        "available": 18480
+      },
+      "M10Ks": {
+        "used": 296,
+        "available": 308
+      },
+      "DSPs": {
+        "used": 35,
+        "available": 66
+      },
+      "main_clock_restricted_Fmax_MHz": {
+        "slow_85": 88.02,
+        "slow_0": 85.3
+      },
+      "worst_setup_ns": -1.723,
+      "worst_hold_ns": 0.033,
+      "constrained_timing_passed": false
+    }
+  ],
+  "ideas": [
+    {
+      "idea": "Native MD2 GPU jobs, v1-v5",
+      "priority": "Architectural follow-up, blocked for release",
+      "gain": "Historical equal-audio scalar CPU/cache cycles: main -24.00%, sound -30.41%, live -19.18%. GPU replay service cost increased about 9\u201320%. Not measured against the current optimized application; not Pocket FPS.",
+      "contract": "New GPU_STATUS bit 12 and opcode 0x60 with 164 payload words (165 including header). App uploads immutable animation/meshlet assets downward in CRAM1, copies mutable job data, fences before map reclaim, and falls back for clipped/translucent/shell/weapon/shadow-dependent draws. Requires app/core integration; current core does not advertise it.",
+      "audio": "v1 retains mixer but has severe setup failure; pipelined v2 with mixer cannot fit1860LABs into1848. v3-v5 selected silent branch removes mixer and PCM FIFO. Silent images are not acceptable substitutions.",
+      "correctness": "Canonical integer reference and complete color/depth replay, legacy-stream parity, malformed job/backpressure/reset/drain checks, padding poison, map cycling and texture-prefix preservation. Original v1 lifecycle bugs fixed in v2. Up to4-38 changed color pixels versus historical float path; no coverage difference in sampled frames.",
+      "physical": "Best v4 silent seed2:17115ALMs,296M10Ks,35DSPs,91.47MHz worst slow-corner Fmax, setup -0.933ns, hold +0.009ns; still fails configured 100 MHz. v5 physically regresses despite identical cycle behavior.",
+      "next": "Preserve latest audio and CPU improvements, port native asset/lifetime ABI to a private current app, remeasure current control, inspect mixed fallback precision, and obtain resource plus all-corner100 MHz closure before promotion.",
+      "sources": [
+        "native_report",
+        "native_selection",
+        "native_v4_validation",
+        "native_lifetime"
+      ]
+    },
+    {
+      "idea": "Native6 GPU particle billboards",
+      "priority": "Architectural follow-up with native/audio integration",
+      "gain": "Historical eight paced replay samples model4.4-34.7% frame-throughput improvements; busy three aggregate22.89%. Inherits native MD2 baseline and silent audio. Not current baseline or device FPS.",
+      "contract": "Status bit 13;0x61 context and 0x62 batches of1-64 records; internal 0x63 alpha update. FixedQ16 camera/basis and shared divider; CPU admission retains near/overflow/unsupported cases. Requires stale-state invalidation after worker draws.",
+      "audio": "Original native6 is silent and removes unused additive color-combiner feature; later tiny-audio restores32-voices. Not a general SM64 replacement.",
+      "correctness": "Canonical fixed reference exact in sampled full GPU output; up to252/76800 localized color changes against float, max1/16-pixel vertex difference. Equal depth memory does not prove equal depth-test inputs because particles do not write depth.",
+      "physical": "Native6 seed2 uses17948ALMs/296M10Ks/32DSPs;90.13MHz worst slow Fmax, setup -1.095ns. No100 MHz closure.",
+      "next": "Evaluate only with current exact CPU direct-particle baseline, restored audio and fresh paired GPU/CPU replay; retain appearance differences explicitly.",
+      "sources": [
+        "particle_report",
+        "particle_abi"
+      ]
+    },
+    {
+      "idea": "Immutable SFX hardware sample cache",
+      "priority": "Best independent hardware throughput candidate for a future qualified core",
+      "gain": "Synthetic11k source to48k output:48000requests\u21923689,71999beats\u21928519.32-voice mixed11/22k Quake2-like effects plus44.1kstereo stream:5.11x fewer audio words/output; all22keffects4.30x. Exact common PCM. Not a game FPS prediction.",
+      "contract": "One 32-byte line per voice (32-voices), two M10K arrays. Capability SCF1 at0x48000834; MIX_CTRL 0x48000820 bit 1 opt-in defaults off. Voice-register writes invalidate; streaming requests bypass. Immutable storage required until voices stop; accepted responses drain before reuse. Requires mixer fetch metadata, periph/core wiring and small app init/shutdown opt-in. Independent of native-mesh ABI.",
+      "audio": "All32-voices/formats/groups/loops/rates/ramps retained. Bounded synthetic 90/100 MHz Quake2 mixes avoid cache-on underruns; extreme32stereo short-loop high-rate cases can still underrun. No physical Pocket playback qualification.",
+      "correctness": "12130directed/random cache checks,127683response beats;18432independent PCM samples/96scenarios;177inherited tests; contention samples andFIFO monitored. Real arbiter, synthetic bounded memory and traffic; no full firmware/CDC/pin proof.",
+      "physical": "Only qualified in larger native6/tiny-audio combinations; no isolated current-core fit. Current303/308M10Ks and1847/1848LABs make area/timing a mandatory gate.",
+      "next": "Private current-core integration preserving full mixer, capability/default-off and app lifetime contract; paired exact PCM under contention, current full GPU replay, actual map collision/latency checks, then resource/all-corner timing. Message parent before costly build.",
+      "sources": [
+        "audio_report",
+        "audio_cache",
+        "audio_pcm",
+        "audio_contention",
+        "audio_contention_all22",
+        "audio_app_delta"
+      ]
+    },
+    {
+      "idea": "Compact audio timing bundle, initial and targeted",
+      "priority": "Useful source/evidence, not a deployable closed core",
+      "gain": "No new gameplay throughput result. Worker and cache/mixer routing rewrites preserve cycles; initial30-seed best87.97MHz, targeted selected90.07MHz estimate.",
+      "contract": "Restoresfull32-voice mixer and sample cache on native6. CPU ISA, PLL/SDC/Dock unchanged. Worker divider/queue lookahead, COPY factoring/staged cull, raster DSP-owner routing, disabled-palette shadow removal, cache metadata and mixer loop-predicate changes.",
+      "audio": "Restored; synthetic tested, no device playback result.",
+      "physical": "Targetedseed1:18202ALMs/1847LABs/305M10Ks/42DSPs, setup -1.102ns, hold +0.021ns; allother used checks clean. Passes its historical >90estimate gate, does not pass100 MHz closure.",
+      "next": "Reuse isolated exact changes as timing repair ingredients; do not relabel historical weaker gate as current release qualification.",
+      "sources": [
+        "audio_initial_selection",
+        "audio_timing_report",
+        "audio_timing_qualification"
+      ]
+    },
+    {
+      "idea": "Final tiny-audio RAM placement sweep",
+      "priority": "Preserve as best historical restored-audio fit; not release-qualified here",
+      "gain": "No processing-cycle/FPS change.30-seeds all attempted,16and30pass historical >90estimate gate; chosen16worstFmax90.69MHz.",
+      "contract": "Only GPU texture-request4x27, audio position32x22 and SDRAM writebuffer16x36 storage moveMLAB\u2192M10K. Registered addresses/forwarding/OLD_DATA checks retain latency and collision semantics.",
+      "audio": "All32-voices/full formats/loops/rates/ramps/groups retained; native6 features retained. Full ISA and Dock/video unchanged.",
+      "correctness": "200000queue lockstep cycles with collision poison;18432PCM samples; full GPU8 frames paced/unpaced with exact outputs/counters/fences; completewritepath614400bytes and19442timed writes; actual mapping inspected.",
+      "physical": "Selectedseed16:17995ALMs/1848LABs/308M10Ks/42DSPs; setup -1.027ns, hold +0.037ns, usedcross/inputsetup +0.344ns. Configured100 MHz still fails and allLAB/M10K capacity consumed.",
+      "next": "Attribute-only changes can be requalified individually on current sources to free logic; no gain assumed, no compiler run launched.",
+      "sources": [
+        "audio_sweep_report",
+        "audio_sweep_qualification",
+        "audio_sweep_seed16",
+        "ram_texture",
+        "ram_audio",
+        "ram_wbuf"
+      ]
+    },
+    {
+      "idea": "Render-cache metadata payload factoring",
+      "priority": "Strongest exact small timing-repair source match",
+      "gain": "Zero cycle change; isolated placement/timing gain unmeasured.",
+      "contract": "Exact current cache preimageab1f1a\u2026700ae. Factors only unconsumed metadata payload when writeenable0; no address/enables/protocol/state changes or ABI.",
+      "correctness": "7.73Mshadow clocks,2.04Menabled metadata writes; complete614400color/depth bytes and19442timedwrites exact.",
+      "physical": "Part of targeted audio candidate; no isolated current-core fit/closure proof.",
+      "next": "Can transfer by exact preimage and run current cache+full GPU gates before an explicitly selected timing trial.",
+      "sources": [
+        "cache_routing"
+      ]
+    },
+    {
+      "idea": "GPU DSP-owner, worker and mixer timing factoring",
+      "priority": "Secondary timing-repair ingredients",
+      "gain": "No processing cycles saved; intended shorter routing cones.",
+      "contract": "DSP A speculative write is safe only under dedicated-span multiplier: B==0 or Aold==Anew. Worker staged cull needs correct enable freezing; mixer loop predicate moves after capturedregisters. Must port isolated deltas, not substitute newer wholefiles.",
+      "correctness": "DSP33.55Mcontrol vectors and74.15MactualGPU clocks; worker pause/reset/legacy/native gates; mixer292.14Mpaired cycles.",
+      "physical": "Combined restored-audio90.07MHz result; no independent current-core improvement.",
+      "next": "Use only when an actual current critical path identifies the affected cone.",
+      "sources": [
+        "gpu_dsp",
+        "mixer_loop",
+        "audio_timing_report"
+      ]
+    },
+    {
+      "idea": "CPU freeze Boolean factoring and SDRAM address classes",
+      "priority": "Exact current preimages, timing-only research",
+      "gain": "No cycles added or removed; physical gain unmeasured.",
+      "contract": "CurrentCPU6f5038\u2026dec4 andPocketSDRAM402fbc\u20262fc match exact tested parents. CPU preservesISA and allsequentiallogic; SDRAM adds7predicatebits but preserves phases/commands.",
+      "correctness": "CPU exhaustive actual-expression binary/ternary checks+lint, no wholeCPU dynamictrace. SDRAM37.85Mdecoder vectors plus4.8Mpairedcontrollercycles; no independentchipmodel.",
+      "physical": "No qualified fitted current-core result.",
+      "next": "Conditional follow-up on actual matching criticalpaths; boot/wholecore and all-corner timing still required.",
+      "sources": [
+        "cpu_freeze",
+        "sdram_decoder"
+      ]
+    },
+    {
+      "idea": "Arithmetic AMO removal or single audio group",
+      "priority": "Do not transfer as general optimization",
+      "gain": "Area/timing savings expected but unmeasured.",
+      "contract": "Workload-specific featurecuts change ISA or mixer group behavior. AMO variant clearsMISA.A, preservesLR/SC, requires exact binaryallowlist; old proof pins app 10581\u2026 not current 762919\u2026. Single-group preservesgroup0 only.",
+      "correctness": "Directed actualCPU/PCM tests exist, but defaultgeneralcontracts are deliberately narrowed.",
+      "physical": "No current qualified fit.",
+      "next": "Keep fullISA and allaudio groups for this pass; no transfer.",
+      "sources": [
+        "cpu_amo_cut",
+        "audio_group_cut"
+      ]
+    },
+    {
+      "idea": "SM64 shared raster precision/coverage improvements",
+      "priority": "Already represented; no new performance transfer",
+      "gain": "Corrections add work; SM64hardware report showed2.7-4.9%slowdown in that older comparison.",
+      "contract": "CurrentselectedGPUalreadycontainsfractionalattributeorigins, Q12.4pixel-center handling andDRV_NORMALIZE independentdepth behavior;Quake2alsoalreadyusescapabilityring and shared-worldprojection. Newnative6combiner cut prevents generalSM64replacement.",
+      "correctness": "OriginalSM64renderer fixes plus selectedQuake2full GPUevidence; no newSM64coretested.",
+      "physical": "OlderSM64MiSTer100 MHzalsofailedsetup; doesnotqualifyPocketcurrentimage.",
+      "next": "Retaintheseexistingcorrectnessfeatures; donotreapplyasnewoptimization.",
+      "sources": [
+        "sm64_shared_fixes",
+        "selected_current_core"
+      ]
+    }
+  ],
+  "references": {
+    "native_report": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/REPORT.txt",
+      "copy": "evidence/native_report.txt",
+      "sha256": "b5076722bf5b543617248086b1cbf05a816deb6bd2ae5236f4669895163fdc29"
+    },
+    "native_selection": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/selection.json",
+      "copy": "evidence/native_selection.json",
+      "sha256": "f96a5fe7ef7894e91df93575c0c3299f22f376e31a1020426521f0389debe6b1"
+    },
+    "native_v4_validation": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/qualification/final-result-core-v4.json",
+      "copy": "evidence/native_v4_validation.json",
+      "sha256": "0d36a9b8e46d074f70c5c6a63e36757b827411305474423ca8d651cbf209cf26"
+    },
+    "native_lifetime": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_mesh_20261012/app/evidence/v1-lifetime-findings.txt",
+      "copy": "evidence/native_lifetime.txt",
+      "sha256": "6d00ccf5fe83141f13b280ed02f65606c70daa8cedf3522ffd40d2e9683e3252"
+    },
+    "particle_report": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_gpu_draws_20261013/README.md",
+      "copy": "evidence/particle_report.md",
+      "sha256": "bb811e4f721972651a63a316a7325a0f57b36a52e50f5e08fdf8d139264fdd0c"
+    },
+    "particle_abi": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_gpu_draws_20261013/core/particle-abi.txt",
+      "copy": "evidence/particle_abi.txt",
+      "sha256": "35fd83984b37b2bdcb1ff35a8dad529191def1b45359088d86f6c8cb97b8adff"
+    },
+    "audio_report": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_20261013/README.txt",
+      "copy": "evidence/audio_report.txt",
+      "sha256": "f9f2b8af7c44be23928ca3a099a8cc5882a65186de81fb219c91656b4f607874"
+    },
+    "audio_cache": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_20261013/evidence/cache/tail-v2/result.json",
+      "copy": "evidence/audio_cache.json",
+      "sha256": "0a66c703925021271f0eb9313f2548a82310e17e0d651f6fef7cb93d5bf36389"
+    },
+    "audio_pcm": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_20261013/evidence/integration/mixer-cache/receipt.json",
+      "copy": "evidence/audio_pcm.json",
+      "sha256": "ca854784af4ab0a20cb54704fb99e93c656fee782164d80c2ba64c92e74813ab"
+    },
+    "audio_contention": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_20261013/evidence/contention/integrated-final-ring-v1/summary.json",
+      "copy": "evidence/audio_contention.json",
+      "sha256": "9750143d097a2fb9553bee0454671ea2cc2f4e115d83454e9b449270f818af32"
+    },
+    "audio_contention_all22": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_20261013/evidence/contention/integrated-final-ring-all22-v1/summary.json",
+      "copy": "evidence/audio_contention_all22.json",
+      "sha256": "38b8ee39def68f7b6d60309ea3d1459f3b3214b538207387d0e8e497b5c88ed2"
+    },
+    "audio_app_delta": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_20261013/app/source.patch",
+      "copy": "evidence/audio_app_delta.patch",
+      "sha256": "9014746ca3b569da2fe056e922cacc1b0afec95c02273c178ea1d2b683993bdc"
+    },
+    "audio_initial_selection": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_20261013/selection.json",
+      "copy": "evidence/audio_initial_selection.json",
+      "sha256": "0c4988daed337fcae99d7ab4fb23784036555cb75defd6ad2e76e6d7aa9badd2"
+    },
+    "audio_timing_report": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_timing_20261013/README.txt",
+      "copy": "evidence/audio_timing_report.txt",
+      "sha256": "e0d89f897215fec91eb9464e3a400803af7e22d2ff614db8f0bac1e5f4ffe31b"
+    },
+    "audio_timing_qualification": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_timing_20261013/qualification.json",
+      "copy": "evidence/audio_timing_qualification.json",
+      "sha256": "b1e541fe26e7c61b6c2069304104461887cd228c140545e2b3b537681e37d829"
+    },
+    "audio_sweep_report": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/README.txt",
+      "copy": "evidence/audio_sweep_report.txt",
+      "sha256": "115032eea99e75d63f4a5f42abb70978794c70553869068b56abc3e643d6a8e4"
+    },
+    "audio_sweep_qualification": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/qualification.json",
+      "copy": "evidence/audio_sweep_qualification.json",
+      "sha256": "0644d10f8672318f42187cbf0c3e6616ed673eb9d2ac30647912091272ef8e75"
+    },
+    "audio_sweep_seed16": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/sweep/seeds/seed_16/result.json",
+      "copy": "evidence/audio_sweep_seed16.json",
+      "sha256": "a7d3924fcb340c158d748a55b0f177c3a25ff2ca9d0f64e2afaa94bd791f745a"
+    },
+    "cache_routing": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_timing_20261013/evidence/timing-next/cache-meta-routing/FINAL-VALIDATION.json",
+      "copy": "evidence/cache_routing.json",
+      "sha256": "449eb7c215d44f72fcb34b7136c0ec6f95e8d11808a63c13668509b45d9c46c0"
+    },
+    "gpu_dsp": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_timing_20261013/evidence/timing-next/gpu-dsp-routing/FINAL-VALIDATION.json",
+      "copy": "evidence/gpu_dsp.json",
+      "sha256": "a4ac4fbff67777ee5936c54b0878370ebd185bb74c337392ac8b92a7015a2d98"
+    },
+    "mixer_loop": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_timing_20261013/evidence/timing-next/mixer-loop-valid-v2/qualification.json",
+      "copy": "evidence/mixer_loop.json",
+      "sha256": "d6eaee3db846f8488958855aabcc90c69875025f062702c460ecc280d49d6d76"
+    },
+    "ram_texture": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/evidence/pass2/gpu/texture-request/README.txt",
+      "copy": "evidence/ram_texture.txt",
+      "sha256": "231939dc5abbba52cab7761bb2028f78750ded87d8281bd1a1631a2e7e86fc63"
+    },
+    "ram_audio": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/evidence/pass2/cpu-audio/README.txt",
+      "copy": "evidence/ram_audio.txt",
+      "sha256": "02b66ff0bc73236b8fe0562dac96d101bd294f14c4d1426b01eca7142af14509"
+    },
+    "ram_wbuf": {
+      "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_tiny_audio_sweep_20261013/evidence/pass2/wbuf-review.json",
+      "copy": "evidence/ram_wbuf.json",
+      "sha256": "c84b7c12b95dbf895aa2e66d683bebe23eed4c280cd44f8e9fac761fd7edfde0"
+    },
+    "cpu_freeze": {
+      "source": "/home/alberto/Repos/openfpgaCore/docs/measurements/quake2-tiny-audio-20261013/timing-next/cpu-freeze-factoring/qualification.json",
+      "copy": "evidence/cpu_freeze.json",
+      "sha256": "83325db63bee54094634bf80e6dfc9f18ca3aa5886b98108c0f018c653327eb8"
+    },
+    "sdram_decoder": {
+      "source": "/home/alberto/Repos/openfpgaCore/docs/measurements/quake2-tiny-audio-20261013/timing-next/sdram-address-classes/qualification.json",
+      "copy": "evidence/sdram_decoder.json",
+      "sha256": "c43244912ae5278dfa7dbb869d976ebb7e4026ab72c9cacf989b4da026d23ec8"
+    },
+    "cpu_amo_cut": {
+      "source": "/home/alberto/Repos/openfpgaCore/docs/measurements/quake2-tiny-audio-20261013/timing-next/cpu-amo-cut/qualification.json",
+      "copy": "evidence/cpu_amo_cut.json",
+      "sha256": "4f2f8831826dfd3ce334cb4b5de7f63d888d7e106b8a528179aa4737b5a11f95"
+    },
+    "audio_group_cut": {
+      "source": "/home/alberto/Repos/openfpgaCore/docs/measurements/quake2-tiny-audio-20261013/timing-next/mixer-single-group/qualification.json",
+      "copy": "evidence/audio_group_cut.json",
+      "sha256": "35c0f8f1974c21d7f826533d43af5034fa34dbfff3b43f56344f5216bec52238"
+    },
+    "sm64_shared_fixes": {
+      "source": "/home/alberto/Repos/SM64/docs/RENDER_FIXES_20260914.md",
+      "copy": "evidence/sm64_shared_fixes.md",
+      "sha256": "87f0e791e3b992dae8de62d1e1dc6c6da9e9f3d1666d4566c5966f1fab97cb42"
+    },
+    "selected_current_core": {
+      "source": "/home/alberto/Repos/Quake2/docs/measurements/quake2-gpu-20261011.json",
+      "copy": "evidence/selected_current_core.json",
+      "sha256": "6c425067bd119b01a2be4a72a7908a4104abd3614b3dca57ea1695f4e613a0a1"
+    },
+    "current_app": {
+      "source": "/home/alberto/Repos/Quake2/docs/measurements/quake2-all-20261014.json",
+      "copy": "evidence/current_app.json",
+      "sha256": "d2ab486d7aa31b0ee1907f8f948cab03fea5ea1d786dda47f7d71a6a5defeb77"
+    }
+  },
+  "limits": [
+    "All performance figures in this audit are historical sibling evidence and must not be applied to the current optimized control without fresh paired measurements.",
+    "Historical >90MHz restrictedFmax gates do not imply timingclosure at configured100MHz. Rawchecks and disconnectedDDRendpointproofs remain explicit.",
+    "No silentcore substitution, ISA featurecuts, timinggate changes or SRW repeat.",
+    "Private extracted source slices are for review; original siblings and all previous artifacts remain unchanged."
+  ],
+  "verified_exact_current_preimages": {
+    "render_cache": {
+      "current_fitted_source": "/tmp/quake2-gpu-20261011/core/worker-q2-performance-seed2/src/fpga/common/os30/gpu_color_depth_cache.sv",
+      "sha256": "ab1f1aeeb135cd2f80e44adb39616c35f28f1e164ab639b2f5645fbb447000ae",
+      "matches_historical_candidate_parent": true
+    },
+    "cpu_freeze_factoring": {
+      "current_fitted_source": "/tmp/quake2-gpu-20261011/core/worker-q2-performance-seed2/src/fpga/vendor/vexriscv/VexiiRiscv/VexiiRiscv_os30.v",
+      "sha256": "6f50382aa82e6684551756e6c2473492d0bd915a0c94b2aeae9ac4a47e62dec4",
+      "matches_historical_candidate_parent": true
+    },
+    "sdram_address_classes": {
+      "current_fitted_source": "/tmp/quake2-gpu-20261011/core/worker-q2-performance-seed2/src/fpga/targets/pocket/os30/io_sdram.v",
+      "sha256": "402fbc16b1b6957001f13b5c0ba957ce4e2253d586ddb3b965464e5c017ac2fc",
+      "matches_historical_candidate_parent": true
+    }
+  }
+}

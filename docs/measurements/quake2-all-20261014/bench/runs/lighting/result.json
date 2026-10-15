@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "label": "lighting",
+  "elf_sha256": "02728535869a3d53dda44099b5e17978c16ea20ff8593cc3857c7cdc41ec35bf",
+  "results": [
+    {
+      "workload": "main",
+      "steady_frames": 340,
+      "cycles_per_frame": 4973608.205882353,
+      "words_per_frame": 36137.07352941176
+    },
+    {
+      "workload": "sound",
+      "steady_frames": 100,
+      "cycles_per_frame": 5996395.77,
+      "words_per_frame": 45483.03
+    },
+    {
+      "workload": "live",
+      "steady_frames": 100,
+      "cycles_per_frame": 5201703.63,
+      "words_per_frame": 31490.0
+    }
+  ]
+}

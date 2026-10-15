@@ -1,0 +1,9 @@
+{
+  "checked_at_utc": "2026-10-14T15:56:44.451395+00:00",
+  "target": "/run/media/alberto/POCKETDEV",
+  "profile": false,
+  "deployed": false,
+  "timing_qualified": false,
+  "changed_files": [],
+  "error": "Expected existing, unredirected file: /run/media/alberto/POCKETDEV/Assets/quake2/common/os.bin"
+}

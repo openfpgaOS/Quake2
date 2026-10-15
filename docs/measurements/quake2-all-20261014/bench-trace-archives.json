@@ -1,0 +1,338 @@
+[
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v3/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v3/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v3/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v3/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v3/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v3/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-floor-v2/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-floor-v2/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-floor-v2/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-floor-v2/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-floor-v2/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-floor-v2/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v2/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v2/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v2/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v2/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v2/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting-v2/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-floor-v1/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-floor-v1/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-nomemo-v1/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-nomemo-v1/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-nomemo-v1/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-nomemo-v1/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-nomemo-v1/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-nomemo-v1/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/clip-defer-v1/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/clip-defer-v1/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/clip-defer-v1/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/clip-defer-v1/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/clip-defer-v1/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/clip-defer-v1/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/vertex-nomemo-v1/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/vertex-nomemo-v1/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/vertex-nomemo-v1/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/vertex-nomemo-v1/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/vertex-nomemo-v1/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/vertex-nomemo-v1/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-v1/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-v1/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-v1/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-v1/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-v1/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/triangles-particles-v1/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lightmark/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lightmark/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lightmark/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lightmark/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lightmark/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lightmark/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting/live/commands.bin",
+    "raw_sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+    "raw_bytes": 16134484,
+    "gzip_bytes": 6155180
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting/live/pixels.bin",
+    "raw_sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 326017
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting/main/commands.bin",
+    "raw_sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+    "raw_bytes": 58265212,
+    "gzip_bytes": 21268399
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting/main/pixels.bin",
+    "raw_sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+    "raw_bytes": 55307520,
+    "gzip_bytes": 1183557
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting/sound/commands.bin",
+    "raw_sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+    "raw_bytes": 23288356,
+    "gzip_bytes": 8840346
+  },
+  {
+    "path": "/tmp/quake2-all-20261014/bench/runs/lighting/sound/pixels.bin",
+    "raw_sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+    "raw_bytes": 18435840,
+    "gzip_bytes": 388938
+  }
+]

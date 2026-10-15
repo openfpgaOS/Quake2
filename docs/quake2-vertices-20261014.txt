@@ -1,0 +1,126 @@
+Quake2 vertex and triangle preparation — 2026-10-14
+
+Selected two compact changes in openfpga/of_gl1.c, retaining the preceding
+exact trig cache and all earlier fixes. The alias cache now compares one packed
+generation/XYZ key on its inline hit path and calls a separate cold miss path
+for transform/classification. It reuses the existing index array. The high bit
+separates validated MD2 source indices from legal nonnegative generic indices;
+generic draws retain their full-width key. Generation wrap clears both index
+and tag arrays. UV seam changes still invalidate cached UV/color attributes.
+
+Triangle emission now reuses the six texture-coordinate differences already
+computed while bounding perspective attributes, instead of subtracting them
+again during packet construction. Projection, rebase, scale, rounding, packet
+layout, clipping, alpha and depth behavior remain unchanged. No persistent UV
+cache, extra model allocation or render-quality reduction was introduced.
+
+A fresh native GCC 15.2.0 build pins 716 current inputs and exactly reproduces
+the preceding selected trig ELF. Only of_gl1.c changes in the selected build.
+Both normal and profiling rebuilds from the production checkout match their
+benchmarked binaries byte for byte. Total text grows 384 bytes; data and BSS
+segment sizes are unchanged. The new batch key occupies 4 bytes within existing
+layout padding; emitter stack grows 16 bytes (160 to 176). The index clear is
+1 KiB, first on batch 256 and then every 255 batches because generation zero is
+reserved. The measured totals include that work.
+
+Fresh worker-mode CPU-model cycles per steady frame:
+                       Trig control       Selected       Reduction
+  main timedemo        5,253,613.78       5,155,662.84       1.8644%
+  sound timedemo       6,320,827.16       6,184,792.92       2.1522%
+  live forward         5,693,977.46       5,612,397.99       1.4327%
+
+Main runs 360 frames and sound/live 120 each; the first 20 frames are excluded
+only from cost metrics. All 600 frames pass complete command byte/order/frame
+and tail comparisons, full 320x240 CPU framebuffer comparisons, sound-service
+counts and twelve frame fields. No address normalization is used. These gains
+are additional to the preceding trig update, not physical Pocket FPS results.
+
+The CPU-geometry main path saves 1.9150% and the older inline-geometry path
+saves 1.8753%, both with exact paired command/frame output. The optional profile
+build matches the normal output and costs 0.3910% more modeled CPU time.
+
+All fourteen existing renderer/loader/menu/audio ASan/UBSan groups pass. The
+independent alias stress fixture compares 2,592 batches and 9,612 packets to
+the frozen baseline, including 577 clipped and 83 dropped cases, slot conflicts,
+UV seams, alternating generic/alias access, high generic indices and dormant
+entries revisited after generation wrap. Deliberately removing wrap clearing
+or seam invalidation makes the fixture fail. Every production alias caller
+uses the validated MD2 mesh builder with XYZ indices below MAX_VERTS (2048).
+Generic indexed draws use unsigned-short indices; current array draws start
+at zero. Negative generic indices are outside the supported API contract.
+
+An independent RV32 emitter oracle passes 60,000 cases across all five rounding
+modes: 47,510 emit and 12,490 drop. It compares packet words, state ordering and
+final floating-point control/status with preseeded exception flags. The final
+portable tests were rerun against integrated production source. Fixtures,
+frozen baseline, commands, hashes and negative controls are under review/.
+These use real target instructions in qsim arithmetic, not a physical FPU.
+
+Actual selected GPU RTL replay compares frames 20, 80, 180 and 300. Every
+153,600-byte color buffer and 153,600-byte depth buffer matches the control.
+The control ELF/core are byte-identical to the preceding trig pass, so its
+already-rendered images are reused with explicit pins. Both control and new
+capture commands, instruction counts and full CPU frames cross-check against
+the first 302 frames of this pass's fresh benchmarks. Replay excludes the
+following frame's eager clear and checks frame-tagged command scope exactly.
+
+The scalar CPU model is OS25-derived with OS30 cache sizes; it does not model
+physical Vexii execution time, kernel timing or coupled CPU/GPU/audio/display
+memory contention. Its GPU model records 3D commands without rasterization;
+the four RTL samples provide the separate stated visual checks. RTL replay
+uses resident textures and cold caches with a maximal-rate producer. The live
+workload is a short forward walk, not prolonged gameplay or combat. On-device
+FPS and stability remain unmeasured.
+
+Selection evidence and rejected alternatives:
+- Alias hits are 82.35% main, 82.29% sound and 81.47% live. There are no slot-
+  conflict misses in these scenes, so a larger cache is not justified. About
+  16% of hits change UV seam; preserving that invalidation is essential.
+- Inline-hit splitting alone saves only 0.387% main. The selected packed-key
+  variant saves 1.25/1.48/0.90% before combination with triangle arithmetic.
+- Splitting generic hits adds only 0.10–0.12 percentage points and 320 bytes of
+  text. Only 204 of 445,695 generic accesses hit in main (0.046%); it is rejected.
+- Local per-triangle reuse alone saves 0.57/0.63/0.51%, with 64 fewer text bytes.
+- A designated state initializer adds only 0.030 percentage points in main,
+  retains the unwanted memset and grows state code 270 bytes and stack 64 bytes.
+  It is rejected. Existing zero-initialization and SDK compatibility remain.
+- Prior direct ring-write attempts already regressed main by 1.078% / 0.734%;
+  their compact receipts are preserved to avoid repeating that experiment.
+
+Remaining work is dominated by CPU transforms/projection, triangle attribute
+math and packet generation. Generic vertices have almost no cache reuse, so
+optimizing their miss path is more promising than enlarging/inlining that cache.
+This is a profiling lead, not a proven future gain. Inlining moves function
+cost between symbols, so whole-frame paired totals are the performance gate.
+GPU RTL and its previously identified depth-memory cost were not changed.
+
+Staged package:
+  build/experimental/quake2-vertices-20261014/deployment/
+  build/experimental/quake2-vertices-20261014/quake2-vertices-experimental-update.zip
+Normal ELF: 33ffef3fdbf32994b4463542a336d182454f5dd7e0cf3d2b13daa91f80c57ae9
+Profile ELF: b6a1ef0a0ad68ada7ceece71bed20934fced3c3e7ccfee829d967ec1ea46eb87
+Core: a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1
+ZIP: 92f93524571b2f8d0bca09478d7f0b3e87b56b8ddd7960a6f1d913ba1b00e892
+
+The core and installer are unchanged. The explicitly authorized experimental
+core is configured at 100 MHz but still has -1.038 ns worst setup slack;
+this CPU update does not qualify FPGA timing or physical stability. Independent
+package audit verifies both ELF identities, all manifest payloads and ZIP bytes,
+and all 49 protected older artifacts. No normal/older experimental package was
+replaced.
+
+Not deployed: /run/media/alberto/POCKETDEV is absent in this session. The
+installation preflight changed no files. This session permits writes only in
+its workspace and /tmp, so local installation should be run from a terminal
+with access to the mounted card:
+  python3 /home/alberto/Repos/Quake2/build/experimental/quake2-vertices-20261014/deployment/install.py
+Select the usual Quake2 / thinkelastic.quake2 core (1.0.2-gpu). The installer
+preserves PAKs, settings, saves and launch entries, verifies the existing
+OS/loader pairing, and backs up the three replaced files. No game data is
+included. Copying alone does not establish an on-device performance gain.
+
+Durable evidence: docs/measurements/quake2-vertices-20261014/ and sibling JSON.
+The directory includes selected source preimages/patch, compact benchmarks,
+source pins, targeted replay fixtures, rejected candidates and compressed RTL
+color/depth outputs. Full traces, replay vectors and build trees remain under
+/tmp/quake2-vertices-20261014. See review/README.txt for portable fixture commands.

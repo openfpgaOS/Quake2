@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "returncode": 0,
+  "command": [
+    "make",
+    "-C",
+    "/home/alberto/Repos/Quake2/src/quake2",
+    "-j4",
+    "USE_SDK_CONTAINER=0",
+    "CROSS=riscv64-elf-",
+    "TARGET=pocket",
+    "GPU_PROFILE=0",
+    "OBJ_DIR=/home/alberto/Repos/Quake2/build/release-readiness/live-build/obj",
+    "BUILD_DIR=/home/alberto/Repos/Quake2/build/release-readiness/live-build/obj",
+    "/home/alberto/Repos/Quake2/build/release-readiness/live-build/obj/app.elf"
+  ],
+  "log_sha256": "c90b6b2104bcf3e4ae0890f0598e7be1fc16be8120fb600a8ad66615886b974f",
+  "development_only": true,
+  "approved_package_unchanged": true,
+  "elf_sha256": "9efde9a2ec3e485a6b6f0525a63a32732c642801e981197e711c60b40d9e8bcb"
+}

@@ -1,0 +1,58 @@
+Quake2 optimization pass 2, 2026-10-08 UTC
+
+This pass reduces CPU triangle preparation overhead without changing the os30
+core, graphics features, build flags, command format or diagnostic behavior.
+
+Changes in openfpga/of_gl1.c:
+- Replace projection clamp branches with hardware min/max after the existing
+  nonfinite guard. Reachable depth scales remain 1 and 16.
+- Use explicit RISC-V round-down conversion for the two per-triangle UV floors
+  when the finite nonzero value is below 2^23. Preserve original floorf for
+  signed zero, large/nonfinite inputs and non-RISC-V builds.
+- Keep the optional large-triangle report in a separate cold function so its
+  screen-coordinate temporaries do not burden the normal triangle path.
+
+Matched fixed-30Hz q2demo1.dm2, sound disabled, steady frames 20..359:
+  Prior deployed build: 6,709,883.724 modeled cycles/frame.
+  This build:           6,426,930.909 modeled cycles/frame.
+  Reduction:            4.217% (2.830 modeled ms at configured 100 MHz).
+  p95 frame cost:       10,471,522 -> 10,002,894 modeled cycles.
+These are OS25-derived scalar simulator costs, not actual Vexii cycle counts
+or Pocket FPS. Kernel/audio/CPU-GPU memory contention are not fully modeled.
+The device FPS improvement still needs measurement.
+
+Validation:
+- All 362 frames have identical progression, GPU command counts/hashes and
+  CPU image/depth/palette hashes against the deployed 6f4ec790 executable.
+- Four selected-GPU RTL replays retain exact color and nontrivial rendered
+  depth, exact command/texture/MMIO records and exact GPU cycle counts.
+- 1,592,335 actual RV32 floor comparisons against musl and a finite bit oracle;
+  909,460 complete projection comparisons, five rounding modes and both depth
+  scales; all match. Host and sanitizer checks also pass.
+- 100,000 diagnostic comparisons preserve exact report text/counts/quota.
+- Eight existing renderer/loader/audio ASan/UBSan suites and texture manager
+  tests (65 lengths plus lifecycle cases) pass.
+- Normal GPU_PROFILE=0 build retains no profiling or coverage counters.
+
+Rejected experiments are preserved only in the evidence directory: skipping
+worker preparation worsened modeled time; vertex-cache splitting had only a
+0.139% gain; fusing transform/projection changed floating-point result bits.
+
+Selected SHA256:
+  of_gl1.c   29818e61c88a358f30cde8a4282676c6904a71b12b77c98934844233ea84fbdc
+  quake2.elf 7bcb432f6edb78a0d7fc85db3fd0b7bb79866382df001ad9caeb9a02c7cacdd6
+Existing core and OS are unchanged:
+  os30.rbf_r b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4
+  os.bin     054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7
+
+Normal rebuild from repository root:
+  bash tools/sdk-container.sh -C src/quake2 make GPU_PROFILE=0 "$PWD/.obj/quake2/app.elf"
+The previous diagnostic ELF remains an older separately built diagnostic.
+
+For an existing installation of the preceding os30 update, replace only:
+  Assets/quake2/common/quake2.elf
+The incremental ZIP contains exactly that path. Game data, configuration,
+saves, core and SM64 files do not need replacement.
+
+Detailed evidence and reversible local deployment backups:
+  ../openfpgaCore/docs/measurements/quake2-optimize-pass2-20261008/

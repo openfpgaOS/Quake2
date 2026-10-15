@@ -1,0 +1,71 @@
+Quake2 Pocket menu and pacing repair - 2026-10-11
+
+User symptom: Options and Video banners appear but their menu entries do not.
+RI_EndFrame in the OpenFPGA mini-GL omitted R_ApplyGLBuffer, unlike the SDL
+backend. A texture change flushed the banner, but the final batch of menu
+text/HUD was left behind at presentation. Flush before GPU finish and flip.
+The renderer regression checks the outgoing framebuffer receives the queued
+quad and the next framebuffer is cleared. It fails the old source and passes
+the fixed source. Simulator screenshots independently reproduce the symptom
+and show the correction.
+
+Pocket Options now fits the screen and offers the hardware mixer/music,
+run, stick speed/inversion, crosshair and actual pad/keyboard bindings.
+Unsupported desktop audio/mouse/alternate-controller choices are removed.
+Defaults reset only the displayed settings. Gamepad buttons use bindings
+rather than duplicate hardcoded gameplay actions. Defaults are seeded once
+without replacing existing bindings or intentional unbindings. Input stops
+held confirmation/other simultaneous buttons from leaking into gameplay.
+Options explicitly labels analog settings as stick controls.
+
+Pocket Video shows supported settings at the fixed 320x240 framebuffer:
+brightness, minimum light, FOV, view size, compact FPS, defaults and Apply.
+Brightness/light values are staged; Back discards these edits. Apply reloads
+textures only when these values change. Other controls apply immediately.
+Leaving all menus writes the existing archived configuration path once.
+The shipped seed defaults use compact FPS and always-run; existing archived
+settings remain respected. The local NET_Sleep fix is documented separately
+in quake2-local-pacing-20261011.txt; no measured hardware FPS gain is claimed.
+
+Validation:
+- python3 tools/check_quake2_renderer.py: all 12 ASan/UBSan suites pass.
+  New coverage: last-batch presentation ordering, local/dedicated sleeping,
+  real Video key callbacks/defaults/conditional restart, pad input/rebinding,
+  menu transitions, Options glyph bounds and scoped defaults/config save.
+- Native RV32 GCC 15.2 fresh private object directory built and packaged.
+  Existing .obj/quake2 GCC 13.2 objects were not mixed or overwritten.
+- Qsim, sound enabled, timedemo off, strict memory checks:
+  140 flips: new game in demo1, scripted movement/turn/fire/jump and pause/resume.
+  1100 flips: autoplay demo2, Options volume change, pad bindings submenu,
+  back, Video brightness/minlight change, Apply/reload and resumed demo.
+  Both runs: zero modeled memory hazards, invariant errors or ring overflows.
+  The restart run reports conservative worst-case alias advisories; these are
+  separate from the actual strict-memory invariant, which remains clean.
+- Screenshots and compact summaries: docs/measurements/quake2-*-20261011.*
+
+The private fixture /tmp/quake2-menus/qsim derives from the Oct8 full-pixel
+fixture under ../openfpgaCore/docs/measurements/quake2-comprehensive-20261008/.
+It adds scripted pad input through Q2_MENU_INPUT (flip:buttons transitions),
+RGB565 PPM conversion, and a clock of cumulative sleeps + instret_live/50.
+Runs use SM64_GEOMETRY_CAP=1, --mem strict --gpu-sched lazy
+--check-strict-invariant, the public demo PAK and /tmp/quake2-boot/demo.app.
+Full logs, configuration and PPMs are under /tmp/quake2-menus/.
+The fixture records GPU geometry but does not render it: screenshots validate
+CPU menu/HUD pixels, not final 3D image quality or physical frame pacing.
+Config writes are not modeled by this fixture (it prints Couldn't write
+config.cfg); the shared save callback is checked by the host menu test.
+Persistence and perceived smoothness still need actual Pocket verification.
+
+Build/release command:
+make -C src/quake2 -j8 USE_SDK_CONTAINER=0 \
+  OBJ_DIR=/home/alberto/Repos/Quake2/.obj/quake2-menus release
+
+Packaged ELF SHA-256:
+22ebcf661687d17f52367ad1716054dd3307fab86b2931a43549ab37960fc962
+Unchanged os30 bitstream SHA-256:
+b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4
+
+Deployment: copied the new ELF and seed config to the mounted POCKETDEV card.
+The previous seed config matched the shipped defaults before replacement.
+After sync, all 16 Pocket Assets/Cores/Platforms files match the staged package
+by SHA-256; see docs/measurements/quake2-deployment-20261011.json.

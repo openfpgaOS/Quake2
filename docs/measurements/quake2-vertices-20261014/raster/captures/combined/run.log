@@ -1,0 +1,7 @@
+qsim: unhandled linux syscall 34 at pc 104f322c
+qsim: unhandled linux syscall 34 at pc 104f322c
+qsim: frame 100  0.82G insns  413 MIPS
+qsim: frame 200  1.05G insns  384 MIPS
+qsim: frame 300  1.31G insns  382 MIPS
+qsim: stop: frame limit
+qsim: 302 frames, 1.316 G insns, 3.6 s wall, 369 MIPS -> /tmp/quake2-vertices-20261014/raster/captures/combined/out

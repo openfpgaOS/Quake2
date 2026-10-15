@@ -1,0 +1,403 @@
+{
+  "date": "2026-10-11",
+  "request": "Move rendering work to the GPU to improve Quake2 Pocket performance",
+  "status": {
+    "application_implemented": true,
+    "functional_simulation_passed": true,
+    "core_fits": true,
+    "core_timing_qualified_at_100_MHz": false,
+    "deployed": false,
+    "physical_FPS_measured": false,
+    "remaining_work": "Close FPGA timing, then qualify the combined app/core on Pocket. No GPU-enabled replacement package is ready."
+  },
+  "selected_application": {
+    "label": "world-leaf-v6",
+    "artifact": {
+      "path": "build/experimental/quake2-gpu-20261011/quake2.elf",
+      "sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+      "bytes": 1772484
+    },
+    "diagnostic_artifact": {
+      "path": "build/experimental/quake2-gpu-20261011/quake2-gpuprofile.elf",
+      "sha256": "1e4c99d55e624aa3e58e2f08b38ee7d576a07619f87bc677ed465d0f8bd56383",
+      "bytes": 1756520
+    },
+    "delta": {
+      "path": "docs/measurements/quake2-gpu-20261011/approved-app-v6.patch",
+      "sha256": "79912a593c3cfbcddd320db7542e53e80676a85541f75df95bbd1ddf943ef6e0",
+      "bytes": 40241
+    },
+    "source_hashes": [
+      {
+        "path": "src/quake2/openfpga/of_emit_q2.h",
+        "before": "a6ad0f9cf478c8908d745312b7966e83510086be914ea3ce15fd0cadc84f2aea",
+        "after": "a3a9db56c489c0109f0fc8830d4465ece2104e5f72271b7b4317f1b2b9ef0a7a"
+      },
+      {
+        "path": "src/quake2/openfpga/of_emit_q2.c",
+        "before": "c4940772063bc02ff02cb5a2a60f4cfc01f2fc69f884766a2524513ac72e640e",
+        "after": "0a309cb7f17780eaf7bec21c1946c152a07269688362537d4473f583b4ab5de8"
+      },
+      {
+        "path": "src/quake2/openfpga/of_gl1.c",
+        "before": "85cf939bf98ccae03dc4d4308b945c244d343a5166af6941d30ba8d1ffa4d0bb",
+        "after": "8fc017db0b4fcfba83a3c1eb154009b6b173557b566dbb2d72f26ce3f2f90d5c"
+      },
+      {
+        "path": "src/quake2/openfpga/of_world.h",
+        "before": "66cb8327a305f397422f599a3ce0d6bd4eb200062366c0598bead833d646ee20",
+        "after": "6b135fd65e23d4d1f287dbc121e8ec78477a0e82cfb2300f401a8ba5858cbe52"
+      },
+      {
+        "path": "src/quake2/src/client/refresh/gl1/gl1_buffer.c",
+        "before": "ff67315ac677dde3769bd38c8b01f6ce3c1ee3e550cfb0ad2a35e75fb9492900",
+        "after": "ff9e163dc7ea8dadc2b6a9852f3411af4439bec03d428d252bff39e406d08198"
+      },
+      {
+        "path": "src/quake2/src/client/refresh/gl1/gl1_surf.c",
+        "before": "aefc97415c69bdaae613f651e398cecaa485dde5e371ef7d4eda94edd338076d",
+        "after": "8fae9e2857a2a23808197d5603068c8a6f9176fd6a46fd43a422790f1bb0a5db"
+      },
+      {
+        "path": "tools/check_quake2_renderer.py",
+        "before": "63c4fbbfa55c6c12a6b32915279c311d627e876828d1e8f9334df3f0e2c11f0f",
+        "after": "5947a04de98f730c061035f666143f3c7bc743dfcef0a359e152d6be128cc687"
+      },
+      {
+        "path": "tools/tests/quake2_renderer_test.c",
+        "before": "c7d7085f99189ac8b259d392d687f445e54f0cd15581c5c3102f7ff5cf7ce369",
+        "after": "17eadba8a32fbd705c6c048f4de0218ceca5aa9bf0165bf0599d18981ea80c70"
+      },
+      {
+        "path": "tools/check_quake2_geometry.py",
+        "before": null,
+        "after": "c0d46351a28e28b8a35bb52bc4a654d5ba8d0539914ac9dfb483d0c8414f6a9e"
+      },
+      {
+        "path": "tools/tests/quake2_geometry_test.c",
+        "before": null,
+        "after": "d01ffa829e9b13948ad6329a142d509031080213f1989d82740dbb7834884a9b"
+      },
+      {
+        "path": "tools/tests/quake2_worldgeometry_test.c",
+        "before": null,
+        "after": "0f286befd9e3f54cbaa42faef0e89bf9f2696d9fcc169c91892a183c309a2f11"
+      }
+    ],
+    "scope": [
+      "Eligible persistent BSP world vertices: fixed transform, projection, backface test, vertex preparation on independent worker",
+      "CPU fallbacks share exact worker projection for original world vertices; clipping remains on CPU",
+      "Aliases remain on optimized CPU path after indexed offload regressed total CPU work",
+      "Existing menu, clipping, pacing and lightmap fixes retained"
+    ],
+    "capability_gate": "GPU_STATUS geometry bit10 AND independent-worker bit11, with existing geometry dependencies; legacy inline raw packets remain at most3 vertices and worker packets at most32",
+    "triangle_packet_count": 1
+  },
+  "cpu_model": {
+    "units": "Scalar-model CPU cycles/frame; not measured Vexii cycles or Pocket FPS",
+    "baseline": {
+      "passed": true,
+      "label": "baseline",
+      "elf_sha256": "325145993d027d237bb8be872bed540f8998094145d78cb8fe99ea8298155183",
+      "results": [
+        {
+          "workload": "main",
+          "steady_frames": 340,
+          "cycles_per_frame": 5788925.685294118,
+          "words_per_frame": 38686.31764705882,
+          "cpu_change_vs_accepted_baseline_percent": 0.0
+        },
+        {
+          "workload": "sound",
+          "steady_frames": 100,
+          "cycles_per_frame": 6885034.34,
+          "words_per_frame": 48142.84,
+          "cpu_change_vs_accepted_baseline_percent": 0.0
+        },
+        {
+          "workload": "live",
+          "steady_frames": 100,
+          "cycles_per_frame": 6025631.4,
+          "words_per_frame": 33483.82,
+          "cpu_change_vs_accepted_baseline_percent": 0.0
+        }
+      ]
+    },
+    "selected": {
+      "passed": true,
+      "label": "world-leaf-v6",
+      "elf_sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+      "results": [
+        {
+          "workload": "main",
+          "steady_frames": 340,
+          "cycles_per_frame": 5520031.329411765,
+          "words_per_frame": 36137.07352941176,
+          "cpu_change_vs_accepted_baseline_percent": -4.644978541794698
+        },
+        {
+          "workload": "sound",
+          "steady_frames": 100,
+          "cycles_per_frame": 6597557.29,
+          "words_per_frame": 45483.03,
+          "cpu_change_vs_accepted_baseline_percent": -4.175390213086427
+        },
+        {
+          "workload": "live",
+          "steady_frames": 100,
+          "cycles_per_frame": 5881152.73,
+          "words_per_frame": 31490.0,
+          "cpu_change_vs_accepted_baseline_percent": -2.3977349494029743
+        }
+      ]
+    },
+    "selected_geometry_disabled": {
+      "passed": true,
+      "label": "world-leaf-v6-geoff",
+      "elf_sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
+      "results": [
+        {
+          "workload": "main",
+          "steady_frames": 340,
+          "cycles_per_frame": 5812523.232352941,
+          "words_per_frame": 38686.31764705882,
+          "cpu_change_vs_accepted_baseline_percent": 0.4076325788525681
+        },
+        {
+          "workload": "sound",
+          "steady_frames": 100,
+          "cycles_per_frame": 6896643.66,
+          "words_per_frame": 48142.84,
+          "cpu_change_vs_accepted_baseline_percent": 0.16861673343520067
+        },
+        {
+          "workload": "live",
+          "steady_frames": 100,
+          "cycles_per_frame": 6051873.09,
+          "words_per_frame": 33483.82,
+          "cpu_change_vs_accepted_baseline_percent": 0.43550108292385037
+        }
+      ]
+    },
+    "method": {
+      "frames": {
+        "main": 360,
+        "sound": 120,
+        "live": 120
+      },
+      "excluded_startup_cost_frames": 20,
+      "all_frames_checked_for_output": true,
+      "instruction_cache_KiB": 64,
+      "data_cache_KiB": 64,
+      "fixed_guest_time": true,
+      "baseline_elf_sha256": "325145993d027d237bb8be872bed540f8998094145d78cb8fe99ea8298155183"
+    },
+    "limitations": [
+      "CPU observer does not rasterize game3D; rendered-output checks use separate selected RTL.",
+      "Scalar OS25-derived costs with OS30 cache capacity, not measured Vexii pipeline timing.",
+      "No full physical CPU/audio/display/texture memory contention; synthetic GPU completion.",
+      "Installing app alone on geometry-disabled core has 0.17\u20130.44% modeled overhead, not a gain."
+    ],
+    "geometry_disabled_output_exact_all_three_workloads": true,
+    "cpu_source_evidence": "quake2-gpu-20261011/cpu/"
+  },
+  "functional_validation": {
+    "native_build_byte_identical_to_measured_candidate": true,
+    "renderer_ASan_UBSan_groups": 14,
+    "exact_reciprocals_checked": 1044481,
+    "random_shared_endpoints": 100000,
+    "random_transforms": 50000,
+    "capability_and_packet_tests_passed": true,
+    "texture_lifecycle_tests_passed": true,
+    "gpu_profile_tests_passed": true,
+    "diagnostic_overlay_smoke": {
+      "passed": true,
+      "frames": 230,
+      "elf_sha256": "1e4c99d55e624aa3e58e2f08b38ee7d576a07619f87bc677ed465d0f8bd56383",
+      "worker_capability": true,
+      "input_schedule": "220:17152,223:0",
+      "memory_hazards": 0,
+      "worst_case_hazards": 0,
+      "invariant_errors": 0,
+      "ring_overflows": 0,
+      "screenshot": "/tmp/quake2-gpu-20261011/integration/diagnostic-overlay.png",
+      "limitations": [
+        "Synthetic counters and CPU-rendered overlay only; functional GPU does not rasterize game geometry or establish physical timing."
+      ],
+      "qsim_parent": "/tmp/quake2-menus/qsim",
+      "qsim_delta": "gpu.c status OR Q2_GPU_WORKER_CAP ? 0xc00u : 0, matching existing benchmark worker-cap patch",
+      "qsim_sha256": "196fa28e00c39e61a2d63797fc4012825049badc656cfaf1a013bf8bc61afde8",
+      "all_six_overlay_lines_visually_checked": true
+    },
+    "worker_output_words_exact": 159071,
+    "worker_timing_change_lockstep_cycles": 2999128,
+    "protocol_acceptance_checks": 387,
+    "close_clipped_neighbor_coverage_depth_exact_pixels": 12465,
+    "texture_stress_cases": 5,
+    "sampled_texture_error_max_texels_per_axis": 1,
+    "game_frames_replayed": [
+      20,
+      80,
+      180,
+      300
+    ],
+    "game_frame_depth_coverage_exact_vs_same_projection_CPU": true,
+    "game_frame_color_differing_pixels_vs_same_projection_CPU": [
+      291,
+      513,
+      296,
+      544
+    ],
+    "limitations": [
+      "Color samples are not bit-identical to CPU attribute preparation.",
+      "Stress fixtures and four full game frames are not an arbitrary-mesh proof.",
+      "Functional simulation cannot establish physical FPGA timing."
+    ],
+    "compact_repro_archive": {
+      "path": "docs/measurements/quake2-gpu-20261011/quake2-gpu-rtl-evidence-20261011.tar.gz",
+      "sha256": "c4a73be056533bfde38e625815ab0bb9e195da2305980e998b712e844de215e0",
+      "bytes": 867972
+    },
+    "final_RTL_receipt": "quake2-gpu-20261011/final-rtl-result.json"
+  },
+  "hardware": {
+    "source_checkout": "../openfpgaCore (read-only; build inputs copied into private trees)",
+    "parent_staged_core_sha256": "b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4",
+    "provenance": "Selected os30.sources specialization matches phase10/final-candidate-delivery-v3; not the generic GPU source.",
+    "changes": [
+      "Enable independent geometry worker and its advertised capabilities",
+      "Remove unused SM64 raw-LOAD accelerator in dedicated Quake2 core while preserving CPU alias forwarding",
+      "Remove irrelevant worker data-mux valid gating; cycle-lockstep checked"
+    ],
+    "trials": [
+      {
+        "candidate": "worker-seed2",
+        "configured_clock_MHz": 100,
+        "fit_succeeded": false,
+        "LABs": 1857,
+        "M10K": 309
+      },
+      {
+        "candidate": "worker-q2-seed2",
+        "configured_clock_MHz": 100,
+        "worst_slack_ns": {
+          "setup": -1.677,
+          "hold": 0.11,
+          "recovery": 4.184,
+          "removal": 0.325,
+          "pulse_width": 0.5
+        },
+        "timing_passed": false,
+        "rbf_sha256": "cc516b31343f10a1bb56e5bebfbba52ee687aeaed228f8ce6574f1c59371ab7b",
+        "sof_sha256": "1c099adb32376be2e8ca29e919ed97294342b290e2ee33406d0ffd121215a4c0",
+        "fit_succeeded": true,
+        "LABs": 1836,
+        "M10K": 303
+      },
+      {
+        "candidate": "worker-q2-mux-seed2",
+        "configured_clock_MHz": 100,
+        "worst_slack_ns": {
+          "setup": -1.593,
+          "hold": 0.054,
+          "recovery": 4.235,
+          "removal": 0.274,
+          "pulse_width": 0.5
+        },
+        "timing_passed": false,
+        "rbf_sha256": "b42ac8cb9fc4beaaecfcdfaa208c82ec349325e6d3682c10f5cc25d5e5f15b7e",
+        "sof_sha256": "90781376d67f373f5e17fde70397ff2beb22deb2f6264352c4d67197f7839df4",
+        "fit_succeeded": true,
+        "LABs": 1843,
+        "M10K": 303
+      },
+      {
+        "candidate": "worker-q2-speed-seed2",
+        "configured_clock_MHz": 100,
+        "worst_slack_ns": {
+          "setup": -1.593,
+          "hold": 0.054,
+          "recovery": 4.235,
+          "removal": 0.274,
+          "pulse_width": 0.5
+        },
+        "timing_passed": false,
+        "rbf_sha256": "b42ac8cb9fc4beaaecfcdfaa208c82ec349325e6d3682c10f5cc25d5e5f15b7e",
+        "sof_sha256": "b039660ac3f34e0a2d90786a125f60b74f5d7c962f5c6c046f97ba9eb45d36df",
+        "fit_succeeded": true,
+        "LABs": 1843,
+        "M10K": 303
+      },
+      {
+        "candidate": "worker-q2-performance-seed2",
+        "configured_clock_MHz": 100,
+        "worst_slack_ns": {
+          "setup": -1.038,
+          "hold": 0.104,
+          "recovery": 4.64,
+          "removal": 0.447,
+          "pulse_width": 0.5
+        },
+        "timing_passed": false,
+        "rbf_sha256": "d39e199d9466817a8b9bbe13b96e9b9ec73c6e4bf97d68f5b948deae7e4c543e",
+        "sof_sha256": "9fe05421a4347c0ee1848c62fa9a66db086cc6714ee0751c0bed81d668dc1a29",
+        "fit_succeeded": true,
+        "LABs": 1847,
+        "M10K": 303
+      }
+    ],
+    "best_compiler_trial": "worker-q2-performance-seed2",
+    "main_clock_slow85_Fmax_MHz": 90.6,
+    "best_resources": {
+      "ALM": 17242,
+      "ALM_capacity": 18480,
+      "LAB": 1847,
+      "LAB_capacity": 1848,
+      "M10K": 303,
+      "M10K_capacity": 308,
+      "DSP": 45,
+      "DSP_capacity": 66
+    },
+    "remaining_genuine_setup_failures_ns": {
+      "command_ring_write_admission_to_M10K_enable": -1.038,
+      "CPU_load_way_to_register_file_data": -0.817,
+      "shared_DSP_operand_selection": -0.654,
+      "worker_winding_cull_to_commit_slow0": -0.468
+    },
+    "note": "Some DDR output reports target unused RTL outputs and require fanout review; independent genuine failures remain.",
+    "recipe": "tools/build_quake2_gpu_core.py",
+    "recipe_input_verification": {
+      "compared_non_qsf_files": 124,
+      "mismatches": [],
+      "prepared_qsf_sha256": "84f626a2d5de6d1e25fed00bc8397a9791fcee4f6d6a8592db410e3bf99b4804",
+      "reference_prepared_qsf_sha256": "84f626a2d5de6d1e25fed00bc8397a9791fcee4f6d6a8592db410e3bf99b4804",
+      "matched": true,
+      "qsf_note": "Quartus removes superseded duplicate assignments in its post-fit QSF; the prepared QSF is compared against the trial receipt recorded before Quartus ran.",
+      "recipe_sha256": "372a8df626c29c27b25b32d9a8833f91427dfdcf40782b64e305d32792ab0093",
+      "recipe_data_sha256": {
+        "quake2-geometry-config.json": "36395f7507c9c51662fe9e486cb604c04d2c65ec9d760f01f3ba5d5d3bf39529",
+        "quake2-geometry-frozen-sources.json": "a7ff6b944fc94a357ca0a8a2171d808f748bf380f8144ef1b3ea81ea3943f37a",
+        "quake2-geometry.patch": "8989643cddd0bb88f438bd8ec7b259201d469a95b916ddadd246c9be8228d46f"
+      },
+      "reference_candidate": "worker-q2-performance-seed2"
+    },
+    "reversed_bitstream_exported": false,
+    "normal_package_replaced": false,
+    "final_timing_diagnosis": "quake2-gpu-20261011/core/final-performance-timing.json"
+  },
+  "rejected_experiments": [
+    "Unchanged existing geometry path had inconsistent CPU/fixed shared-endpoint projection.",
+    "First shared-world implementation missed flowing/alpha/oversized/direct-lightmap cases.",
+    "Indexed alias GPU offload increased CPU cost in sound and live workloads.",
+    "Worker alongside separate SM64 LOAD accelerator exceeded LAB and M10K capacity.",
+    "GPU-instance SPEED compiler setting produced identical raw bitstream and timing."
+  ],
+  "deployment": {
+    "copied_to_SD": false,
+    "mount_present": false,
+    "earlier_copy_failure": "Read-only SD; previous performance deployment receipt records no modification.",
+    "protected_normal_artifacts_unchanged": true,
+    "receipt": "quake2-gpu-20261011/integration/final-preserved-artifacts.json"
+  },
+  "report": "docs/quake2-gpu-20261011.txt"
+}

@@ -1,0 +1,10 @@
+{
+  "changed_source_files": [
+    "src/quake2/Makefile",
+    "src/quake2/openfpga/of_trig.c",
+    "src/quake2/src/common/header/of_mathf.h"
+  ],
+  "common_baseline_inputs": 704,
+  "common_baseline_inputs_exact": true,
+  "initial_snapshot_manifest": "private-snapshot-source.json"
+}

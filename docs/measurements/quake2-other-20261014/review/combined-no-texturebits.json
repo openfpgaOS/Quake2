@@ -1,0 +1,89 @@
+{
+  "label": "combined-no-texturebits",
+  "decision": "REJECT_REGRESSION",
+  "elf_sha256": "5cdd21b0baf010a7da64718a117f58c88a98e3f0cb8b3b1e078bb5bd043c7bf9",
+  "baseline_elf_sha256": "762919212250261c2264310a6f90acbe3ba3c355d6495800a48907214fdb61ac",
+  "preparation": "/tmp/quake2-other-20261014/combined-no-texturebits-preparation.json",
+  "restored_fixture_receipt": "/tmp/quake2-other-20261014/models/restored-bench/restore-receipt.json",
+  "comparison": "/tmp/quake2-other-20261014/bench/comparisons/combined-no-texturebits-vs-baseline.json",
+  "results": [
+    {
+      "workload": "main",
+      "passed": true,
+      "change_percent": 2.745458438097348,
+      "baseline_cycles_per_frame": 4834583.0264705885,
+      "candidate_cycles_per_frame": 4967314.494117647,
+      "all_commands_order_and_frame_assignments_including_tail_exact": true,
+      "complete_RGB565_all_frames_exact": true,
+      "sound_service_counts_exact": true
+    },
+    {
+      "workload": "sound",
+      "passed": true,
+      "change_percent": 3.4861304964684203,
+      "baseline_cycles_per_frame": 5853759.64,
+      "candidate_cycles_per_frame": 6057829.34,
+      "all_commands_order_and_frame_assignments_including_tail_exact": true,
+      "complete_RGB565_all_frames_exact": true,
+      "sound_service_counts_exact": true
+    },
+    {
+      "workload": "live",
+      "passed": true,
+      "change_percent": 2.781250498247889,
+      "baseline_cycles_per_frame": 5094101.02,
+      "candidate_cycles_per_frame": 5235780.73,
+      "all_commands_order_and_frame_assignments_including_tail_exact": true,
+      "complete_RGB565_all_frames_exact": true,
+      "sound_service_counts_exact": true
+    }
+  ],
+  "trace_dedup": [
+    {
+      "path": "/tmp/quake2-other-20261014/bench/runs/combined-no-texturebits/main/commands.bin",
+      "shared_with": "/tmp/quake2-other-20261014/bench/runs/baseline/main/commands.bin",
+      "sha256": "3820da356d801824548b75e9db363d7b3060afc77afba640898734b98549e01a",
+      "bytes": 58265212
+    },
+    {
+      "path": "/tmp/quake2-other-20261014/bench/runs/combined-no-texturebits/main/pixels.bin",
+      "shared_with": "/tmp/quake2-other-20261014/bench/runs/baseline/main/pixels.bin",
+      "sha256": "3a037272bedee1893c456dc85b13e71586577d2625533434638d866f5f4db973",
+      "bytes": 55307520
+    },
+    {
+      "path": "/tmp/quake2-other-20261014/bench/runs/combined-no-texturebits/sound/commands.bin",
+      "shared_with": "/tmp/quake2-other-20261014/bench/runs/baseline/sound/commands.bin",
+      "sha256": "c1dfd635fa273540c6c5cca657605f250a60fbcb732b0643032a46875b9cdafe",
+      "bytes": 23288356
+    },
+    {
+      "path": "/tmp/quake2-other-20261014/bench/runs/combined-no-texturebits/sound/pixels.bin",
+      "shared_with": "/tmp/quake2-other-20261014/bench/runs/baseline/sound/pixels.bin",
+      "sha256": "bb37151a49e63e0c6011f666e9a67643b5cbbb6225ba1661adc7a6fc35fcd95c",
+      "bytes": 18435840
+    },
+    {
+      "path": "/tmp/quake2-other-20261014/bench/runs/combined-no-texturebits/live/commands.bin",
+      "shared_with": "/tmp/quake2-other-20261014/bench/runs/baseline/live/commands.bin",
+      "sha256": "dcf8b4f7351b04b7eeed8657022c3798ec7c6d04575e700181cbd61b8d0af326",
+      "bytes": 16134484
+    },
+    {
+      "path": "/tmp/quake2-other-20261014/bench/runs/combined-no-texturebits/live/pixels.bin",
+      "shared_with": "/tmp/quake2-other-20261014/bench/runs/baseline/live/pixels.bin",
+      "sha256": "ca1391d3a8216de88a02d0083b30e81155e31ef7bc480319348cf6d814f552d5",
+      "bytes": 18435840
+    }
+  ],
+  "limits": [
+    "Scalar OS25-derived CPU/cache estimates with OS30 cache sizes; not Vexii measurements or Pocket FPS.",
+    "Fixed guest clock is 5000000 + ceil(flips*1000000/30), independent of instruction counts.",
+    "GPU functional model records 3D commands but does not rasterize them; full RGB565 capture covers CPU framebuffer output.",
+    "Physical GPU/audio/CPU/scanout contention and kernel timing are not modeled; sound services use functional stubs.",
+    "Main/sound use timedemo; live uses fixedtime33334 and +forward from demo1 spawn, not prolonged combat.",
+    "Texture uploads are instantaneous; identical commands and framebuffer bytes do not alone prove texture-memory equality.",
+    "Startup is excluded from CPU metrics; exact output checks include startup and trailing command records.",
+    "GPU-on and GPU-off commands differ; run completion and CPU framebuffer equality are not a geometry correctness gate. Separate RTL output validation is required."
+  ]
+}

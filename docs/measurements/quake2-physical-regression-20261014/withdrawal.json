@@ -1,0 +1,18 @@
+{
+  "withdrawn": true,
+  "package": "/home/alberto/Repos/Quake2/build/experimental/quake2-other-20261014/deployment",
+  "files": {
+    "README.txt": "554f12b699ae341a44a923f4ca2ddab079c5121d3eb34fd8f0637efbebd4767c",
+    "manifest.json": "81fb276f0d4ed780a8ee4055dfbc8a776b38764327b110ee7cd433055930c6b4",
+    "install.py": "ab3dbf5d4601f2a6c353f5fa8f68b3519347e705a12807e0e430f3fb8a8dd38b",
+    "quake2.elf": "b0d6929cdffe5aa426443f46dcf10de29dc1a636010940de716c5fd55554cb6d",
+    "quake2-gpuprofile.elf": "ad1f2966b7da612393fe8fb5f68223aabcace810064b2c7146582877bdf93d97",
+    "os30.rbf_r": "a1c941738cb584cf1579afbfc38ac50be8341ea9639f9840d0a310f578097ad1",
+    "core.json": "525ab149645dda7b9d1912d9f1ebbeff5e25d50f957fa2a1f82667cf7faacfd4"
+  },
+  "zip_sha256": "411077f038b1a9be018c4f7ebdc13f966b1f65af318e3f45ef969da79b638a17",
+  "original_zip_sha256": "39eb6f7d3042571ce55cb1c0e8132b66c24fc427334c8225069228b3b84b038a",
+  "original_backup_receipt_sha256": "05460645d0b5324d2a38292e1799a00a555bae6c650bdf7873c9af5dafb95f28",
+  "backup_unchanged": true,
+  "physical_restore_confirmed": false
+}

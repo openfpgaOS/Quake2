@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "/tmp/quake2-other-20261014/raster/frozen/capture-qsim",
+    "/tmp/quake2-other-20261014/raster/captures/selected/app.elf",
+    "--out",
+    "/tmp/quake2-other-20261014/raster/captures/selected/out",
+    "--app",
+    "/tmp/quake2-other-20261014/inputs/main/quake2.app",
+    "--data-dir",
+    "/tmp/quake2-other-20261014/inputs/main/data",
+    "--frames",
+    "302",
+    "--max-insns",
+    "4e9",
+    "--gpu-sched",
+    "eager",
+    "--mem",
+    "flat",
+    "--no-normalize-build-stamp",
+    "--label",
+    "selected",
+    "--gpuvec",
+    "20,80,180,300"
+  ],
+  "cwd": "/tmp/quake2-other-20261014/inputs/main",
+  "environment": {
+    "QSIM_COMMAND_TRACE": "/tmp/quake2-other-20261014/raster/captures/selected/commands.bin",
+    "QSIM_FRAME_PIXELS": "/tmp/quake2-other-20261014/raster/captures/selected/pixels.bin",
+    "SM64_GEOMETRY_CAP": "1",
+    "Q2_TEST_GEOMETRY_WORKER_CAP": "1"
+  },
+  "elf_sha256": "b0d6929cdffe5aa426443f46dcf10de29dc1a636010940de716c5fd55554cb6d"
+}

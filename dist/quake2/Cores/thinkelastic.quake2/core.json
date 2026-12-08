@@ -7,8 +7,8 @@
             "description": "quake2 on openfpgaOS",
             "author": "thinkelastic",
             "url": "",
-            "version": "1.0.1",
-            "date_release": "2026-06-05"
+            "version": "1.0.2",
+            "date_release": "2026-12-08"
         },
         "framework": {
             "target_product": "Analogue Pocket",

@@ -1,0 +1,32 @@
+--- a/env.c
++++ b/env.c
+@@ -1016,6 +1016,20 @@
+ static void env_gpu_cmd(qenv *E, uint32_t hdr, const uint32_t *p)
+ {
+     uint32_t n = hdr & 0x1FFF, op = hdr >> 24;
++    /* Read-only command observer for relocation audit; no guest/model changes. */
++    static FILE *command_trace;
++    static int trace_opened;
++    if (!trace_opened) {
++        const char *path = getenv("OS25_COMMAND_TRACE");
++        trace_opened = 1;
++        if (path) command_trace = fopen(path, "wb");
++    }
++    if (command_trace) {
++        uint64_t frame = E->flips;
++        fwrite(&frame, sizeof frame, 1, command_trace);
++        fwrite(&hdr, sizeof hdr, 1, command_trace);
++        fwrite(p, sizeof *p, n, command_trace);
++    }
+     uint8_t b[4];
+     b[0] = (uint8_t)hdr; b[1] = (uint8_t)(hdr >> 8); b[2] = (uint8_t)(hdr >> 16); b[3] = (uint8_t)(hdr >> 24);
+     E->cmd_hash = fnv1a64(E->cmd_hash, b, 4);
+@@ -1431,6 +1445,8 @@
+         break;                                        /* handle setters: no observable effect */
+     case 86: r0 = 0; break;                          /* mixer_get_position_h */
+     case 76: r0 = 1; break;                          /* mixer_handle_active */
++    case 92: gzero(E, a0, 32); break; /* absent timing counters, SDK fallback equivalent */
++    case 93: break; /* video_set_refresh_vtotal: untimed functional display stub */
+     case 94: {                                       /* video_set_mode(const mode*) */
+         uint8_t *m = gp(E, a0, 8);
+         uint16_t w, h, s, st; uint32_t fb, old = E->frame_bytes;

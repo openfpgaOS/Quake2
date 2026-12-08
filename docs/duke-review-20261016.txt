@@ -1,0 +1,107 @@
+Duke3D OS25 optimization review — 2026-10-16
+
+The user confirmed Duke3D works. This pass uses that working application as
+its baseline: a fresh native build exactly reproduces the app recorded in
+the last successful SD update. It changes four Duke application files in a
+private source copy. The sibling Duke3D checkout and SD card are unchanged.
+
+Baseline ELF SHA256:
+10472e6992faefeadb742f550383ad4bdbe518d59559a5968005ddb167ef8033
+Selected ELF SHA256:
+af1213826a814a3725a8187c880ccba0105329ec677af96b115bfcd9aae04742
+
+Selected changes
+
+1. Use 16-byte function/loop alignment on Pocket, retaining the existing
+   arithmetic flags. Less padding reduces the code footprint.
+2. Replace clearbufbyte's per-byte pattern bookkeeping with the existing
+   memset for repeated-byte patterns and a four-byte loop for other patterns.
+   Arbitrary destination alignment, little-endian pattern order and partial
+   tails are preserved. Overlap-sensitive copy helpers are unchanged.
+3. On a palette-cache hit, reuse the established slot and shade. Slots only
+   append, and resetting their bases also clears the cache. A live shade-count
+   bounds check remains, including changes to numpalookups.
+4. Retire queued GPU framebuffer writes before a CPU slope-drawing run.
+   The original demo1 produces a different image at frame 117 when GPU
+   execution is delayed. The handoff fixes that drawing-order race.
+
+Measured combined result
+
+                         Before             After          CPU reduction
+DEMO1.DMO                2,961,976.58        2,916,304.13          1.54%
+DEMO2.DMO                2,494,218.90        2,421,145.07          2.93%
+DEMO3.DMO                2,529,970.67        2,471,302.15          2.32%
+
+Numbers are modeled CPU cycles per presented frame, measured over frames
+120–359 of each 360-frame run. They are not Pocket FPS or wall-clock speed.
+The modest gains include the extra synchronization needed for correct
+drawing. The OS25 core, runtime, clock, audio configuration and display
+settings are retained. This does not qualify OS20 or change Quake2/SM64 OS30.
+
+Validation
+
+The actual GRP provides three recorded demos. A private model seeds only
+demo-selection and sound-disable data because the Pocket main function
+omits command-line parsing. The app's executable code is unchanged by the
+fixture. Observers confirm active playback, four game ticks and one recorded
+input per presentation during the measured interval. Startup/loading is
+excluded using a separately run, identical 120-frame profile prefix.
+
+The model uses a fixed gameplay clock policy (8,333 us per repeated timer
+read) independent of CPU speed. Its kernel services, physical audio/display
+timing and full memory contention are not measured. Audio playback is
+disabled; real sound allocation/decoding during precache remains exercised.
+Exact firmware codec and allocation behavior are recorded in the model
+receipt. Physical boot, sound and performance still need confirmation.
+
+Targeted checks cover 196,432 clear-buffer cases, 387,972 palette lookup,
+column and cache-lifecycle operations, and 256 delayed-GPU-clear slope
+cases. ASan/UBSan checks pass; negative controls reproduce the old drawing
+race and reject a missing live palette bounds check. The final combined
+build matches the eager baseline across all 2,160 frames from three demos
+under both eager and delayed GPU schedules, with exact gameplay observers
+and zero modeled memory hazards, ring overflows or unmapped MMIO. The
+demo1 command audit preserves all 224,483 ordered draw/state records;
+differences are added fences, split batches and three relocated startup
+probe addresses. Final fast RAM has 968 bytes free. Model comparisons,
+native build/layout review and temporary-card install/restore results are
+in the package evidence.
+
+Other trials and remaining work
+
+Eight-byte alignment was slower than the selected 16-byte setting. A simpler
+slope countdown removed instructions but increased modeled cycles by
+0.002–0.043%. Changing the four-column transparency predicate saved only
+0.01–0.10%. Moving slopevlin into fast RAM changed cycles by -0.39% to +0.06%
+and left only 216 bytes free. These candidates are excluded.
+
+Slope rasterization is the main remaining target: slopevlin alone accounts
+for about one third of exclusive CPU cycles in the first gameplay demo.
+Masked four-column drawing is next at about 7%. Existing packed GPU spans,
+columns and exact wall-division optimizations are already present. Startup
+rotation routines looked expensive in whole-run totals but had no calls in
+the measured first-demo interval, so they were not optimized on that basis.
+
+A simple affine GPU replacement for slopes is not equivalent to the current
+renderer: its translated x86 code aliases low bytes of coordinate increments
+with the pixel countdown and palette result. A larger offload needs an exact
+reference for that arithmetic and CPU/GPU ordering, followed by hardware
+measurement. This review does not claim that such an offload is implemented.
+
+Artifacts and installation
+
+  build/duke-review/release/README.txt
+  build/duke-review/release/source.patch
+  build/duke-review/duke3d-os25-optimization-20261016.zip
+  tools/experiments/duke_20261016/
+
+The app-only installer checks the exact installed application, OS25 core,
+runtime and launcher hashes. It creates a backup and preserves game data,
+configuration, saves and other games. Source installation checks all four
+preimages before writing and makes backups. See the package README for the
+preflight, install, restore and source-apply commands.
+
+Only Quake2 and /tmp are writable in this session, so these changes are
+staged for review and testing. No device deployment or sibling-source write
+has occurred. Commercial GRP data and captured game images are excluded.
+The previously withdrawn seven-game SD bundle remains withdrawn.

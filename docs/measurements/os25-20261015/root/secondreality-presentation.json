@@ -1,0 +1,51 @@
+{
+  "passed": true,
+  "frames_exact": 96,
+  "comparisons": [
+    {
+      "mode": "320x200",
+      "frames": 30,
+      "cycles": [
+        252657.83333333334,
+        204346.56666666668
+      ],
+      "instructions": [
+        119935.0,
+        86884.1
+      ],
+      "estimated_change_percent": -19.121222575723294
+    },
+    {
+      "mode": "320x400",
+      "frames": 30,
+      "cycles": [
+        1100475.3666666667,
+        1019889.0666666667
+      ],
+      "instructions": [
+        556271.5333333333,
+        536801.5333333333
+      ],
+      "estimated_change_percent": -7.322862686522047
+    },
+    {
+      "mode": "640x350",
+      "frames": 30,
+      "cycles": [
+        806027.3333333334,
+        711143.6
+      ],
+      "instructions": [
+        414310.0,
+        389317.0
+      ],
+      "estimated_change_percent": -11.771776143240809
+    }
+  ],
+  "palette_api_calls_per_frame": [
+    256,
+    1
+  ],
+  "scope": "Scalar OS25 presentation application code only; excludes effects/music/display contention and all OS service/MMIO upload costs. In actual firmware each palette-entry call uploads the entire palette, so reduced kernel work is not timed here. No whole-demo/FPS claim.",
+  "qsim_sha256": "793fe5c0b4a1facdf1cc594c6357992414c7a1b74a4a3623ea49d1b69a977055"
+}

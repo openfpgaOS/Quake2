@@ -1,0 +1,198 @@
+{
+  "scope": "Actual OS25 CPU/GPU/SDRAM RTL column-upload fixture; quiet/scanout only, no full-game/audio FPS",
+  "rows": [
+    {
+      "mode": "quiet",
+      "workload": [
+        0,
+        16,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 2126,
+      "cycles_after": 2126,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "quiet",
+      "workload": [
+        0,
+        128,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 6963,
+      "cycles_after": 6963,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "quiet",
+      "workload": [
+        0,
+        1024,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 47525,
+      "cycles_after": 47525,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "quiet",
+      "workload": [
+        0,
+        4000,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 180669,
+      "cycles_after": 180669,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "quiet",
+      "workload": [
+        1,
+        1,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 131027,
+      "cycles_after": 131027,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "quiet",
+      "workload": [
+        1,
+        16,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 183053,
+      "cycles_after": 183053,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "quiet",
+      "workload": [
+        1,
+        80,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 516506,
+      "cycles_after": 516506,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "quiet",
+      "workload": [
+        1,
+        200,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 1269936,
+      "cycles_after": 1269936,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "scanout",
+      "workload": [
+        0,
+        16,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 2128,
+      "cycles_after": 2128,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "scanout",
+      "workload": [
+        0,
+        128,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 6963,
+      "cycles_after": 6963,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "scanout",
+      "workload": [
+        0,
+        1024,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 47511,
+      "cycles_after": 47511,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "scanout",
+      "workload": [
+        0,
+        4000,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 180669,
+      "cycles_after": 180669,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "scanout",
+      "workload": [
+        1,
+        1,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 131049,
+      "cycles_after": 131049,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "scanout",
+      "workload": [
+        1,
+        16,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 184454,
+      "cycles_after": 184454,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "scanout",
+      "workload": [
+        1,
+        80,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 522083,
+      "cycles_after": 522083,
+      "change_percent": 0.0
+    },
+    {
+      "mode": "scanout",
+      "workload": [
+        1,
+        200,
+        1
+      ],
+      "pixels_exact": true,
+      "cycles_before": 1287310,
+      "cycles_after": 1287310,
+      "change_percent": 0.0
+    }
+  ],
+  "decision": "Not selected: no cycle improvement in the actual OS25 RTL fixture; do not generalize prior Quake2 outlining gains."
+}

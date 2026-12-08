@@ -1,0 +1,26 @@
+{
+  "command": [
+    "/tmp/os25-quake-20261015/qsim/qsim",
+    "/tmp/os25-quake-20261015/obj-fixed64/app.elf",
+    "--app",
+    "/tmp/os25-quake-20261015/qsim/apps/quake/quake.app",
+    "--data-dir",
+    "/home/alberto/.local/share/Steam/steamapps/common/Quake/id1",
+    "--out",
+    "/tmp/os25-quake-20261015/fixed-profiles/fixed64/demo2",
+    "--profile",
+    "--mem",
+    "strict",
+    "--gpu-sched",
+    "eager",
+    "--heap-size",
+    "0x2f58410",
+    "--label",
+    "demo2",
+    "--args",
+    "+timedemo demo2 +host_framerate 0.1"
+  ],
+  "exit_code": 0,
+  "qsim_sha256": "6263d09a9452f911c9f4ba896215241f61db0810003de9a63eef05dccecb4dd2",
+  "elf_sha256": "62e7f54943f575f04f82ca1d69b1ed097e908642f93600ec67b505ce796f1f1e"
+}

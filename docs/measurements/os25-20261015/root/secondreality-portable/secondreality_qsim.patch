@@ -1,0 +1,29 @@
+--- a/env.c
++++ b/env.c
+@@ -1322,9 +1322,15 @@
+         E->buf_ready = E->buf_draw;
+         E->buf_draw = v_pick(E);
+         E->kernel_flips++;
++        /* Observe CPU-rendered presentation using the existing frame recorder. */
++        frame_event(E, E->buf_ready, 0);
+         r0 = fb_addr[E->buf_draw];
+         break;
+     case 3: v_sync(E); break;                        /* video_wait_flip */
++    case 5:                                         /* video_set_palette */
++        E->palette[(uint8_t)a0] = a1 & 0xFFFFFF;
++        E->palette_sets++;
++        break;
+     case 6: {                                        /* video_set_palette_bulk */
+         int n = (int32_t)a1;
+         if (n > 256) n = 256;
+@@ -1332,6 +1338,10 @@
+         E->palette_sets++;
+         break;
+     }
++    case 9:                                         /* video_flush_cache */
++        if (E->lint) lint_cbo_range(E->lint, 1u,
++            fb_addr[E->buf_draw] - E->cpu->sdram_base, E->frame_bytes, E->lint->env_pc);
++        break;
+     case 10:                                         /* video_set_display_mode */
+         E->display_mode = (int32_t)a0;
+         /* The app dropped back to text mode after printing its error_line

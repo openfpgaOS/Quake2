@@ -1,0 +1,54 @@
+--- a/src/secondreality/Graphics/Graphics.cpp
++++ b/src/secondreality/Graphics/Graphics.cpp
+@@ -42,9 +42,12 @@
+ 
+ void Graphics::Update()
+ {
+-    /* Push palette to SDK */
++    // A single-entry service uploads the entire hardware palette. Submit
++    // all entries together so each frame needs just one palette commit.
++    uint32_t palette[PaletteColorCount];
+     for (int i = 0; i < PaletteColorCount; i++)
+-        of_video_palette(i, convert_palette(Shim::palette[i]));
++        palette[i] = convert_palette(Shim::palette[i]);
++    of_video_palette_bulk(palette, PaletteColorCount);
+ 
+     uint8_t *fb = of_video_surface();
+     const unsigned char *src = Shim::vram + Shim::startpixel;
+@@ -60,15 +63,33 @@
+     int dispW = srcW > OF_SCREEN_W ? OF_SCREEN_W : srcW;
+     int dispH;
+ 
+-    memset(fb, 0, OF_SCREEN_W * OF_SCREEN_H);
++    // Every active pixel is replaced below. Clear only the borders, so
++    // triple-buffer reuse never depends on the previous contents of a page.
++    if (srcW <= OF_SCREEN_W && srcH <= 200)
++        dispH = srcH;
++    else if (srcW <= OF_SCREEN_W && srcH <= 400)
++        dispH = srcH / 2;
++    else
++        dispH = srcH > OF_SCREEN_H ? OF_SCREEN_H : srcH;
++    const int borderY = (OF_SCREEN_H - dispH) / 2;
++    memset(fb, 0, borderY * OF_SCREEN_W);
++    memset(fb + (borderY + dispH) * OF_SCREEN_W, 0,
++           (OF_SCREEN_H - borderY - dispH) * OF_SCREEN_W);
++    if (srcW < OF_SCREEN_W && srcH <= 400)
++        for (int y = 0; y < dispH; ++y)
++            memset(fb + (borderY + y) * OF_SCREEN_W + dispW, 0,
++                   OF_SCREEN_W - dispW);
+ 
+     if (srcW <= OF_SCREEN_W && srcH <= 200)
+     {
+         /* 320x200 → center vertically */
+         dispH = srcH;
+         int offy = (OF_SCREEN_H - dispH) / 2;
+-        for (int y = 0; y < dispH; y++)
+-            memcpy(&fb[(y + offy) * OF_SCREEN_W], &src[y * srcW], dispW);
++        if (srcW == OF_SCREEN_W)
++            memcpy(fb + offy * OF_SCREEN_W, src, dispH * OF_SCREEN_W);
++        else
++            for (int y = 0; y < dispH; y++)
++                memcpy(&fb[(y + offy) * OF_SCREEN_W], &src[y * srcW], dispW);
+     }
+     else if (srcW <= OF_SCREEN_W && srcH <= 400)
+     {

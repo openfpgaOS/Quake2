@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "cases": [
+    "check is read-only",
+    "all targets validated before backup or write",
+    "payload tampering rejected",
+    "symlink rejected",
+    "exact update, original backups and file modes preserved",
+    "idempotent reapply",
+    "all backups precede replacement; partial write failure rolls back every written file",
+    "rollback failure is reported and does not skip other restorable files"
+  ]
+}

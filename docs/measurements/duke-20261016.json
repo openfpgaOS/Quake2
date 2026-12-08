@@ -1,0 +1,222 @@
+{
+  "schema": 1,
+  "passed": true,
+  "baseline_elf_sha256": "10472e6992faefeadb742f550383ad4bdbe518d59559a5968005ddb167ef8033",
+  "selected_elf_sha256": "af1213826a814a3725a8187c880ccba0105329ec677af96b115bfcd9aae04742",
+  "qsim_sha256": "f9c393a1b43df582257e8f0c97eca32b1238a58b9c7dbfc8bc6a29f3de84edf3",
+  "grp_sha256": "89a60aa26333bd659a9aa1aff77666e061da64317349a6a742c1d92754836f2c",
+  "selected": [
+    "16-byte Pocket instruction alignment",
+    "exact clearbufbyte repeated-byte fast path",
+    "palette shade-cache hit path",
+    "slope CPU framebuffer ownership synchronization"
+  ],
+  "rejected": {
+    "alignment8": "Weaker all-three improvement than16.",
+    "slope decrement": "Fullgame cycles regress0.002\u20130.043% despite fewer instructions.",
+    "masked predicate": "Tiny0.010\u20130.095% fullgame improvement.",
+    "slope BRAM placement": "Mixed\u22120.391/\u22120.038/+0.062%; leaves216bytes free."
+  },
+  "steady_frames_per_demo": 240,
+  "total_frames_per_demo": 360,
+  "gameplay_lockclock_first_last": [
+    104,
+    1060
+  ],
+  "active_demo_frames_per_demo": 265,
+  "measurements": [
+    {
+      "demo": "demo1",
+      "baseline_cycles": 2961976.5833333335,
+      "selected_cycles": 2916304.125,
+      "percent_change": -1.5419587916503663
+    },
+    {
+      "demo": "demo2",
+      "baseline_cycles": 2494218.8958333335,
+      "selected_cycles": 2421145.066666667,
+      "percent_change": -2.929727991746778
+    },
+    {
+      "demo": "demo3",
+      "baseline_cycles": 2529970.6708333334,
+      "selected_cycles": 2471302.1458333335,
+      "percent_change": -2.3189409140729422
+    }
+  ],
+  "validation": {
+    "eager_full_frames": 1080,
+    "lazy_full_frames": 1080,
+    "all_selected_images_palette_and_gameplay_exact_to_eager_baseline": true,
+    "selected_eager_lazy_exact": true,
+    "hazards": 0,
+    "overflows": 0,
+    "unmapped_mmio": 0,
+    "baseline_lazy_bug": "Demo1 frame117 differs by1RGB pixel; selected guard removes this schedule-dependent change. Hazard counter alone did not detect it.",
+    "wire": "Demo1 complete trace224483 ordered draw records/state/frame boundaries exact, allowing compact grouping plus sequential sync/flip tokens and exactly3startup probe relocation words. Other demos have all-frame images/gameplay/work checks; no all-three fullwire claim.",
+    "exclusive_profile": "Exact same-ELF120-frame prefix subtracted; self-cycle sum equals measured240-frame total."
+  },
+  "remaining_exclusive_top": [
+    {
+      "function": "slopevlin",
+      "kind": "func",
+      "address": "0x10402020",
+      "exclusive_cycles": 233265356,
+      "exclusive_instructions": 137017599,
+      "calls": 172465,
+      "tailcalls": 0,
+      "percent": 33.3277649268947,
+      "cycles_per_frame": 971938.9833333333
+    },
+    {
+      "function": "mvlineasm4",
+      "kind": "func",
+      "address": "0x00004cb8",
+      "exclusive_cycles": 48100042,
+      "exclusive_instructions": 27680621,
+      "calls": 15534,
+      "tailcalls": 0,
+      "percent": 6.872288796926029,
+      "cycles_per_frame": 200416.84166666667
+    },
+    {
+      "function": "drawalls",
+      "kind": "func",
+      "address": "0x10418e90",
+      "exclusive_cycles": 37609127,
+      "exclusive_instructions": 24203709,
+      "calls": 3031,
+      "tailcalls": 0,
+      "percent": 5.3734003422339685,
+      "cycles_per_frame": 156704.69583333333
+    },
+    {
+      "function": "vlineasm4",
+      "kind": "func",
+      "address": "0x00004af4",
+      "exclusive_cycles": 31788947,
+      "exclusive_instructions": 20270397,
+      "calls": 33607,
+      "tailcalls": 0,
+      "percent": 4.5418426939039955,
+      "cycles_per_frame": 132453.94583333333
+    },
+    {
+      "function": "grouscan",
+      "kind": "func",
+      "address": "0x104157b0",
+      "exclusive_cycles": 31524627,
+      "exclusive_instructions": 23918276,
+      "calls": 1729,
+      "tailcalls": 0,
+      "percent": 4.504077999752512,
+      "cycles_per_frame": 131352.6125
+    },
+    {
+      "function": "dorotatesprite",
+      "kind": "func",
+      "address": "0x10403e60",
+      "exclusive_cycles": 26117155,
+      "exclusive_instructions": 18825972,
+      "calls": 12371,
+      "tailcalls": 0,
+      "percent": 3.7314859665627864,
+      "cycles_per_frame": 108821.47916666667
+    },
+    {
+      "function": "__divdi3",
+      "kind": "func",
+      "address": "0x104b68d4",
+      "exclusive_cycles": 22005026,
+      "exclusive_instructions": 10189159,
+      "calls": 174304,
+      "tailcalls": 0,
+      "percent": 3.1439659378232143,
+      "cycles_per_frame": 91687.60833333334
+    },
+    {
+      "function": "try_vline4_common.part.0",
+      "kind": "func",
+      "address": "0x104a4000",
+      "exclusive_cycles": 19522680,
+      "exclusive_instructions": 14662482,
+      "calls": 0,
+      "tailcalls": 24890,
+      "percent": 2.789300995828067,
+      "cycles_per_frame": 81344.5
+    }
+  ],
+  "memory": {
+    "passed": true,
+    "elf_sha256": "af1213826a814a3725a8187c880ccba0105329ec677af96b115bfcd9aae04742",
+    "load_segments": [
+      {
+        "vaddr": "0x10400000",
+        "paddr": "0x10400000",
+        "filesz": 823240,
+        "memsz": 823240,
+        "flags": 7,
+        "end": "0x104c8fc8"
+      },
+      {
+        "vaddr": "0x104cc000",
+        "paddr": "0x104cc000",
+        "filesz": 0,
+        "memsz": 4055412,
+        "flags": 6,
+        "end": "0x108aa174"
+      },
+      {
+        "vaddr": "0x4000",
+        "paddr": "0x108aa174",
+        "filesz": 8994,
+        "memsz": 8994,
+        "flags": 5,
+        "end": "0x6322"
+      },
+      {
+        "vaddr": "0x6328",
+        "paddr": "0x108ac496",
+        "filesz": 4368,
+        "memsz": 4368,
+        "flags": 6,
+        "end": "0x7438"
+      }
+    ],
+    "app_bram_end": "0x7438",
+    "app_bram_bytes_free": 968,
+    "static_sdram_limit": "0x13a00000",
+    "scope": "ELF static load bounds, not maximum runtime heap/stack usage."
+  },
+  "limitations": [
+    "This is a comparative functional CPU/GPU model, not physical FPS or OS execution timing.",
+    "Sound playback and music are disabled but real SFX precache allocation/decoding remains active.",
+    "Pocket build omits commandline parsing; seeding is test-only and not a normal launch change.",
+    "Current firmware source supplies OS service semantics; no claim that every source byte is tied to installed os.bin.",
+    "faccessat returns ENOSYS like production with no VFS mount; GRP-contained files are not loose files.",
+    "Inherited200ms gameplay trial is rejected as a profiling baseline because it advances~24inputs perframe.",
+    "Commercial GRP and full image/command captures remain private."
+  ],
+  "evidence": {
+    "model": "model-receipt.json",
+    "comparison": "combined-vs-baseline.json",
+    "schedules": "combined-lazy-vs-combined.json",
+    "ownership": "slope-ownership-schedules.json",
+    "wire": "combined-wire-audit.json",
+    "profile": "combined-steady-profile.json",
+    "run_data": "runs/combined and runs/combined-lazy",
+    "image_policy": "Only hashes stored durably; no commercial GRP, full images, or raw command traces exported."
+  },
+  "package": {
+    "passed": true,
+    "archive": "build/duke-review/duke3d-os25-optimization-20261016.zip",
+    "archive_sha256": "a8208a0550c15e7021504257ea6ae69ae35d9a026d00ce8701309a32e4b91016",
+    "archive_bytes": 3296994,
+    "payload_files": 446,
+    "elf_sha256": "af1213826a814a3725a8187c880ccba0105329ec677af96b115bfcd9aae04742",
+    "source_files": 4,
+    "real_device_or_sibling_writes": false
+  },
+  "staged_not_deployed": true,
+  "source_sibling_unchanged": true
+}

@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "fresh_recipe_elf_sha256": "2de3b1d9d6e4c0b045b348ae097e903afbdb3fd5e8a1d4f3604f4baba817bb5d",
+  "expected_frozen_sha256": "2de3b1d9d6e4c0b045b348ae097e903afbdb3fd5e8a1d4f3604f4baba817bb5d",
+  "compiler": "riscv64-elf-gcc (Arch Linux Repositories) 16.2.0",
+  "command": [
+    "make",
+    "-C",
+    "/tmp/os25-games-20261015/games/recipe-check/source/src/duke3d",
+    "USE_SDK_CONTAINER=0",
+    "TARGET=pocket",
+    "OBJ_DIR=/tmp/os25-games-20261015/games/recipe-check/obj",
+    "/tmp/os25-games-20261015/games/recipe-check/obj/app.elf",
+    "-j4"
+  ]
+}

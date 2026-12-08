@@ -1,0 +1,36 @@
+{
+  "label": "align8",
+  "demo": "demo1",
+  "elf_sha256": "a4f4a6107fcb60a29f599991150408b333a1c7d27be9427bbe9e2b0ddcd0340a",
+  "cycles_per_frame": 754809.9222222222,
+  "instructions_per_frame": 385184.8611111111,
+  "frames": 240,
+  "steady_start": 60,
+  "game_tics": [
+    "56",
+    "235"
+  ],
+  "command": [
+    "/tmp/os25-games-20261015/games/qsim-doom/qsim",
+    "/tmp/os25-games-20261015/games/Doom/align8-obj/app.elf",
+    "--app",
+    "/tmp/os25-games-20261015/games/Doom/inputs/doom.app",
+    "--data-dir",
+    "/tmp/os25-games-20261015/games/Doom/inputs",
+    "--out",
+    "/tmp/os25-games-20261015/games/Doom/alignment-demos/align8-demo1",
+    "--args",
+    "-iwad doom2.wad -timedemo demo1 -nosound -noautoload -config doom.cfg -extraconfig extra.cfg",
+    "--frames",
+    "240",
+    "--profile",
+    "--ppm-every",
+    "1",
+    "--max-insns",
+    "4e9",
+    "--gpu-sched",
+    "eager",
+    "--mem",
+    "flat"
+  ]
+}

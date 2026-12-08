@@ -1,0 +1,14 @@
+--- a/src/duke3d/Makefile
++++ b/src/duke3d/Makefile
+@@ -94,6 +94,11 @@
+ # ── SDK build rules ──────────────────────────────────────────────
+ .DEFAULT_GOAL := all
+ 
++# Private OS25 alignment trial; preserve the arithmetic flags.
++ifeq ($(TARGET),pocket)
++CFLAGS += -falign-functions=8 -falign-loops=8
++endif
++
+ include $(SDK_DIR)/sdk.mk
+ 
+ # Engine headers contain inline renderer math; changes must rebuild callers.

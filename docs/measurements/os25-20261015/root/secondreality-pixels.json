@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "frames": 1152,
+  "modes": 18,
+  "scope": "Extracted actual framebuffer methods; host ASan/UBSan pixel/palette/flip equivalence and requested memory writes, not FPGA cycles/FPS",
+  "baseline_sha256": "219f75022554900b5cdff3e113621196f6a6dc0d50add1aae0314a602395e9ea",
+  "candidate_sha256": "8ad247a780f9edb66cd3647d69d99e5d120122d1414701d15bb35eba392ac380",
+  "command": [
+    "c++",
+    "-std=c++17",
+    "-O2",
+    "-g",
+    "-fsanitize=address,undefined",
+    "-fno-omit-frame-pointer",
+    "-fno-pie",
+    "-no-pie",
+    "build/os25-sweep/root/secondreality-bulk-candidate/check/compare.cpp",
+    "-o",
+    "build/os25-sweep/root/secondreality-bulk-candidate/check/compare"
+  ],
+  "stdout": "MODE 320x200 clear 76800 12800 copy 64000 64000 calls 200 1\nMODE 320x400 clear 76800 12800 copy 0 0 calls 0 0\nMODE 640x350 clear 76800 0 copy 0 0 calls 0 0\nPASS 1152 frames; 18 modes; random pages, offsets, pixels and palettes; clear bytes 88473600 -> 41218496\n"
+}

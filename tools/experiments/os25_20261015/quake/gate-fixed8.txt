@@ -1,0 +1,38 @@
+A: /tmp/os25-quake-20261015/gate-fixed8/A
+B: /tmp/os25-quake-20261015/gate-fixed8/B
+
+== per-run results (25 run pairs) ==
+  run                     frames A/B    px     z   pal   cmd     hazards A/B    barriers A/B ref-racy  result
+  demo1.eager-lint        1000/1000      0     0     0  1000             0/0       4060/4060        0  PASS
+  demo1.eager-seed        1000/1000      0     0     0  1000             0/0       4060/4060        0  PASS
+  demo1.eager-strict      1000/1000      0     0     0  1000             0/0       4060/4060        0  PASS
+  demo1.lazy-lint         1000/1000      0     0     0  1000             0/0     30397/30397        0  PASS
+  demo1.lazy-strict       1000/1000      0     0     0  1000             0/0     30397/30397        0  PASS
+  demo2.eager-lint        1016/1016      0     0     0  1016             0/0       4007/4007        0  PASS
+  demo2.eager-seed        1016/1016      0     0     0  1016             0/0       4007/4007        0  PASS
+  demo2.eager-strict      1016/1016      0     0     0  1016             0/0       4007/4007        0  PASS
+  demo2.lazy-lint         1016/1016      0     0     0  1016             0/0     38805/38805        0  PASS
+  demo2.lazy-strict       1016/1016      0     0     0  1016             0/0     38805/38805        0  PASS
+  demo3.eager-lint        1121/1121      0     0     0  1121             0/0       4880/4880        0  PASS
+  demo3.eager-seed        1121/1121      0     0     0  1121             0/0       4880/4880        0  PASS
+  demo3.eager-strict      1121/1121      0     0     0  1121             0/0       4880/4880        0  PASS
+  demo3.lazy-lint         1121/1121      0     0     0  1121             0/0     72405/72405        0  PASS
+  demo3.lazy-strict       1121/1121      0     0     0  1121             0/0     72405/72405        0  PASS
+  fx2.eager-lint          1016/1016      0     0     0  1016             0/0       4855/4855        0  PASS
+  fx2.eager-seed          1016/1016      0     0     0  1016             0/0       4855/4855        0  PASS
+  fx2.eager-strict        1016/1016      0     0     0  1016             0/0       4855/4855        0  PASS
+  fx2.lazy-lint           1016/1016      0     0     0  1016             0/0     35601/35601        0  PASS
+  fx2.lazy-strict         1016/1016      0     0     0  1016             0/0     35601/35601        0  PASS
+  play1.eager-lint        1034/1034      0     0     0  1034             0/0       4091/4091        0  PASS
+  play1.eager-seed        1034/1034      0     0     0  1034             0/0       4091/4091        0  PASS
+  play1.eager-strict      1034/1034      0     0     0  1034             0/0       4091/4091        0  PASS
+  play1.lazy-lint         1034/1034      0     0     0  1034             0/0     60982/60982        0  PASS
+  play1.lazy-strict       1034/1034      0     0     0  1034             0/0     60982/60982        0  PASS
+
+== schedule / memory-mode consistency per ELF (px/z/pal vs the same workload's eager-lint run) ==
+  A: every mode renders identically
+  B: every mode renders identically
+  (a frame that differs for A is a race or an uninitialized-memory read in the reference: under that
+   mode it is excluded from the A/B comparison, which still covers it in eager-lint)
+
+GATE RESULT: PASS

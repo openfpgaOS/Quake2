@@ -64,5 +64,14 @@ Dated experiments, including rejected cache changes, remain in
 generic hardware descriptions and quick-start instructions do not define
 this release. OS20/OS25 and MiSTer are not qualified by the OS30 release kit.
 
+The [OS25 sweep](docs/os25-sweep-20261015.txt) records the separate seven-game
+review, FPGA seed results, and staged source updates for Doom, Quake and
+Second Reality. Those updates preserve this Quake2 OS30 release.
+The seven-game SD bundle was withdrawn after reproducing Hexen's GPU startup
+failure; the [Hexen repair review](docs/hexen-review-20261016.txt) records the
+replacement application, source fixes and measured optimizations.
+The [Duke3D review](docs/duke-review-20261016.txt) records further OS25
+application optimizations and a drawing-order fix, staged separately.
+
 No publishing, deployment or source-branch merge is performed by the
 approved verify/rebuild/export commands.

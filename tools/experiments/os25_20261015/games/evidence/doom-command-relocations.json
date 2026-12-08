@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "elf_symbols": {
+    "baseline": {
+      "__bss_start": 273563648,
+      "__bss_end": 319034748,
+      "gpu_fuzz_source_tex": 273553412
+    },
+    "align8": {
+      "__bss_start": 273547264,
+      "__bss_end": 319018364,
+      "gpu_fuzz_source_tex": 273540412
+    }
+  },
+  "comparisons": [
+    {
+      "demo": "demo1",
+      "passed": true,
+      "commands": 20844,
+      "words_including_headers": 861486,
+      "only_address_fields_changed": true,
+      "all_other_words_order_and_frame_assignments_exact": true,
+      "relocations": {
+        "BSS relocation -16384": 34224,
+        "gpu_fuzz_source_tex relocation -13000": 1890
+      },
+      "trace_sha256": {
+        "baseline": "9cc6780cb600076508655207f2e9568393bf5ebabd46f97050c5f9c5881763d9",
+        "align8": "8dbecd4a9e43dcebcf0ff3d232aaf0e5ab67db0dfa49abb17226177c7607b74e"
+      },
+      "observer_frame_csv_exact": true
+    },
+    {
+      "demo": "demo2",
+      "passed": true,
+      "commands": 16447,
+      "words_including_headers": 789940,
+      "only_address_fields_changed": true,
+      "all_other_words_order_and_frame_assignments_exact": true,
+      "relocations": {
+        "BSS relocation -16384": 19185
+      },
+      "trace_sha256": {
+        "baseline": "b6a89b6400a07fff825b3b588d72226fd77264b1182b6c22731b04581dce2b10",
+        "align8": "370788db84f3103385cc3a423be984dc4578cc4790d5a9dad19afef25ce20272"
+      },
+      "observer_frame_csv_exact": true
+    },
+    {
+      "demo": "demo3",
+      "passed": true,
+      "commands": 15371,
+      "words_including_headers": 849900,
+      "only_address_fields_changed": true,
+      "all_other_words_order_and_frame_assignments_exact": true,
+      "relocations": {
+        "BSS relocation -16384": 14889
+      },
+      "trace_sha256": {
+        "baseline": "456b117b29fc2ada3343f40630cee139ca1c428aa8f5071332b1aec230ceb14b",
+        "align8": "88a35f4313fabfa073f513ad0cade2deae9799dbc8e2de218528be06cb0bb92d"
+      },
+      "observer_frame_csv_exact": true
+    }
+  ],
+  "method": "Parse every command including trailing commands; allow changes only in documented framebuffer/texture pointer fields and require exact relocation independently derived from ELF symbols. All other command words, headers, order and frame assignments must match. Negative control mutates a non-address field below.",
+  "non_address_field_negative_controls_passed": true
+}

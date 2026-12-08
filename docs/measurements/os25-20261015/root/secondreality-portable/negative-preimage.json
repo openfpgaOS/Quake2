@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "exit_code": 1,
+  "output_directory_created": false,
+  "reason": "Already adapted observer must not be silently patched again",
+  "stderr": "Traceback (most recent call last):\n  File \"/home/alberto/Repos/Quake2/tools/experiments/os25_20261015/secondreality_benchmark.py\", line 200, in <module>\n    main()\n    ~~~~^^\n  File \"/home/alberto/Repos/Quake2/tools/experiments/os25_20261015/secondreality_benchmark.py\", line 71, in main\n    require(sha(args.qsim_source / 'env.c') == ENV_BEFORE,\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            'qsim env.c differs from the reviewed semantic-patch preimage')\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/alberto/Repos/Quake2/tools/experiments/os25_20261015/secondreality_benchmark.py\", line 46, in require\n    raise RuntimeError(message)\nRuntimeError: qsim env.c differs from the reviewed semantic-patch preimage\n"
+}

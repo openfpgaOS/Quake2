@@ -1,0 +1,277 @@
+[
+  {
+    "workload_mode": "demo1.eager-lint",
+    "a_frames": 1000,
+    "b_frames": 1000,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo1.eager-seed",
+    "a_frames": 1000,
+    "b_frames": 1000,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo1.eager-strict",
+    "a_frames": 1000,
+    "b_frames": 1000,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo1.lazy-lint",
+    "a_frames": 1000,
+    "b_frames": 1000,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo1.lazy-strict",
+    "a_frames": 1000,
+    "b_frames": 1000,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo2.eager-lint",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo2.eager-seed",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo2.eager-strict",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo2.lazy-lint",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo2.lazy-strict",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo3.eager-lint",
+    "a_frames": 1121,
+    "b_frames": 1121,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo3.eager-seed",
+    "a_frames": 1121,
+    "b_frames": 1121,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo3.eager-strict",
+    "a_frames": 1121,
+    "b_frames": 1121,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo3.lazy-lint",
+    "a_frames": 1121,
+    "b_frames": 1121,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "demo3.lazy-strict",
+    "a_frames": 1121,
+    "b_frames": 1121,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "fx2.eager-lint",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "fx2.eager-seed",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "fx2.eager-strict",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 192,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "fx2.lazy-lint",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "fx2.lazy-strict",
+    "a_frames": 1016,
+    "b_frames": 1016,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 190,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "play1.eager-lint",
+    "a_frames": 1034,
+    "b_frames": 1034,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "play1.eager-seed",
+    "a_frames": 1034,
+    "b_frames": 1034,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "play1.eager-strict",
+    "a_frames": 1034,
+    "b_frames": 1034,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 0,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "play1.lazy-lint",
+    "a_frames": 1034,
+    "b_frames": 1034,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  },
+  {
+    "workload_mode": "play1.lazy-strict",
+    "a_frames": 1034,
+    "b_frames": 1034,
+    "differences": {
+      "host_framecount": 0,
+      "hash_px": 1,
+      "hash_z": 0,
+      "hash_pal": 0
+    }
+  }
+]

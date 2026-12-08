@@ -1,0 +1,3734 @@
+[
+  {
+    "repo": "Doom",
+    "openfpga_port": true,
+    "sdk": false,
+    "head": "9b8804cb8614d7af84f0b1f2f165ad1dce72a242",
+    "tracked_changes": [
+      "M runtime/MANIFEST",
+      " M runtime/pocket/ap_core.sof",
+      " M runtime/pocket/os.bin",
+      " M runtime/pocket/os25.rbf_r",
+      " M src/doom/cdoom/doom/d_main.c",
+      " M src/doom/cdoom/doom/r_gpu.c",
+      " M src/sdk/include/of_gpu.h",
+      " M src/sdk/musl/lib/libc.a",
+      " M src/sdk/platforms/pocket/image.sh",
+      " M src/sdk/sdk.mk"
+    ],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 136808,
+        "sha256": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2016120,
+        "sha256": "74c5a5998ee374e2e069be9901352893bdd928876a87f3cfe8789c926255250f"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2141344,
+        "sha256": "f6a71e2e525da3f421a5bd882e3435a3f8a1242f583d15450d398fe4415ebb87"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30-macxf.rbf_r",
+        "bytes": 2163488,
+        "sha256": "b972b6bb4c9fba282a9ef23dea78581e17d1934655211290010c3718fb0b53b3"
+      },
+      {
+        "path": "runtime/pocket/os30-vtx.rbf_r",
+        "bytes": 2161288,
+        "sha256": "2b4a1df0d6f08d7e92cf6eaf79f3a252aef85e741079bdfc60b2054d9793250b"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2170428,
+        "sha256": "80f46823357f99139e0a31e831510c2de5357a8c2afd2de41c38be3d42f3561e"
+      },
+      {
+        "path": "runtime/pocket/stability-20260909.rbf_r",
+        "bytes": 2119684,
+        "sha256": "41c496943dfb1c3ddff46e773617dd1fcdf24a09a317c6314bd85f086e9e3794"
+      },
+      {
+        "path": "runtime/pocket/stability-90-20260909.rbf_r",
+        "bytes": 2117432,
+        "sha256": "4527f2ce74fb5ba5e0ee99a9242e2a66d1a3cd0509db79143b5d978afdab5ff9"
+      }
+    ],
+    "selected_cores": [
+      {
+        "path": "dist/doom/Cores/ThinkElastic.doom/core.json",
+        "sha256": "63698a164bb92158a1f43b7298df9b9385bfe337890c8b418bf702c011f58f31",
+        "metadata": {
+          "platform_ids": [
+            "doom"
+          ],
+          "shortname": "doom",
+          "description": "Doom on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.2.0",
+          "date_release": "2026-09-13"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "dist/heretic/Cores/TheDiscordian.heretic/core.json",
+        "sha256": "4ba3496e36279a4e6ca00577a0c9bcba23a844c348919fb58cbdd9eb43628aec",
+        "metadata": {
+          "platform_ids": [
+            "heretic"
+          ],
+          "shortname": "heretic",
+          "description": "Heretic on openfpgaOS",
+          "author": "TheDiscordian",
+          "url": "",
+          "version": "1.0.4",
+          "date_release": "2026-08-13"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "dist/hexen/Cores/TheDiscordian.hexen/core.json",
+        "sha256": "68adf6ee2f09d6ce6812bbf3b654772bff1f09afff5d5a551cd9ec5c1a03e0f4",
+        "metadata": {
+          "platform_ids": [
+            "hexen"
+          ],
+          "shortname": "hexen",
+          "description": "Hexen on openfpgaOS",
+          "author": "TheDiscordian",
+          "url": "",
+          "version": "1.0.4",
+          "date_release": "2026-08-13"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "build/pocket/doom/Cores/ThinkElastic.doom/core.json",
+        "sha256": "63698a164bb92158a1f43b7298df9b9385bfe337890c8b418bf702c011f58f31",
+        "metadata": {
+          "platform_ids": [
+            "doom"
+          ],
+          "shortname": "doom",
+          "description": "Doom on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.2.0",
+          "date_release": "2026-09-13"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": true,
+            "sha256": "f6a71e2e525da3f421a5bd882e3435a3f8a1242f583d15450d398fe4415ebb87"
+          }
+        ]
+      }
+    ],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 60,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 61,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 63,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 73,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 121,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 154,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 155,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 158,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 160,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 163,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 164,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 166,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 182,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 183,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 190,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 220,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 224,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 237,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 248,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 255,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 265,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 273,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 274,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 293,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 294,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 307,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 317,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 320,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 374,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ],
+      "src/doom/Makefile": [
+        {
+          "line": 39,
+          "text": "# CPU. Order also controls their APP_BRAM functions/data and branch/cache"
+        },
+        {
+          "line": 55,
+          "text": "# \u2500\u2500 Per-app CFLAGS (applied on top of sdk.mk SDK_CFLAGS) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+        },
+        {
+          "line": 56,
+          "text": "CFLAGS  = -Ishim -Icdoom -Icdoom/doom"
+        },
+        {
+          "line": 57,
+          "text": "CFLAGS += -DDISABLE_SDL2MIXER -DDISABLE_SDL2NET"
+        },
+        {
+          "line": 58,
+          "text": "CFLAGS += -DSMP_MAX_VOICES=20"
+        },
+        {
+          "line": 60,
+          "text": "CFLAGS += -DSMP_VOICE_FAST_TICK=1"
+        },
+        {
+          "line": 61,
+          "text": "CFLAGS += -DOF_DOOM   # selects the Doom-only shim paths (e.g. i_pcmmusic.c)"
+        },
+        {
+          "line": 62,
+          "text": "CFLAGS += -Wno-unused-parameter -Wno-unused-function"
+        },
+        {
+          "line": 63,
+          "text": "CFLAGS += -Wno-unused-variable -Wno-sign-compare"
+        },
+        {
+          "line": 64,
+          "text": "CFLAGS += -Wno-missing-field-initializers -Wno-unused-but-set-variable"
+        },
+        {
+          "line": 65,
+          "text": "CFLAGS += -Wno-format-truncation -Wno-format -Wno-pointer-sign"
+        },
+        {
+          "line": 66,
+          "text": "CFLAGS += -Wno-implicit-fallthrough -Wno-unused-result"
+        },
+        {
+          "line": 67,
+          "text": "CFLAGS += -Wno-maybe-uninitialized -Wno-address"
+        },
+        {
+          "line": 69,
+          "text": "CFLAGS += -Wno-strict-prototypes -Wno-old-style-definition"
+        },
+        {
+          "line": 70,
+          "text": "CFLAGS += -MMD -MP"
+        },
+        {
+          "line": 74,
+          "text": "CFLAGS += -falign-functions=16 -falign-loops=16"
+        },
+        {
+          "line": 83,
+          "text": "CFLAGS += -DR_RENDER_PERF=1"
+        },
+        {
+          "line": 87,
+          "text": "CFLAGS += -DR_RUNTIME_TRACES=1"
+        },
+        {
+          "line": 91,
+          "text": "CFLAGS += -DR_RENDER_PERF=1 -DR_RENDER_PERF_DETAIL=1"
+        },
+        {
+          "line": 95,
+          "text": "CFLAGS += -DR_RENDER_PERF=1 -DR_RENDER_PERF_DETAIL=1 -DR_RENDER_PERF_DETAIL_TIMING=1"
+        },
+        {
+          "line": 101,
+          "text": "CFLAGS += -falign-functions=4 -falign-loops=4"
+        },
+        {
+          "line": 110,
+          "text": "CFLAGS += -DPCM_DIAG"
+        },
+        {
+          "line": 246,
+          "text": "# sdk.mk's generic app_pc rule picks up $(CFLAGS) -- set above -- and"
+        }
+      ],
+      "src/heretic/Makefile": [
+        {
+          "line": 46,
+          "text": "# \u2500\u2500 Per-app CFLAGS (applied on top of sdk.mk SDK_CFLAGS) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+        },
+        {
+          "line": 47,
+          "text": "CFLAGS  = -Ishim -Icdoom -Iheretic"
+        },
+        {
+          "line": 48,
+          "text": "CFLAGS += -DOF_HERETIC"
+        },
+        {
+          "line": 49,
+          "text": "CFLAGS += -DDISABLE_SDL2MIXER -DDISABLE_SDL2NET"
+        },
+        {
+          "line": 50,
+          "text": "CFLAGS += -DSMP_MAX_VOICES=20"
+        },
+        {
+          "line": 51,
+          "text": "CFLAGS += -Wno-unused-parameter -Wno-unused-function"
+        },
+        {
+          "line": 52,
+          "text": "CFLAGS += -Wno-unused-variable -Wno-sign-compare"
+        },
+        {
+          "line": 53,
+          "text": "CFLAGS += -Wno-missing-field-initializers -Wno-unused-but-set-variable"
+        },
+        {
+          "line": 54,
+          "text": "CFLAGS += -Wno-format-truncation -Wno-format -Wno-pointer-sign"
+        },
+        {
+          "line": 55,
+          "text": "CFLAGS += -Wno-implicit-fallthrough -Wno-unused-result"
+        },
+        {
+          "line": 56,
+          "text": "CFLAGS += -Wno-maybe-uninitialized -Wno-address"
+        },
+        {
+          "line": 58,
+          "text": "CFLAGS += -Wno-strict-prototypes -Wno-old-style-definition"
+        },
+        {
+          "line": 59,
+          "text": "CFLAGS += -MMD -MP"
+        },
+        {
+          "line": 63,
+          "text": "CFLAGS += -falign-functions=16 -falign-loops=16"
+        },
+        {
+          "line": 151,
+          "text": "# sdk.mk's generic app_pc rule picks up $(CFLAGS) -- set above -- and"
+        }
+      ],
+      "src/hexen/Makefile": [
+        {
+          "line": 46,
+          "text": "# \u2500\u2500 Per-app CFLAGS (applied on top of sdk.mk SDK_CFLAGS) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+        },
+        {
+          "line": 47,
+          "text": "CFLAGS  = -Ishim -Icdoom -Ihexen"
+        },
+        {
+          "line": 48,
+          "text": "CFLAGS += -DOF_HEXEN"
+        },
+        {
+          "line": 49,
+          "text": "CFLAGS += -DDISABLE_SDL2MIXER -DDISABLE_SDL2NET"
+        },
+        {
+          "line": 50,
+          "text": "CFLAGS += -DSMP_MAX_VOICES=20"
+        },
+        {
+          "line": 51,
+          "text": "CFLAGS += -Wno-unused-parameter -Wno-unused-function"
+        },
+        {
+          "line": 52,
+          "text": "CFLAGS += -Wno-unused-variable -Wno-sign-compare"
+        },
+        {
+          "line": 53,
+          "text": "CFLAGS += -Wno-missing-field-initializers -Wno-unused-but-set-variable"
+        },
+        {
+          "line": 54,
+          "text": "CFLAGS += -Wno-format-truncation -Wno-format -Wno-pointer-sign"
+        },
+        {
+          "line": 55,
+          "text": "CFLAGS += -Wno-implicit-fallthrough -Wno-unused-result"
+        },
+        {
+          "line": 56,
+          "text": "CFLAGS += -Wno-maybe-uninitialized -Wno-address"
+        },
+        {
+          "line": 58,
+          "text": "CFLAGS += -Wno-strict-prototypes -Wno-old-style-definition"
+        },
+        {
+          "line": 59,
+          "text": "CFLAGS += -MMD -MP"
+        },
+        {
+          "line": 63,
+          "text": "CFLAGS += -falign-functions=16 -falign-loops=16"
+        },
+        {
+          "line": 151,
+          "text": "# sdk.mk's generic app_pc rule picks up $(CFLAGS) -- set above -- and"
+        }
+      ]
+    },
+    "tools": [
+      "benchmark_doom.py",
+      "check_asset_bounds.py",
+      "check_bank_bounds.py",
+      "check_gpu_init.py",
+      "check_gpu_masked_columns.py",
+      "check_gpu_masked_ranges.py",
+      "check_gpu_plane_bands.py",
+      "check_gpu_setup.py",
+      "check_gpu_submission.py",
+      "check_gpu_wall_columns.py",
+      "check_gpu_wall_loop.py",
+      "check_midi_scheduler.py",
+      "check_pcm_recovery.py",
+      "check_plane_mapping.py",
+      "check_release_packaging.py",
+      "check_scale_riscv.py",
+      "check_sdk_object_paths.py",
+      "check_smoothness.py",
+      "check_smp_voice_equivalence.py",
+      "check_smp_voice_lifetime.py",
+      "check_startup.py",
+      "check_view_cache_riscv.py",
+      "check_visplane_equivalence.py",
+      "check_wall_riscv.py",
+      "gpu_test_sources.py"
+    ]
+  },
+  {
+    "repo": "Quake",
+    "openfpga_port": true,
+    "sdk": false,
+    "head": "d485115768b016ebee806cdb29da66e287d94468",
+    "tracked_changes": [
+      "M dist/sdk/Cores/ThinkElastic.openfpgaOS/core.json",
+      " M runtime/MANIFEST",
+      " M runtime/pocket/ap_core.sof",
+      " M runtime/pocket/os.bin",
+      " M runtime/pocket/os25.rbf_r",
+      " M scripts/release.sh",
+      " M src/quake/engine/cd_of.c",
+      " M src/quake/engine/cl_main.c",
+      " M src/quake/engine/cl_parse.c",
+      " M src/quake/engine/client.h",
+      " M src/quake/engine/common.c",
+      " M src/quake/engine/d_edge.c",
+      " M src/quake/engine/d_init.c",
+      " M src/quake/engine/d_polyse.c",
+      " M src/quake/engine/d_scan.c",
+      " M src/quake/engine/d_sky.c",
+      " M src/quake/engine/d_sprite.c",
+      " M src/quake/engine/draw.c",
+      " M src/quake/engine/host.c",
+      " M src/quake/engine/mathlib.c",
+      " M src/quake/engine/mathlib.h",
+      " M src/quake/engine/net_main.c",
+      " M src/quake/engine/of_emit.h",
+      " M src/quake/engine/pr_cmds.c",
+      " M src/quake/engine/pr_exec.c",
+      " M src/quake/engine/progs.h",
+      " M src/quake/engine/r_aclip.c",
+      " M src/quake/engine/r_alias.c",
+      " M src/quake/engine/r_bsp.c",
+      " M src/quake/engine/r_draw.c",
+      " M src/quake/engine/r_edge.c",
+      " M src/quake/engine/r_local.h",
+      " M src/quake/engine/r_main.c",
+      " M src/quake/engine/r_shared.h",
+      " M src/quake/engine/r_sky.c",
+      " M src/quake/engine/r_sprite.c",
+      " M src/quake/engine/r_surf.c",
+      " M src/quake/engine/screen.c",
+      " M src/quake/engine/snd_dma.c",
+      " M src/quake/engine/snd_of.c",
+      " M src/quake/engine/sv_main.c",
+      " M src/quake/engine/sv_move.c",
+      " M src/quake/engine/sv_phys.c",
+      " M src/quake/engine/sv_user.c",
+      " M src/quake/engine/sys_of.c",
+      " M src/quake/engine/vid_of.c",
+      " M src/quake/engine/view.c",
+      " M src/quake/engine/world.c",
+      " M src/sdk/include/of_caps.h",
+      " M src/sdk/include/of_gpu.h",
+      " M src/sdk/include/of_smp_voice.h",
+      " M src/sdk/include/of_version.h",
+      " M src/sdk/musl/lib/libc.a",
+      " M src/sdk/of_midi.c",
+      " M src/sdk/of_smp_bank.c",
+      " M src/sdk/of_smp_voice.c",
+      " M src/sdk/platforms/pocket/image.sh",
+      " M src/sdk/platforms/pocket/package.sh",
+      " M src/sdk/sdk.mk"
+    ],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 136808,
+        "sha256": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2016120,
+        "sha256": "74c5a5998ee374e2e069be9901352893bdd928876a87f3cfe8789c926255250f"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2141344,
+        "sha256": "f6a71e2e525da3f421a5bd882e3435a3f8a1242f583d15450d398fe4415ebb87"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30-macxf.rbf_r",
+        "bytes": 2163488,
+        "sha256": "b972b6bb4c9fba282a9ef23dea78581e17d1934655211290010c3718fb0b53b3"
+      },
+      {
+        "path": "runtime/pocket/os30-vtx.rbf_r",
+        "bytes": 2161288,
+        "sha256": "2b4a1df0d6f08d7e92cf6eaf79f3a252aef85e741079bdfc60b2054d9793250b"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2170428,
+        "sha256": "80f46823357f99139e0a31e831510c2de5357a8c2afd2de41c38be3d42f3561e"
+      }
+    ],
+    "selected_cores": [
+      {
+        "path": "dist/quake/Cores/ThinkElastic.quake/core.json",
+        "sha256": "89d156074a517cb505c506b641730686b486079e47c0b6ab4804bb77a7f03c29",
+        "metadata": {
+          "platform_ids": [
+            "quake"
+          ],
+          "shortname": "quake",
+          "description": "Quake on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.7",
+          "date_release": "2026-08-13"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          },
+          {
+            "filename": "os30.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "build/pocket/quake/Cores/ThinkElastic.quake/core.json",
+        "sha256": "89d156074a517cb505c506b641730686b486079e47c0b6ab4804bb77a7f03c29",
+        "metadata": {
+          "platform_ids": [
+            "quake"
+          ],
+          "shortname": "quake",
+          "description": "Quake on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.7",
+          "date_release": "2026-08-13"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": true,
+            "sha256": "f6a71e2e525da3f421a5bd882e3435a3f8a1242f583d15450d398fe4415ebb87"
+          },
+          {
+            "filename": "os30.rbf_r",
+            "exists_in_package": true,
+            "sha256": "80f46823357f99139e0a31e831510c2de5357a8c2afd2de41c38be3d42f3561e"
+          }
+        ]
+      }
+    ],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 60,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 61,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 63,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 73,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 121,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 154,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 155,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 158,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 160,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 163,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 164,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 166,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 182,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 183,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 190,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 220,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 224,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 237,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 248,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 255,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 265,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 273,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 274,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 293,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 294,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 307,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 317,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 320,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 374,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ],
+      "src/quake/Makefile": [
+        {
+          "line": 29,
+          "text": "CFLAGS  = -Iengine"
+        },
+        {
+          "line": 30,
+          "text": "CFLAGS += -std=gnu11 -fcommon -DQUAKE_OPENFPGA=1"
+        },
+        {
+          "line": 31,
+          "text": "CFLAGS += -Wno-unused-parameter -Wno-unused-variable -Wno-unused-function"
+        },
+        {
+          "line": 32,
+          "text": "CFLAGS += -Wno-missing-field-initializers -Wno-sign-compare"
+        },
+        {
+          "line": 33,
+          "text": "CFLAGS += -Wno-implicit-function-declaration -Wno-pointer-sign"
+        },
+        {
+          "line": 34,
+          "text": "CFLAGS += -Wno-discarded-qualifiers -Wno-parentheses -Wno-strict-prototypes"
+        },
+        {
+          "line": 35,
+          "text": "CFLAGS += -Wno-old-style-definition -Wno-format -Wno-format-security"
+        },
+        {
+          "line": 36,
+          "text": "CFLAGS += -Wno-implicit-fallthrough -Wno-unused-result"
+        },
+        {
+          "line": 37,
+          "text": "CFLAGS += -Wno-maybe-uninitialized -Wno-address"
+        },
+        {
+          "line": 38,
+          "text": "CFLAGS += -Wno-enum-conversion -Wno-int-conversion"
+        },
+        {
+          "line": 41,
+          "text": "CFLAGS += -ffast-math -fno-math-errno -fno-trapping-math"
+        },
+        {
+          "line": 43,
+          "text": "# `-O3 + LTO` measured ~13% faster than `-O2` on a dense-geometry scene"
+        },
+        {
+          "line": 48,
+          "text": "CFLAGS  += -O3 -flto=auto"
+        },
+        {
+          "line": 49,
+          "text": "LDFLAGS += -O3 -flto=auto"
+        }
+      ]
+    },
+    "tools": [
+      "check_release_packaging.py"
+    ]
+  },
+  {
+    "repo": "SM64",
+    "openfpga_port": true,
+    "sdk": false,
+    "head": "21b281336eb24b55a13a2f7bf6e691f7d56eec60",
+    "tracked_changes": [],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 136808,
+        "sha256": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2016120,
+        "sha256": "74c5a5998ee374e2e069be9901352893bdd928876a87f3cfe8789c926255250f"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2141344,
+        "sha256": "f6a71e2e525da3f421a5bd882e3435a3f8a1242f583d15450d398fe4415ebb87"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30-base.rbf_r",
+        "bytes": 2182640,
+        "sha256": "06db6a56e878c9b4b9937b4596b4ffb7c271b95f05ed7c58a85260e95857b6d9"
+      },
+      {
+        "path": "runtime/pocket/os30-c84.rbf_r",
+        "bytes": 2137300,
+        "sha256": "b312355baed7f36de024c18011514cef479a0a866a6d3ae691987e4caf115e8f"
+      },
+      {
+        "path": "runtime/pocket/os30-macxf.rbf_r",
+        "bytes": 2163488,
+        "sha256": "b972b6bb4c9fba282a9ef23dea78581e17d1934655211290010c3718fb0b53b3"
+      },
+      {
+        "path": "runtime/pocket/os30-nomac.rbf_r",
+        "bytes": 2174956,
+        "sha256": "588b3387a2751bde20b89a026dfdaa23608432b884e8a91f0cc2480dd2d79468"
+      },
+      {
+        "path": "runtime/pocket/os30-perf.rbf_r",
+        "bytes": 2125772,
+        "sha256": "f98256ddc78c3efeb2676a4269e755304e6357c15f1f7fe1a9f913dbfb300bef"
+      },
+      {
+        "path": "runtime/pocket/os30-vtx.rbf_r",
+        "bytes": 2161288,
+        "sha256": "2b4a1df0d6f08d7e92cf6eaf79f3a252aef85e741079bdfc60b2054d9793250b"
+      },
+      {
+        "path": "runtime/pocket/os30-w1.rbf_r",
+        "bytes": 2130216,
+        "sha256": "a24840a79895103ec0c1dbc4bdb8a0e7d627c926fbea1204cda0ec110b9bb72c"
+      },
+      {
+        "path": "runtime/pocket/os30-w2.rbf_r",
+        "bytes": 2138028,
+        "sha256": "f19bbd317fb2bba6b1c48980093443a18f979222ac03523bd9fe5f9d8931b98d"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2191068,
+        "sha256": "b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4"
+      },
+      {
+        "path": "runtime/pocket/os30hwmix3.rbf_r",
+        "bytes": 2125816,
+        "sha256": "85084b31d2f00392b922c4f1ad93226f5c10daa828f23c56b115f3bc67929334"
+      }
+    ],
+    "selected_cores": [
+      {
+        "path": "dist/sm64/Cores/ThinkElastic.SM64/core.json",
+        "sha256": "2cec27304c28ce9ecb2628b89a88b2fa790f35ef5ab132549458140a42e2d309",
+        "metadata": {
+          "platform_ids": [
+            "sm64"
+          ],
+          "shortname": "SM64",
+          "description": "SM64 on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.0",
+          "date_release": "2026-06-18"
+        },
+        "selections": [
+          {
+            "filename": "os30.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "build/pocket/sm64/Cores/ThinkElastic.SM64/core.json",
+        "sha256": "2cec27304c28ce9ecb2628b89a88b2fa790f35ef5ab132549458140a42e2d309",
+        "metadata": {
+          "platform_ids": [
+            "sm64"
+          ],
+          "shortname": "SM64",
+          "description": "SM64 on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.0",
+          "date_release": "2026-06-18"
+        },
+        "selections": [
+          {
+            "filename": "os30.rbf_r",
+            "exists_in_package": true,
+            "sha256": "b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4"
+          }
+        ]
+      }
+    ],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 60,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 61,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 63,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 73,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 121,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 154,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 155,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 158,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 160,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 163,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 164,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 166,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 182,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 183,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 190,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 220,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 224,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 237,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 248,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 255,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 265,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 273,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 274,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 293,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 294,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 307,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 328,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 331,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 385,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ],
+      "src/sm64/Makefile": [
+        {
+          "line": 190,
+          "text": "CFLAGS  = -I. -I$(SM64)/include -I$(SRC) -I$(SRC)/pc -I$(SM64) \\"
+        },
+        {
+          "line": 192,
+          "text": "CFLAGS += -std=gnu99 -fcommon -fno-strict-aliasing -fwrapv"
+        },
+        {
+          "line": 193,
+          "text": "# Performance: the engine is CPU-bound (display-list interp + transform +"
+        },
+        {
+          "line": 201,
+          "text": "# original Makefile disabled LTO; enable it only after a hardware soak."
+        },
+        {
+          "line": 202,
+          "text": "CFLAGS += -O3 -ffast-math -fno-math-errno -fno-trapping-math"
+        },
+        {
+          "line": 203,
+          "text": "CFLAGS += -fsingle-precision-constant"
+        },
+        {
+          "line": 204,
+          "text": "CFLAGS += -falign-loops=8"
+        },
+        {
+          "line": 205,
+          "text": "CFLAGS += -DSM64_PROFILE=$(PROFILE) -DSM64_PERF_DIAG=$(PERF_DIAG)"
+        },
+        {
+          "line": 206,
+          "text": "CFLAGS += -DGFX_GPU_GEOMETRY=$(GEOMETRY) -DGFX_GPU_GEOMETRY_REFERENCE=$(GEOMETRY_REFERENCE)"
+        },
+        {
+          "line": 207,
+          "text": "CFLAGS += -DVERSION_US -DNON_MATCHING -DAVOID_UB -D_LANGUAGE_C \\"
+        },
+        {
+          "line": 211,
+          "text": "CFLAGS += -Wno-unused-parameter -Wno-unused-variable -Wno-unused-function \\"
+        },
+        {
+          "line": 219,
+          "text": "CFLAGS += -Wno-return-type -Wno-uninitialized -Wno-implicit-fallthrough \\"
+        },
+        {
+          "line": 228,
+          "text": "SDK_CFLAGS += -MMD -MP"
+        },
+        {
+          "line": 230,
+          "text": "SDK_CFLAGS += -mtune=sifive-5-series"
+        },
+        {
+          "line": 240,
+          "text": "$(SM64_RENDERER_PGO_OBJS): CFLAGS += -fprofile-use=$(SM64_RENDERER_PGO_DIR) -dumpdir $(SM64_RENDERER_PGO_KEY) -MF $(@:.o=.d) -fprofile-partial-training -Werror=coverage-mismatch -Werror=missing-profile -fdump-ipa-profile-details=$(@:.o=.profile.txt)"
+        },
+        {
+          "line": 246,
+          "text": "# into the CPU's reduced-accuracy FMA (see gd_trig_openfpga.c)."
+        },
+        {
+          "line": 247,
+          "text": "$(call sdk_app_object,$(SRC)/goddard/gd_trig_openfpga.c): CFLAGS += -fno-fast-math -ffp-contract=off"
+        }
+      ]
+    },
+    "tools": [
+      "check_release_packaging.py",
+      "check_sm64_optimization.py"
+    ]
+  },
+  {
+    "repo": "Diablo",
+    "openfpga_port": true,
+    "sdk": false,
+    "head": "8cb3198d50618696e07f5b49ad086a369dc57706",
+    "tracked_changes": [],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 136808,
+        "sha256": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2002784,
+        "sha256": "f8e21c5f75cbbd2f442e028118a855e5b4490eac6bdf21ae322fecf798590719"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2124164,
+        "sha256": "337c0b1db88c7b9c65547f62108b69b5f27d1a2602e37106d17608486bd9f125"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2161332,
+        "sha256": "0a88422205214343f89b1046dd5bbc164e24809b752c110ce2fa98aea7881fc4"
+      }
+    ],
+    "selected_cores": [
+      {
+        "path": "dist/diablo/Cores/thinkelastic.Diablo/core.json",
+        "sha256": "4be08e0712fc4d4250e4e974832fc02d4c0b580b3baabaf60b2a5f0bce1fe4de",
+        "metadata": {
+          "platform_ids": [
+            "diablo"
+          ],
+          "shortname": "Diablo",
+          "description": "Diablo on openfpgaOS",
+          "author": "thinkelastic",
+          "url": "",
+          "version": "1.1.0",
+          "date_release": "2026-10-02"
+        },
+        "selections": [
+          {
+            "filename": "os20.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "build/pocket/diablo/Cores/thinkelastic.Diablo/core.json",
+        "sha256": "4be08e0712fc4d4250e4e974832fc02d4c0b580b3baabaf60b2a5f0bce1fe4de",
+        "metadata": {
+          "platform_ids": [
+            "diablo"
+          ],
+          "shortname": "Diablo",
+          "description": "Diablo on openfpgaOS",
+          "author": "thinkelastic",
+          "url": "",
+          "version": "1.1.0",
+          "date_release": "2026-10-02"
+        },
+        "selections": [
+          {
+            "filename": "os20.rbf_r",
+            "exists_in_package": true,
+            "sha256": "f8e21c5f75cbbd2f442e028118a855e5b4490eac6bdf21ae322fecf798590719"
+          }
+        ]
+      }
+    ],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 60,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 61,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 63,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 73,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 121,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 154,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 155,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 158,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 160,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 163,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 164,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 166,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 182,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 183,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 190,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 220,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 224,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 237,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 248,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 255,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 265,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 273,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 274,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 293,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 294,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 307,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 317,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 320,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 374,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ],
+      "src/diablo/Makefile": [
+        {
+          "line": 36,
+          "text": "# address generation, min/max, andn) to -march. The LUT-heavy blit loops"
+        },
+        {
+          "line": 42,
+          "text": "#   early-ALU result mux inside the CPU's mandatory full-bypass loop,"
+        },
+        {
+          "line": 46,
+          "text": "ARCH    := -march=$(ISA) -mabi=ilp32f"
+        },
+        {
+          "line": 101,
+          "text": "CXXFLAGS := -std=gnu++20 -fno-exceptions -fno-rtti -fno-threadsafe-statics $(COMMON)"
+        },
+        {
+          "line": 102,
+          "text": "CFLAGS   := -std=gnu11 -DVERSION='\"0.4.2\"' $(COMMON)"
+        },
+        {
+          "line": 104,
+          "text": "LDFLAGS := $(ARCH) -nostdlib -static -T $(SDK)/app.ld -L$(MUSL)/lib \\"
+        },
+        {
+          "line": 151,
+          "text": "$(SMK_OBJS): CXXFLAGS += -DNDEBUG"
+        },
+        {
+          "line": 168,
+          "text": "#     conversion) \u2014 loads measure CPU-dominated, not SD-dominated;"
+        },
+        {
+          "line": 174,
+          "text": "HOT_OPT ?= -O3 -ffp-contract=fast"
+        },
+        {
+          "line": 188,
+          "text": "  $(HOT_OBJS): CXXFLAGS += $(HOT_OPT)"
+        },
+        {
+          "line": 189,
+          "text": "  $(HOT_OBJS): CFLAGS   += $(HOT_OPT)"
+        },
+        {
+          "line": 195,
+          "text": "$(call obj,$(TP)/libsmackerdec/src/SmackerDecoder.cpp): CXXFLAGS += -O3"
+        },
+        {
+          "line": 196,
+          "text": "$(call obj,$(TP)/libsmackerdec/src/BitReader.cpp): CXXFLAGS += -O3"
+        },
+        {
+          "line": 203,
+          "text": "BUILD_CONFIG := $(CC) $(CFLAGS) $(CXX) $(CXXFLAGS) $(HOT_OPT) $(LDFLAGS) $(LIBS) $(CRT) $(ALL_OBJS)"
+        },
+        {
+          "line": 218,
+          "text": "\t  *.cpp|*.cc) echo \"CXX $*\"; $(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ \"$<\" ;; \\"
+        },
+        {
+          "line": 219,
+          "text": "\t  *.c)        echo \"CC  $*\"; $(CC)  $(CFLAGS)  -MMD -MP -c -o $@ \"$<\" ;; \\"
+        },
+        {
+          "line": 236,
+          "text": "# Escape hatch: USE_SDK_CONTAINER=0 builds on the host toolchain (needs a"
+        },
+        {
+          "line": 238,
+          "text": "USE_SDK_CONTAINER ?= 1"
+        },
+        {
+          "line": 242,
+          "text": "ifeq ($(USE_SDK_CONTAINER)_$(OF_SDK_IN_CONTAINER),1_)"
+        },
+        {
+          "line": 255,
+          "text": "\t$(CXX) $(LDFLAGS) -o $@ $(CRT) $(ALL_OBJS) $(LIBS)"
+        }
+      ]
+    },
+    "tools": [
+      "check_diablo_package.py",
+      "check_diablo_regressions.py",
+      "check_release_packaging.py"
+    ]
+  },
+  {
+    "repo": "Duke3D",
+    "openfpga_port": true,
+    "sdk": false,
+    "head": "3fcfe804b5bc13a5fee3ef005bc9848b92f84831",
+    "tracked_changes": [],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 136808,
+        "sha256": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2016120,
+        "sha256": "74c5a5998ee374e2e069be9901352893bdd928876a87f3cfe8789c926255250f"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2141344,
+        "sha256": "f6a71e2e525da3f421a5bd882e3435a3f8a1242f583d15450d398fe4415ebb87"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30-macxf.rbf_r",
+        "bytes": 2163488,
+        "sha256": "b972b6bb4c9fba282a9ef23dea78581e17d1934655211290010c3718fb0b53b3"
+      },
+      {
+        "path": "runtime/pocket/os30-vtx.rbf_r",
+        "bytes": 2161288,
+        "sha256": "2b4a1df0d6f08d7e92cf6eaf79f3a252aef85e741079bdfc60b2054d9793250b"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2170428,
+        "sha256": "80f46823357f99139e0a31e831510c2de5357a8c2afd2de41c38be3d42f3561e"
+      }
+    ],
+    "selected_cores": [
+      {
+        "path": "dist/Duke3D/Cores/ThinkElastic.Duke3D/core.json",
+        "sha256": "8b32937519dc1289def5c94a0c0eba3f6461f9f7f6611eaa46f1f9ce8192f9ce",
+        "metadata": {
+          "platform_ids": [
+            "duke3d"
+          ],
+          "shortname": "Duke3D",
+          "description": "Duke Nukem 3D on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.5",
+          "date_release": "2026-09-19"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "dist/duke3d/Cores/ThinkElastic.Duke3D/core.json",
+        "sha256": "8b32937519dc1289def5c94a0c0eba3f6461f9f7f6611eaa46f1f9ce8192f9ce",
+        "metadata": {
+          "platform_ids": [
+            "duke3d"
+          ],
+          "shortname": "Duke3D",
+          "description": "Duke Nukem 3D on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.5",
+          "date_release": "2026-09-19"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "build/pocket/duke3d/Cores/ThinkElastic.Duke3D/core.json",
+        "sha256": "8b32937519dc1289def5c94a0c0eba3f6461f9f7f6611eaa46f1f9ce8192f9ce",
+        "metadata": {
+          "platform_ids": [
+            "duke3d"
+          ],
+          "shortname": "Duke3D",
+          "description": "Duke Nukem 3D on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.5",
+          "date_release": "2026-09-19"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": true,
+            "sha256": "f6a71e2e525da3f421a5bd882e3435a3f8a1242f583d15450d398fe4415ebb87"
+          }
+        ]
+      }
+    ],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 60,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 61,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 63,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 73,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 121,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 154,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 155,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 158,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 160,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 163,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 164,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 166,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 182,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 183,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 190,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 220,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 224,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 237,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 248,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 255,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 265,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 273,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 274,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 293,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 294,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 307,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 317,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 320,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 374,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ],
+      "src/duke3d/Makefile": [
+        {
+          "line": 4,
+          "text": "#   make build CORE=duke3d"
+        },
+        {
+          "line": 81,
+          "text": "CFLAGS += -O3"
+        },
+        {
+          "line": 82,
+          "text": "CFLAGS += -DOPENFPGA -DUNIX"
+        },
+        {
+          "line": 83,
+          "text": "CFLAGS += -DSMP_MAX_VOICES=20"
+        },
+        {
+          "line": 84,
+          "text": "CFLAGS += -IEngine/src -IGame/src -IGame/src/audiolib -I."
+        },
+        {
+          "line": 85,
+          "text": "CFLAGS += -fno-strict-aliasing -fcommon"
+        },
+        {
+          "line": 86,
+          "text": "CFLAGS += -std=gnu11 -Wno-error -Wno-int-conversion -Wno-incompatible-pointer-types -Wno-implicit-function-declaration"
+        },
+        {
+          "line": 87,
+          "text": "CFLAGS += -Wno-unused-parameter -Wno-sign-compare -Wno-unused-variable -Wno-missing-field-initializers"
+        },
+        {
+          "line": 88,
+          "text": "CFLAGS += -Wno-implicit-fallthrough -Wno-misleading-indentation -Wno-pointer-sign"
+        },
+        {
+          "line": 89,
+          "text": "CFLAGS += -Wno-unused-but-set-variable -Wno-tautological-compare -Wno-char-subscripts"
+        },
+        {
+          "line": 90,
+          "text": "CFLAGS += -Wno-address -Wno-array-bounds -Wno-aggressive-loop-optimizations"
+        },
+        {
+          "line": 91,
+          "text": "CFLAGS += -Wno-discarded-qualifiers -Wno-unused-function -Wno-array-parameter"
+        },
+        {
+          "line": 92,
+          "text": "CFLAGS += -Wno-maybe-uninitialized -Wno-empty-body"
+        }
+      ]
+    },
+    "tools": [
+      "benchmark_duke_optimizations.py",
+      "check_duke_optimizations.py",
+      "check_release_packaging.py"
+    ]
+  },
+  {
+    "repo": "ScummVM",
+    "openfpga_port": true,
+    "sdk": false,
+    "head": "fef075e439df1589630c0c8d49fc3580161a106b",
+    "tracked_changes": [
+      "M README.md",
+      " M runtime/MANIFEST",
+      " M runtime/pocket/ap_core.sof",
+      " M runtime/pocket/os25.rbf_r",
+      " M scripts/release.sh",
+      " M src/scummvm/backend/openfpga_osystem.cpp",
+      " M src/scummvm/backend/openfpga_osystem.h",
+      " M src/scummvm/main.cpp",
+      " M src/scummvm/scummvm/engines/agi/keyboard.cpp",
+      " M src/scummvm/scummvm/engines/scumm/gfx_gui.cpp",
+      " M src/scummvm/scummvm/engines/scumm/room.cpp",
+      " M src/sdk/include/of_gpu.h",
+      " M src/sdk/platforms/pocket/image.sh",
+      " M src/sdk/platforms/pocket/package.sh",
+      " M src/sdk/sdk.mk"
+    ],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 135048,
+        "sha256": "3d3d7d84997513313e86a9d223aa7f1f078937c00e3fd90ebccd47a197c693ba"
+      },
+      {
+        "path": "runtime/pocket/os20-t90.rbf_r",
+        "bytes": 2015664,
+        "sha256": "d2c278343fea24c028d05daae20b8e2cc5362878d5feeea7dea912db827666d9"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2013740,
+        "sha256": "1f71f38b1d7d9e752c36346bdcc176b6ef3610c153707fbed659022b97dfe901"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2127956,
+        "sha256": "843f2e363d933d02d146d979acc2681de0ed6c31e77389b10d5a604717419fd8"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30-macxf.rbf_r",
+        "bytes": 2163488,
+        "sha256": "b972b6bb4c9fba282a9ef23dea78581e17d1934655211290010c3718fb0b53b3"
+      },
+      {
+        "path": "runtime/pocket/os30-vtx.rbf_r",
+        "bytes": 2161288,
+        "sha256": "2b4a1df0d6f08d7e92cf6eaf79f3a252aef85e741079bdfc60b2054d9793250b"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2170428,
+        "sha256": "80f46823357f99139e0a31e831510c2de5357a8c2afd2de41c38be3d42f3561e"
+      }
+    ],
+    "selected_cores": [
+      {
+        "path": "dist/scummvm/Cores/ThinkElastic.ScummVM/core.json",
+        "sha256": "0957dd903789e179735d49539963543a0cde540f83c001d27cebb4aa1d33e523",
+        "metadata": {
+          "platform_ids": [
+            "scummvm"
+          ],
+          "shortname": "ScummVM",
+          "description": "ScummVM on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.10",
+          "date_release": "2026-08-26"
+        },
+        "selections": [
+          {
+            "filename": "os20.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "build/pocket/scummvm/Cores/ThinkElastic.ScummVM/core.json",
+        "sha256": "0957dd903789e179735d49539963543a0cde540f83c001d27cebb4aa1d33e523",
+        "metadata": {
+          "platform_ids": [
+            "scummvm"
+          ],
+          "shortname": "ScummVM",
+          "description": "ScummVM on openfpgaOS",
+          "author": "ThinkElastic",
+          "url": "",
+          "version": "1.0.10",
+          "date_release": "2026-08-26"
+        },
+        "selections": [
+          {
+            "filename": "os20.rbf_r",
+            "exists_in_package": true,
+            "sha256": "1f71f38b1d7d9e752c36346bdcc176b6ef3610c153707fbed659022b97dfe901"
+          }
+        ]
+      }
+    ],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 60,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 61,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 63,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 73,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 125,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 158,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 159,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 162,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 164,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 167,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 168,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 170,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 186,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 187,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 194,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 224,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 228,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 241,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 252,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 259,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 269,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 277,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 278,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 297,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 298,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 311,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 321,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 324,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 378,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ],
+      "src/scummvm/Makefile": [
+        {
+          "line": 73,
+          "text": "LIBCORE  = $(BUILD)/libcore.a"
+        },
+        {
+          "line": 89,
+          "text": "COMMON_FLAGS  = -march=$(ARCH) -mabi=$(ABI) -O2 -Wall"
+        },
+        {
+          "line": 100,
+          "text": "CFLAGS = $(COMMON_FLAGS)"
+        },
+        {
+          "line": 102,
+          "text": "CXXFLAGS  = $(COMMON_FLAGS)"
+        },
+        {
+          "line": 103,
+          "text": "CXXFLAGS += -std=gnu++11 -fno-exceptions -fno-rtti -fno-threadsafe-statics"
+        },
+        {
+          "line": 104,
+          "text": "CXXFLAGS += -Icompat/cxx_includes"
+        },
+        {
+          "line": 105,
+          "text": "CXXFLAGS += -DNONSTANDARD_PORT -DHAVE_CONFIG_H -DDISABLE_COMMAND_LINE"
+        },
+        {
+          "line": 111,
+          "text": "CXXFLAGS += -DRELEASE_BUILD"
+        },
+        {
+          "line": 112,
+          "text": "CXXFLAGS += -Wno-reorder -Wno-unused-parameter -Wno-sign-compare"
+        },
+        {
+          "line": 113,
+          "text": "CXXFLAGS += -Wno-missing-field-initializers -Wno-unused-variable"
+        },
+        {
+          "line": 114,
+          "text": "CXXFLAGS += -Wno-unknown-pragmas -Wno-multichar"
+        },
+        {
+          "line": 115,
+          "text": "CXXFLAGS += -I$(SCUMMVM) -I$(SCUMMVM)/engines -I$(SCUMMVM)/backends"
+        },
+        {
+          "line": 117,
+          "text": "LDFLAGS  = -march=$(ARCH) -mabi=$(ABI) -nostdlib -static"
+        },
+        {
+          "line": 118,
+          "text": "LDFLAGS += -T $(APP_LD) -L$(MUSL_DIR)/lib"
+        },
+        {
+          "line": 119,
+          "text": "LDFLAGS += -Wl,--gc-sections -Wl,--no-warn-rwx-segments"
+        },
+        {
+          "line": 120,
+          "text": "LIBGCC = $(shell $(CC) -march=$(ARCH) -mabi=$(ABI) -print-libgcc-file-name)"
+        },
+        {
+          "line": 133,
+          "text": "CORE_CXXFLAGS = -I$(GENDIR) $(CXXFLAGS) $(CORE_ENGINE_FLAGS)"
+        },
+        {
+          "line": 210,
+          "text": "\t$(CXX) $(CORE_CXXFLAGS) $(DEPFLAGS) -c -o $@ $<"
+        },
+        {
+          "line": 213,
+          "text": "\t$(CC) $(CFLAGS) $(DEPFLAGS) -c -o $@ $<"
+        },
+        {
+          "line": 216,
+          "text": "\t$(CXX) $(CORE_CXXFLAGS) $(DEPFLAGS) -c -o $@ $<"
+        },
+        {
+          "line": 219,
+          "text": "\t$(CC) $(CFLAGS) $(DEPFLAGS) -c -o $@ $<"
+        },
+        {
+          "line": 241,
+          "text": "ECXX_$(1)  := -I$(BUILD)/$(1)/gen -I$(GENDIR) $(CXXFLAGS) -DENABLE_$$(UC_$(1)) $$(EXTRA_DEFS_$(1)) -DOPENFPGA_DEFAULT_ENGINE='\"$(1)\"'"
+        },
+        {
+          "line": 259,
+          "text": "\t$(CXX) $(LDFLAGS) -o $$@ $(CRT_OBJS) $$(EOBJ_$(1)) $(DIRECT_OBJS) $(LIBCORE) $(LIBS) $(LIBGCC)"
+        },
+        {
+          "line": 278,
+          "text": "# USE_SDK_CONTAINER=0 is the explicit host-toolchain opt-out."
+        },
+        {
+          "line": 279,
+          "text": "USE_SDK_CONTAINER ?= 1"
+        },
+        {
+          "line": 281,
+          "text": "ifeq ($(USE_SDK_CONTAINER)_$(OF_SDK_IN_CONTAINER),1_)"
+        }
+      ]
+    },
+    "tools": [
+      "check_release_packaging.py"
+    ]
+  },
+  {
+    "repo": "SecondReality",
+    "openfpga_port": true,
+    "sdk": false,
+    "head": "7a80114b574f2e845f355feede1b3292ee705183",
+    "tracked_changes": [
+      "M runtime/MANIFEST",
+      " M runtime/pocket/ap_core.sof",
+      " M runtime/pocket/os25.rbf_r",
+      " M scripts/release.sh",
+      " M src/sdk/include/of_gpu.h",
+      " M src/sdk/platforms/pocket/image.sh",
+      " M src/sdk/platforms/pocket/package.sh",
+      " M src/sdk/sdk.mk"
+    ],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 134424,
+        "sha256": "7ee410f1e22dbf9ecb696cb0a9541ab532d128d9d36440f71081dbe3c4fa5506"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2016120,
+        "sha256": "74c5a5998ee374e2e069be9901352893bdd928876a87f3cfe8789c926255250f"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2127956,
+        "sha256": "843f2e363d933d02d146d979acc2681de0ed6c31e77389b10d5a604717419fd8"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30-macxf.rbf_r",
+        "bytes": 2163488,
+        "sha256": "b972b6bb4c9fba282a9ef23dea78581e17d1934655211290010c3718fb0b53b3"
+      },
+      {
+        "path": "runtime/pocket/os30-vtx.rbf_r",
+        "bytes": 2161288,
+        "sha256": "2b4a1df0d6f08d7e92cf6eaf79f3a252aef85e741079bdfc60b2054d9793250b"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2170428,
+        "sha256": "80f46823357f99139e0a31e831510c2de5357a8c2afd2de41c38be3d42f3561e"
+      }
+    ],
+    "selected_cores": [
+      {
+        "path": "dist/SecondReality/Cores/FutureCrew.SecondReality/core.json",
+        "sha256": "36614ec2b56212debc68e59238b57bfb87a80c9cb76c93cbd7d484cb5d884ac4",
+        "metadata": {
+          "platform_ids": [
+            "secondreality"
+          ],
+          "shortname": "SecondReality",
+          "description": "Second Reality on openfpgaOS",
+          "author": "FutureCrew",
+          "url": "",
+          "version": "1.0.0",
+          "date_release": "2026-05-30"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "dist/secondreality/Cores/FutureCrew.SecondReality/core.json",
+        "sha256": "36614ec2b56212debc68e59238b57bfb87a80c9cb76c93cbd7d484cb5d884ac4",
+        "metadata": {
+          "platform_ids": [
+            "secondreality"
+          ],
+          "shortname": "SecondReality",
+          "description": "Second Reality on openfpgaOS",
+          "author": "FutureCrew",
+          "url": "",
+          "version": "1.0.0",
+          "date_release": "2026-05-30"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "build/pocket/secondreality/Cores/FutureCrew.SecondReality/core.json",
+        "sha256": "36614ec2b56212debc68e59238b57bfb87a80c9cb76c93cbd7d484cb5d884ac4",
+        "metadata": {
+          "platform_ids": [
+            "secondreality"
+          ],
+          "shortname": "SecondReality",
+          "description": "Second Reality on openfpgaOS",
+          "author": "FutureCrew",
+          "url": "",
+          "version": "1.0.0",
+          "date_release": "2026-05-30"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": true,
+            "sha256": "843f2e363d933d02d146d979acc2681de0ed6c31e77389b10d5a604717419fd8"
+          }
+        ]
+      }
+    ],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 60,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 61,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 63,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 73,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 121,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 154,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 155,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 158,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 160,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 163,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 164,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 166,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 182,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 183,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 190,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 220,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 224,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 237,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 248,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 255,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 265,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 273,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 274,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 293,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 294,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 307,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 317,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 320,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 374,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ],
+      "src/secondreality/Makefile": [
+        {
+          "line": 43,
+          "text": "CXXFLAGS  = -std=gnu++20 -Wno-narrowing -I."
+        },
+        {
+          "line": 44,
+          "text": "CFLAGS    = -I."
+        }
+      ]
+    },
+    "tools": [
+      "check_release_packaging.py"
+    ]
+  },
+  {
+    "repo": "Wolfenstein",
+    "openfpga_port": true,
+    "sdk": false,
+    "head": "bc38ff958dba564de1b6e993d511166d00ae02d9",
+    "tracked_changes": [
+      "M dist/sdk/Cores/ThinkElastic.openfpgaOS/core.json",
+      " M runtime/MANIFEST",
+      " M runtime/pocket/ap_core.sof",
+      " M runtime/pocket/os.bin",
+      " M runtime/pocket/os25.rbf_r",
+      " M scripts/release.sh",
+      " M src/sdk/include/of_caps.h",
+      " M src/sdk/include/of_gpu.h",
+      " M src/sdk/include/of_version.h",
+      " M src/sdk/of_midi.c",
+      " M src/sdk/of_sdl2.c",
+      " M src/sdk/of_smp_bank.c",
+      " M src/sdk/of_smp_voice.c",
+      " M src/sdk/pc/of_sdl2.c",
+      " M src/sdk/platforms/pocket/image.sh",
+      " M src/sdk/platforms/pocket/package.sh",
+      " M src/sdk/sdk.mk"
+    ],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 135400,
+        "sha256": "95a2cd387fe3346d61f4534ac37840bf02b32406a224cd96b6df701c803c267b"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2016120,
+        "sha256": "74c5a5998ee374e2e069be9901352893bdd928876a87f3cfe8789c926255250f"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2127956,
+        "sha256": "843f2e363d933d02d146d979acc2681de0ed6c31e77389b10d5a604717419fd8"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30-macxf.rbf_r",
+        "bytes": 2163488,
+        "sha256": "b972b6bb4c9fba282a9ef23dea78581e17d1934655211290010c3718fb0b53b3"
+      },
+      {
+        "path": "runtime/pocket/os30-vtx.rbf_r",
+        "bytes": 2161288,
+        "sha256": "2b4a1df0d6f08d7e92cf6eaf79f3a252aef85e741079bdfc60b2054d9793250b"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2170428,
+        "sha256": "80f46823357f99139e0a31e831510c2de5357a8c2afd2de41c38be3d42f3561e"
+      }
+    ],
+    "selected_cores": [
+      {
+        "path": "dist/wolfenstein/Cores/thinkelastic.Wolfenstein/core.json",
+        "sha256": "99de7b0677b9af59f7f5a21ae4dd11970089d3565571ee23a4fc9e60c22666c7",
+        "metadata": {
+          "platform_ids": [
+            "wolfenstein"
+          ],
+          "shortname": "Wolfenstein",
+          "description": "ECWolf on openfpgaOS",
+          "author": "thinkelastic",
+          "url": "https://github.com/ECWolfEngine/ECWolf",
+          "version": "1.1.7",
+          "date_release": "2026-07-17"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "build/pocket/wolfenstein/Cores/thinkelastic.Wolfenstein/core.json",
+        "sha256": "99de7b0677b9af59f7f5a21ae4dd11970089d3565571ee23a4fc9e60c22666c7",
+        "metadata": {
+          "platform_ids": [
+            "wolfenstein"
+          ],
+          "shortname": "Wolfenstein",
+          "description": "ECWolf on openfpgaOS",
+          "author": "thinkelastic",
+          "url": "https://github.com/ECWolfEngine/ECWolf",
+          "version": "1.1.7",
+          "date_release": "2026-07-17"
+        },
+        "selections": [
+          {
+            "filename": "os25.rbf_r",
+            "exists_in_package": true,
+            "sha256": "843f2e363d933d02d146d979acc2681de0ed6c31e77389b10d5a604717419fd8"
+          }
+        ]
+      }
+    ],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 61,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 62,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 64,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 74,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 126,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 159,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 160,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 163,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 165,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 168,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 169,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 171,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 187,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 188,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 195,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 225,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 229,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 242,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 253,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 260,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 270,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 278,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 279,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 298,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 299,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 312,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 322,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 325,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 379,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ],
+      "src/wolfenstein/Makefile": [
+        {
+          "line": 50,
+          "text": "PC_EXTRA_CFLAGS += $(shell pkg-config --cflags SDL2_mixer 2>/dev/null)"
+        },
+        {
+          "line": 51,
+          "text": "PC_EXTRA_CFLAGS += $(shell pkg-config --cflags SDL2_net 2>/dev/null)"
+        },
+        {
+          "line": 55,
+          "text": "CFLAGS   += -DOF_SDL2_EXTERNAL -DOF_ECWOLF_OPENFPGA \\"
+        },
+        {
+          "line": 58,
+          "text": "CFLAGS   += -Wno-old-style-definition -Wno-implicit-fallthrough \\"
+        },
+        {
+          "line": 61,
+          "text": "CXXFLAGS += -DOF_SDL2_EXTERNAL -DOF_ECWOLF_OPENFPGA \\"
+        },
+        {
+          "line": 63,
+          "text": "CXXFLAGS += -Dstricmp=strcasecmp -Dstrnicmp=strncasecmp"
+        },
+        {
+          "line": 64,
+          "text": "CXXFLAGS += -DBZ_NO_STDIO -Icxx_compat $(ECWOLF_INCLUDES) -I$(ZLIB_SRC_DIR) \\"
+        },
+        {
+          "line": 66,
+          "text": "CXXFLAGS += -Wno-implicit-fallthrough -Wno-unused-parameter \\"
+        },
+        {
+          "line": 70,
+          "text": "CFLAGS += -MMD -MP"
+        },
+        {
+          "line": 71,
+          "text": "CXXFLAGS += -MMD -MP"
+        },
+        {
+          "line": 75,
+          "text": "CFLAGS += -falign-functions=16 -falign-loops=16"
+        },
+        {
+          "line": 76,
+          "text": "CXXFLAGS += -falign-functions=16 -falign-loops=16"
+        },
+        {
+          "line": 104,
+          "text": "PC_CXXFLAGS = $(filter-out -Icxx_compat,$(CXXFLAGS))"
+        },
+        {
+          "line": 115,
+          "text": "# USE_SDK_CONTAINER=0 remains the host-toolchain opt-out."
+        },
+        {
+          "line": 119,
+          "text": "USE_SDK_CONTAINER ?= 1"
+        },
+        {
+          "line": 145,
+          "text": "\t$(CC) $(ALL_CFLAGS) -c -o $@ $<"
+        }
+      ]
+    },
+    "tools": [
+      "check_release_packaging.py"
+    ]
+  },
+  {
+    "repo": "Diablo64",
+    "openfpga_port": false,
+    "sdk": false,
+    "head": "45adfca63159f539f53d4cc60881307cbb010296",
+    "tracked_changes": [],
+    "runtime": [],
+    "selected_cores": [],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 42,
+          "text": "# These are attached to the PROBE OBJECTS ONLY, not to N64_CFLAGS, because the"
+        },
+        {
+          "line": 43,
+          "text": "# game wants the opposite of both (-Os, -G8; see PROBE_CFLAGS's mirror image in"
+        },
+        {
+          "line": 44,
+          "text": "# the diablo64 section below). Putting them in N64_CFLAGS made every object in"
+        },
+        {
+          "line": 46,
+          "text": "PROBE_CFLAGS = -O2 -G0 -Wall -Wno-unused-function -Iprobes"
+        },
+        {
+          "line": 367,
+          "text": "# by PI DMA instead of CPU decode. In DEFAULT builds (no -DN64_RENDER_AB,"
+        },
+        {
+          "line": 417,
+          "text": "DX_CXXFLAGS := -std=gnu++20 -fno-exceptions -fno-rtti -fno-threadsafe-statics -w $(DX_COMMON)"
+        },
+        {
+          "line": 418,
+          "text": "DX_CFLAGS   := -std=gnu11 -w $(DX_COMMON)"
+        },
+        {
+          "line": 463,
+          "text": "# frameRateControl's default to CPUSleep, which inserts SDL_Delay into a loop"
+        },
+        {
+          "line": 925,
+          "text": "# an absolute path outside this repo. CXXFLAGS/CFLAGS arrive from n64.mk's"
+        },
+        {
+          "line": 935,
+          "text": "\t$$(CXX) -c $$(CXXFLAGS) $(4) -o $$@ $(1)"
+        },
+        {
+          "line": 941,
+          "text": "\t$$(CC) -c $$(CFLAGS) $(4) -o $$@ $(1)"
+        },
+        {
+          "line": 944,
+          "text": "$(foreach s,$(DX_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(call dxobj,$(s)),dx/,$(DX_CXXFLAGS) $(call DX_FILE_DEFS,$(s)))))"
+        },
+        {
+          "line": 945,
+          "text": "$(foreach s,$(FMT_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(call dxobj,$(s)),fmt/,$(DX_CXXFLAGS) $(FMT_FLAGS))))"
+        },
+        {
+          "line": 946,
+          "text": "$(foreach s,$(PKW_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(call dxobj,$(s)),pkware/,$(DX_CXXFLAGS))))"
+        },
+        {
+          "line": 947,
+          "text": "$(foreach s,$(MPQ_SRCS),$(eval $(call GAME_CC_RULE,$(s),$(call dxobj,$(s)),libmpq/,$(DX_CFLAGS) $(MPQ_FLAGS))))"
+        },
+        {
+          "line": 949,
+          "text": "# They used to get DX_CXXFLAGS verbatim, and GCC's -w inhibits every warning no"
+        },
+        {
+          "line": 952,
+          "text": "N64_CXXFLAGS_BASE := $(filter-out -w,$(DX_CXXFLAGS))"
+        },
+        {
+          "line": 953,
+          "text": "N64_CFLAGS_BASE   := $(filter-out -w,$(DX_CFLAGS))"
+        },
+        {
+          "line": 954,
+          "text": "$(foreach s,$(N64_CXX_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(BUILD_DIR)/$(s).o,,$(N64_CXXFLAGS_BASE) $(N64_OWN_FLAGS) $(if $(filter src/n64/rdp/%,$(s)),$(RDP_OPT)))))"
+        },
+        {
+          "line": 955,
+          "text": "$(foreach s,$(N64_C_SRCS),$(eval $(call GAME_CC_RULE,$(s),$(BUILD_DIR)/$(s).o,,$(N64_CFLAGS_BASE) $(N64_OWN_FLAGS))))"
+        },
+        {
+          "line": 994,
+          "text": "$(foreach s,$(STAGE_BASE_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(STAGED_OBJ_DIR)/$(s).o,staged/,$(DX_CXXFLAGS) -I$(BUILD_DIR)/staged/gen $(N64_OWN_FLAGS) $(if $(filter src/n64/rdp/%,$(s)),$(RDP_OPT)) -DN64_STAGE_BASE=$(STAGE_BASE)u)))"
+        },
+        {
+          "line": 1007,
+          "text": "$(eval $(call GAME_CXX_RULE,$(BLACK16_GEN),$(BLACK16_OBJ),gen/,$(DX_CXXFLAGS)))"
+        },
+        {
+          "line": 1101,
+          "text": "GAME_LDFLAGS := --wrap=fopen --wrap=fread --wrap=stat --wrap=remove --wrap=truncate"
+        },
+        {
+          "line": 1103,
+          "text": "$(BUILD_DIR)/diablo64.elf $(BUILD_DIR)/diablo64-staged.elf: N64_LDFLAGS += $(GAME_LDFLAGS)"
+        },
+        {
+          "line": 1348,
+          "text": "# %.z64, whose target-specific `CXXFLAGS +=`/`LDFLAGS +=` then apply TWICE"
+        },
+        {
+          "line": 1512,
+          "text": "objs: CFLAGS+=$(N64_CFLAGS)"
+        },
+        {
+          "line": 1513,
+          "text": "objs: CXXFLAGS+=$(N64_CXXFLAGS)"
+        },
+        {
+          "line": 1533,
+          "text": "# FMT_FLAGS, MPQ_FLAGS, the -std/-fno-* in DX_CXXFLAGS/DX_CFLAGS and the"
+        },
+        {
+          "line": 1537,
+          "text": "#          DX_CXXFLAGS/DX_CFLAGS (DX_DEFS, DX_INC, -std...), FMT_FLAGS,"
+        },
+        {
+          "line": 1545,
+          "text": "#   PROBE  n64.mk's CFLAGS + PROBE_CFLAGS: the M1 probes."
+        },
+        {
+          "line": 1569,
+          "text": "DX_SIG := cc=$(N64_CC) $(N64_CXX)|n64=$(N64_CFLAGS)|$(N64_CXXFLAGS)|env=$(CFLAGS)|$(CXXFLAGS)|dx=$(DX_CXXFLAGS)|$(DX_CFLAGS)|fmt=$(FMT_FLAGS)|mpq=$(MPQ_FLAGS)|$(DX_DEFS_SIG)|map=$(value DX_FILE_DEFS)|instr=$(DX_INSTRUMENT)|N64_SOUND=$(N64_SOUND)|N64_BLACK16_LUT=$(N64_BLACK16_LUT)|tc=$(TOOLCHAIN_ID)|dxroot=$(DXROOT)"
+        },
+        {
+          "line": 1572,
+          "text": "PROBE_SIG := cc=$(N64_CC)|n64=$(N64_CFLAGS)|env=$(CFLAGS)|probe=$(PROBE_CFLAGS)|tc=$(TOOLCHAIN_ID)"
+        },
+        {
+          "line": 1576,
+          "text": "LINK_SIG  := ld=$(N64_LDFLAGS)|game=$(GAME_LDFLAGS)|tc=$(TOOLCHAIN_ID)|objs=$(firstword $(shell printf '%s\\n' $(GAME_OBJS) | md5sum))"
+        },
+        {
+          "line": 1611,
+          "text": "  $(eval $(BUILD_DIR)/probes/$(p).o: CFLAGS += $(PROBE_CFLAGS)))"
+        }
+      ]
+    },
+    "tools": [
+      "wav64check.py"
+    ]
+  },
+  {
+    "repo": "Diablo64-public",
+    "openfpga_port": false,
+    "sdk": false,
+    "head": "ecefcf5f936ee0ec5a2f54bae8c7d4480497837f",
+    "tracked_changes": [],
+    "runtime": [],
+    "selected_cores": [],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 42,
+          "text": "# These are attached to the PROBE OBJECTS ONLY, not to N64_CFLAGS, because the"
+        },
+        {
+          "line": 43,
+          "text": "# game wants the opposite of both (-Os, -G8; see PROBE_CFLAGS's mirror image in"
+        },
+        {
+          "line": 44,
+          "text": "# the diablo64 section below). Putting them in N64_CFLAGS made every object in"
+        },
+        {
+          "line": 46,
+          "text": "PROBE_CFLAGS = -O2 -G0 -Wall -Wno-unused-function -Iprobes"
+        },
+        {
+          "line": 367,
+          "text": "# by PI DMA instead of CPU decode. In DEFAULT builds (no -DN64_RENDER_AB,"
+        },
+        {
+          "line": 417,
+          "text": "DX_CXXFLAGS := -std=gnu++20 -fno-exceptions -fno-rtti -fno-threadsafe-statics -w $(DX_COMMON)"
+        },
+        {
+          "line": 418,
+          "text": "DX_CFLAGS   := -std=gnu11 -w $(DX_COMMON)"
+        },
+        {
+          "line": 463,
+          "text": "# frameRateControl's default to CPUSleep, which inserts SDL_Delay into a loop"
+        },
+        {
+          "line": 925,
+          "text": "# an absolute path outside this repo. CXXFLAGS/CFLAGS arrive from n64.mk's"
+        },
+        {
+          "line": 935,
+          "text": "\t$$(CXX) -c $$(CXXFLAGS) $(4) -o $$@ $(1)"
+        },
+        {
+          "line": 941,
+          "text": "\t$$(CC) -c $$(CFLAGS) $(4) -o $$@ $(1)"
+        },
+        {
+          "line": 944,
+          "text": "$(foreach s,$(DX_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(call dxobj,$(s)),dx/,$(DX_CXXFLAGS) $(call DX_FILE_DEFS,$(s)))))"
+        },
+        {
+          "line": 945,
+          "text": "$(foreach s,$(FMT_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(call dxobj,$(s)),fmt/,$(DX_CXXFLAGS) $(FMT_FLAGS))))"
+        },
+        {
+          "line": 946,
+          "text": "$(foreach s,$(PKW_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(call dxobj,$(s)),pkware/,$(DX_CXXFLAGS))))"
+        },
+        {
+          "line": 947,
+          "text": "$(foreach s,$(MPQ_SRCS),$(eval $(call GAME_CC_RULE,$(s),$(call dxobj,$(s)),libmpq/,$(DX_CFLAGS) $(MPQ_FLAGS))))"
+        },
+        {
+          "line": 949,
+          "text": "# They used to get DX_CXXFLAGS verbatim, and GCC's -w inhibits every warning no"
+        },
+        {
+          "line": 952,
+          "text": "N64_CXXFLAGS_BASE := $(filter-out -w,$(DX_CXXFLAGS))"
+        },
+        {
+          "line": 953,
+          "text": "N64_CFLAGS_BASE   := $(filter-out -w,$(DX_CFLAGS))"
+        },
+        {
+          "line": 954,
+          "text": "$(foreach s,$(N64_CXX_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(BUILD_DIR)/$(s).o,,$(N64_CXXFLAGS_BASE) $(N64_OWN_FLAGS) $(if $(filter src/n64/rdp/%,$(s)),$(RDP_OPT)))))"
+        },
+        {
+          "line": 955,
+          "text": "$(foreach s,$(N64_C_SRCS),$(eval $(call GAME_CC_RULE,$(s),$(BUILD_DIR)/$(s).o,,$(N64_CFLAGS_BASE) $(N64_OWN_FLAGS))))"
+        },
+        {
+          "line": 994,
+          "text": "$(foreach s,$(STAGE_BASE_SRCS),$(eval $(call GAME_CXX_RULE,$(s),$(STAGED_OBJ_DIR)/$(s).o,staged/,$(DX_CXXFLAGS) -I$(BUILD_DIR)/staged/gen $(N64_OWN_FLAGS) $(if $(filter src/n64/rdp/%,$(s)),$(RDP_OPT)) -DN64_STAGE_BASE=$(STAGE_BASE)u)))"
+        },
+        {
+          "line": 1007,
+          "text": "$(eval $(call GAME_CXX_RULE,$(BLACK16_GEN),$(BLACK16_OBJ),gen/,$(DX_CXXFLAGS)))"
+        },
+        {
+          "line": 1101,
+          "text": "GAME_LDFLAGS := --wrap=fopen --wrap=fread --wrap=stat --wrap=remove --wrap=truncate"
+        },
+        {
+          "line": 1103,
+          "text": "$(BUILD_DIR)/diablo64.elf $(BUILD_DIR)/diablo64-staged.elf: N64_LDFLAGS += $(GAME_LDFLAGS)"
+        },
+        {
+          "line": 1348,
+          "text": "# %.z64, whose target-specific `CXXFLAGS +=`/`LDFLAGS +=` then apply TWICE"
+        },
+        {
+          "line": 1512,
+          "text": "objs: CFLAGS+=$(N64_CFLAGS)"
+        },
+        {
+          "line": 1513,
+          "text": "objs: CXXFLAGS+=$(N64_CXXFLAGS)"
+        },
+        {
+          "line": 1533,
+          "text": "# FMT_FLAGS, MPQ_FLAGS, the -std/-fno-* in DX_CXXFLAGS/DX_CFLAGS and the"
+        },
+        {
+          "line": 1537,
+          "text": "#          DX_CXXFLAGS/DX_CFLAGS (DX_DEFS, DX_INC, -std...), FMT_FLAGS,"
+        },
+        {
+          "line": 1545,
+          "text": "#   PROBE  n64.mk's CFLAGS + PROBE_CFLAGS: the M1 probes."
+        },
+        {
+          "line": 1569,
+          "text": "DX_SIG := cc=$(N64_CC) $(N64_CXX)|n64=$(N64_CFLAGS)|$(N64_CXXFLAGS)|env=$(CFLAGS)|$(CXXFLAGS)|dx=$(DX_CXXFLAGS)|$(DX_CFLAGS)|fmt=$(FMT_FLAGS)|mpq=$(MPQ_FLAGS)|$(DX_DEFS_SIG)|map=$(value DX_FILE_DEFS)|instr=$(DX_INSTRUMENT)|N64_SOUND=$(N64_SOUND)|N64_BLACK16_LUT=$(N64_BLACK16_LUT)|tc=$(TOOLCHAIN_ID)|dxroot=$(DXROOT)"
+        },
+        {
+          "line": 1572,
+          "text": "PROBE_SIG := cc=$(N64_CC)|n64=$(N64_CFLAGS)|env=$(CFLAGS)|probe=$(PROBE_CFLAGS)|tc=$(TOOLCHAIN_ID)"
+        },
+        {
+          "line": 1576,
+          "text": "LINK_SIG  := ld=$(N64_LDFLAGS)|game=$(GAME_LDFLAGS)|tc=$(TOOLCHAIN_ID)|objs=$(firstword $(shell printf '%s\\n' $(GAME_OBJS) | md5sum))"
+        },
+        {
+          "line": 1611,
+          "text": "  $(eval $(BUILD_DIR)/probes/$(p).o: CFLAGS += $(PROBE_CFLAGS)))"
+        }
+      ]
+    },
+    "tools": [
+      "wav64check.py"
+    ]
+  },
+  {
+    "repo": "DoomN64",
+    "openfpga_port": false,
+    "sdk": false,
+    "head": "99e85b5cdf9c82527b3779bbbcff2072e93ffa07",
+    "tracked_changes": [
+      "M Makefile",
+      " M src/d_ui.c",
+      " M src/i_sound_n64.c",
+      " M src/main.c",
+      " M src/mem.c",
+      " M src/mem.h",
+      " M src/mus_n64.c",
+      " M src/p_level.c",
+      " M src/r_wadart.c",
+      " M src/v_draw.c",
+      " M src/wad.c",
+      " M src/wad.h",
+      " M tools/mkmuswav64.py"
+    ],
+    "runtime": [],
+    "selected_cores": [],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 22,
+          "text": "N64_CFLAGS += -ftrivial-auto-var-init=uninitialized"
+        },
+        {
+          "line": 41,
+          "text": "N64_CFLAGS += -DR_PIPELINE=$(PIPELINE)"
+        },
+        {
+          "line": 45,
+          "text": "# NOTRI=1 keeps all CPU work but drops the triangle submissions, to"
+        },
+        {
+          "line": 48,
+          "text": "N64_CFLAGS += -DR_NOTRI=$(NOTRI)"
+        },
+        {
+          "line": 50,
+          "text": "# TRIFAST=0 submits one rdpq_triangle per triangle instead of reusing the"
+        },
+        {
+          "line": 56,
+          "text": "N64_CFLAGS += -DD_FREEZE=$(FREEZE)"
+        },
+        {
+          "line": 72,
+          "text": "N64_CFLAGS += -DR_PVS=$(PVS)"
+        },
+        {
+          "line": 80,
+          "text": "N64_CFLAGS += -DD_MENUTEST=$(MENUTEST)"
+        },
+        {
+          "line": 83,
+          "text": "N64_CFLAGS += -DD_TRIBENCH=$(TRIBENCH)"
+        },
+        {
+          "line": 94,
+          "text": "N64_CFLAGS += -DMUS_OUTPUT_HZ=$(AUDIOHZ)"
+        },
+        {
+          "line": 98,
+          "text": "N64_CFLAGS += -DMUSGEN_TRACKS=$(MUSGEN)"
+        },
+        {
+          "line": 100,
+          "text": "TRIFAST ?= 1"
+        },
+        {
+          "line": 101,
+          "text": "N64_CFLAGS += -DR_TRIFAST=$(TRIFAST)"
+        },
+        {
+          "line": 104,
+          "text": "N64_CFLAGS += -DR_SHOW=$(SHOW)"
+        },
+        {
+          "line": 110,
+          "text": "N64_CFLAGS += -DR_FLATDBG=$(FLATDBG)"
+        },
+        {
+          "line": 119,
+          "text": "N64_CFLAGS += -DR_TRIPROBE=$(TRIPROBE)"
+        },
+        {
+          "line": 136,
+          "text": "N64_CFLAGS += -DR_FLATNUDGE=$(FLATNUDGE)"
+        },
+        {
+          "line": 147,
+          "text": "N64_CFLAGS += -DR_FLATWELD=$(FLATWELD)"
+        },
+        {
+          "line": 170,
+          "text": "N64_CFLAGS += -DR_SEGLINE=$(SEGLINE)"
+        },
+        {
+          "line": 179,
+          "text": "N64_CFLAGS += -DR_VERTEX_ROUND=$(VERTEXROUND)"
+        },
+        {
+          "line": 187,
+          "text": "N64_CFLAGS += -DD_VIFILTER=$(VIFILTER)"
+        },
+        {
+          "line": 205,
+          "text": "N64_CFLAGS += -DR_FLATZ=$(FLATZ)"
+        },
+        {
+          "line": 213,
+          "text": "N64_CFLAGS += -DR_SPRZ=$(SPRZ)"
+        },
+        {
+          "line": 255,
+          "text": "N64_CFLAGS += -DR_SPRBASE=$(SPRBASE)"
+        },
+        {
+          "line": 259,
+          "text": "N64_CFLAGS += -DR_SPRFADE=$(SPRFADE)"
+        },
+        {
+          "line": 285,
+          "text": "N64_CFLAGS += -DR_SPROCCL=$(SPROCCL)"
+        },
+        {
+          "line": 307,
+          "text": "N64_CFLAGS += -DR_BARSCISSOR=$(BARSCISSOR)"
+        },
+        {
+          "line": 328,
+          "text": "N64_CFLAGS += -DR_BARCOPY=$(BARCOPY)"
+        },
+        {
+          "line": 382,
+          "text": "N64_CFLAGS += -DR_SKYCLAMP=$(SKYCLAMP)"
+        },
+        {
+          "line": 403,
+          "text": "N64_CFLAGS += -DR_REFLWOB=$(REFLWOB)"
+        },
+        {
+          "line": 431,
+          "text": "N64_CFLAGS += -DR_REFLDECAL=$(REFLDECAL)"
+        },
+        {
+          "line": 438,
+          "text": "N64_CFLAGS += -DD_CLEARCOL=$(CLEARCOL)"
+        },
+        {
+          "line": 447,
+          "text": "N64_CFLAGS += -DD_SEAMPROBE=$(SEAMPROBE)"
+        },
+        {
+          "line": 449,
+          "text": "# TRICPU=1 computes triangle setup on the VR4300 instead of the RSP; see"
+        },
+        {
+          "line": 450,
+          "text": "# R_TRI_CPU in src/r_wall.h. Both paths feed the same RSP overlay, so this is"
+        },
+        {
+          "line": 452,
+          "text": "TRICPU ?= 0"
+        },
+        {
+          "line": 453,
+          "text": "N64_CFLAGS += -DR_TRI_CPU=$(TRICPU)"
+        },
+        {
+          "line": 461,
+          "text": "N64_CFLAGS += -DR_BILINEAR=$(BILINEAR)"
+        },
+        {
+          "line": 464,
+          "text": "N64_CFLAGS += -DD_SOUND=$(SOUND)"
+        },
+        {
+          "line": 483,
+          "text": "N64_CFLAGS += -DR_RUNTIMEART=$(RUNTIMEART)"
+        },
+        {
+          "line": 490,
+          "text": "N64_CFLAGS += -DR_WADART_VERIFY=$(WADARTVERIFY)"
+        },
+        {
+          "line": 497,
+          "text": "N64_CFLAGS += -DD_ARTGUARD=$(ARTGUARD)"
+        },
+        {
+          "line": 502,
+          "text": "N64_CFLAGS += -DD_CAROTEST=$(CAROTEST)"
+        },
+        {
+          "line": 505,
+          "text": "N64_CFLAGS += -DD_MODTEST=$(MODTEST)"
+        },
+        {
+          "line": 508,
+          "text": "N64_CFLAGS += -DD_LEVELTEST=$(LEVELTEST)"
+        },
+        {
+          "line": 515,
+          "text": "N64_CFLAGS += -DD_EXITAT=$(EXITAT)"
+        },
+        {
+          "line": 523,
+          "text": "N64_CFLAGS += -DMEM_TEXTURE_ARENA=$(shell expr $(TEXARENA) \\* 1024)"
+        },
+        {
+          "line": 527,
+          "text": "N64_CFLAGS += -DR_ROT_TEST=$(ROTTEST)"
+        },
+        {
+          "line": 532,
+          "text": "N64_CFLAGS += -DD_TESTROOM=$(TESTROOM)"
+        },
+        {
+          "line": 537,
+          "text": "N64_CFLAGS += -DD_SAVETEST=$(SAVETEST)"
+        },
+        {
+          "line": 540,
+          "text": "N64_CFLAGS += -DR_DEMO=$(DEMO)"
+        },
+        {
+          "line": 545,
+          "text": "N64_CFLAGS += -DD_INTERP=$(INTERP)"
+        },
+        {
+          "line": 556,
+          "text": "# CPU SUBMIT IS NOT UNCHANGED, and this is not a clean fill-rate probe. That"
+        },
+        {
+          "line": 561,
+          "text": "# double too (~600 KB -> ~1.2 MB of buffers), but on a CPU-bound frame they"
+        },
+        {
+          "line": 564,
+          "text": "N64_CFLAGS += -DR_WIDE=$(WIDE)"
+        },
+        {
+          "line": 571,
+          "text": "# 640x240 -- so 512 pays four fifths of that CPU price, and 3.2x the fill"
+        },
+        {
+          "line": 575,
+          "text": "# CPU to the RDP."
+        },
+        {
+          "line": 583,
+          "text": "N64_CFLAGS += -DR_HIRES=$(HIRES)"
+        },
+        {
+          "line": 589,
+          "text": "N64_CFLAGS += -DD_HWSTAT=$(HWSTAT)"
+        },
+        {
+          "line": 598,
+          "text": "N64_CFLAGS += -DD_TAG=\\\"$(TAG)\\\""
+        },
+        {
+          "line": 601,
+          "text": "# running ucode, waiting for the CPU to hand it commands, or waiting for the"
+        },
+        {
+          "line": 602,
+          "text": "# RDP. That middle number is the one worth building for. The frame is CPU-bound"
+        },
+        {
+          "line": 632,
+          "text": "N64_CFLAGS += -DD_RSPQPROF=$(RSPQPROF)"
+        },
+        {
+          "line": 634,
+          "text": "# RSPIDLE=1 answers the same question RSPQPROF was meant to, from the CPU side,"
+        },
+        {
+          "line": 645,
+          "text": "N64_CFLAGS += -DD_RSPIDLE=$(RSPIDLE)"
+        },
+        {
+          "line": 647,
+          "text": "# R_FASTFLOOR=0 goes back to calling floorf in the vertex conversion."
+        },
+        {
+          "line": 653,
+          "text": "# in the innermost submit loop -- the path the frame is CPU-bound in."
+        },
+        {
+          "line": 659,
+          "text": "R_FASTFLOOR ?= 1"
+        },
+        {
+          "line": 660,
+          "text": "N64_CFLAGS += -DR_FASTFLOOR=$(R_FASTFLOOR)"
+        },
+        {
+          "line": 679,
+          "text": "# It is not free -- the frame is CPU-bound in the submit path, and this adds a"
+        },
+        {
+          "line": 684,
+          "text": "N64_CFLAGS += -DD_DYNLIGHT=$(DYNLIGHT)"
+        },
+        {
+          "line": 695,
+          "text": "N64_CFLAGS += -DR_LIGHTMAX=$(LIGHTMAX)"
+        },
+        {
+          "line": 699,
+          "text": "# fallback, in the TRIFAST spirit: the two are supposed to be BIT-IDENTICAL at"
+        },
+        {
+          "line": 710,
+          "text": "N64_CFLAGS += -DR_LIGHTSEL=$(LIGHTSEL)"
+        },
+        {
+          "line": 719,
+          "text": "N64_CFLAGS +="
+        },
+        {
+          "line": 745,
+          "text": "N64_CFLAGS += -DR_SEGSNAP=$(SEGSNAP)"
+        },
+        {
+          "line": 748,
+          "text": "N64_CFLAGS += -DR_ZLIGHT=$(ZLIGHT)"
+        },
+        {
+          "line": 767,
+          "text": "N64_CFLAGS += -DR_LIGHTBOOST=$(LIGHTBOOST)"
+        },
+        {
+          "line": 771,
+          "text": "N64_CFLAGS += -DR_LIGHTCONTRAST=$(LIGHTCONTRAST) -DR_LIGHTPIVOT=$(LIGHTPIVOT)"
+        },
+        {
+          "line": 774,
+          "text": "N64_CFLAGS += -DR_NEARLIGHT=$(NEARLIGHT)"
+        },
+        {
+          "line": 780,
+          "text": "N64_CFLAGS += -DD_NODEZ_CHECK=$(NODEZCHECK)"
+        },
+        {
+          "line": 786,
+          "text": "# proves over a whole route. Ignored by TRIFAST=0 and the host build."
+        },
+        {
+          "line": 788,
+          "text": "N64_CFLAGS += -DR_TRI_QUANT=$(QUANT)"
+        },
+        {
+          "line": 796,
+          "text": "N64_CFLAGS += -DR_FUSESPLIT=$(FUSESPLIT)"
+        },
+        {
+          "line": 798,
+          "text": "# FASTNARROW=1 steps clip_narrow's per-column window edges by constant"
+        },
+        {
+          "line": 803,
+          "text": "# `abdiff.sh -- FASTNARROW=1` over both demo routes (e1m1 144/144,"
+        },
+        {
+          "line": 807,
+          "text": "FASTNARROW ?= 1"
+        },
+        {
+          "line": 808,
+          "text": "N64_CFLAGS += -DR_FASTNARROW=$(FASTNARROW)"
+        },
+        {
+          "line": 823,
+          "text": "N64_CFLAGS += -DR_VAPOR=$(VAPOR)"
+        },
+        {
+          "line": 832,
+          "text": "N64_CFLAGS += -DR_LIQUIDFLOW=$(LIQUIDFLOW)"
+        },
+        {
+          "line": 840,
+          "text": "N64_CFLAGS += -DR_LIQUIDRIPPLE=$(LIQUIDRIPPLE)"
+        },
+        {
+          "line": 850,
+          "text": "N64_CFLAGS += -DD_SMOKETRAIL=$(SMOKETRAIL)"
+        },
+        {
+          "line": 855,
+          "text": "# world, added rather than mixed -- and both cost fill rather than CPU,"
+        },
+        {
+          "line": 859,
+          "text": "N64_CFLAGS += -DR_HALO=$(HALO)"
+        },
+        {
+          "line": 868,
+          "text": "N64_CFLAGS += -DR_SHAFT=$(SHAFT)"
+        },
+        {
+          "line": 875,
+          "text": "N64_CFLAGS += -DR_SHAFTAMT=$(SHAFTAMT)"
+        },
+        {
+          "line": 886,
+          "text": "N64_CFLAGS += -DR_SHAFTHUE=$(SHAFTHUE)"
+        },
+        {
+          "line": 906,
+          "text": "# field, while the median frame has CPU to spare -- so this trims the tail,"
+        },
+        {
+          "line": 914,
+          "text": "# was the CPU spinning in libcart while the SC64 pulled sectors and 221 us was"
+        },
+        {
+          "line": 921,
+          "text": "N64_CFLAGS += -DMUS_CART=$(MUSCART)"
+        },
+        {
+          "line": 929,
+          "text": "N64_CFLAGS += -DD_MIXPROBE=$(MIXPROBE)"
+        },
+        {
+          "line": 936,
+          "text": "N64_CFLAGS += -DR_REFLMINPX=$(REFLMINPX)"
+        },
+        {
+          "line": 937,
+          "text": "N64_CFLAGS += -DR_REFLECT=$(REFLECT)"
+        },
+        {
+          "line": 947,
+          "text": "N64_CFLAGS += -DR_REFLWOBBLE=$(REFLWOBBLE)"
+        },
+        {
+          "line": 957,
+          "text": "# from a mirrored camera -- a second world render on a frame already CPU-bound."
+        },
+        {
+          "line": 977,
+          "text": "N64_CFLAGS += -DR_ENVMAP=$(ENVMAP)"
+        },
+        {
+          "line": 979,
+          "text": "N64_CFLAGS += -DR_ENVAMT=$(ENVAMT)"
+        },
+        {
+          "line": 986,
+          "text": "N64_CFLAGS += -DR_ENVKNEE=$(ENVKNEE)"
+        },
+        {
+          "line": 992,
+          "text": "N64_CFLAGS += -DR_ENVFULL=$(ENVFULL)"
+        },
+        {
+          "line": 1014,
+          "text": "N64_CFLAGS += -DR_SPRSHINE=$(SPRSHINE)"
+        },
+        {
+          "line": 1016,
+          "text": "N64_CFLAGS += -DR_SPRSHINEAMT=$(SPRSHINEAMT)"
+        },
+        {
+          "line": 1028,
+          "text": "N64_CFLAGS += -DD_CI4FLATS=$(CI4FLATS)"
+        },
+        {
+          "line": 1038,
+          "text": "N64_CFLAGS += -DD_RUMBLE=$(RUMBLE)"
+        },
+        {
+          "line": 1046,
+          "text": "N64_CFLAGS += -DD_KEYLIGHT=$(KEYLIGHT)"
+        },
+        {
+          "line": 1054,
+          "text": "N64_CFLAGS += -DD_FORCERUMBLE=$(FORCERUMBLE)"
+        },
+        {
+          "line": 1060,
+          "text": "N64_CFLAGS += -DD_ZREFRESH_CHECK=$(ZCHECK)"
+        },
+        {
+          "line": 1073,
+          "text": "N64_CFLAGS += -DD_POSEHASH=$(POSEHASH)"
+        },
+        {
+          "line": 1089,
+          "text": "$(BUILD_DIR)/src/r_wall.o $(BUILD_DIR)/src/r_flat.o $(BUILD_DIR)/src/r_bsp.o $(BUILD_DIR)/src/r_tri.o $(BUILD_DIR)/src/r_ssdata.o: N64_CFLAGS += -O3"
+        },
+        {
+          "line": 1099,
+          "text": "N64_CFLAGS += -DR_BATCH_CDE=$(R_BATCH_CDE)"
+        },
+        {
+          "line": 1108,
+          "text": "N64_CFLAGS += -DR_VIEWLOCK=$(VIEWLOCK)"
+        },
+        {
+          "line": 1112,
+          "text": "N64_CFLAGS += -DR_BOOT_MAP=$(MAP)"
+        },
+        {
+          "line": 1115,
+          "text": "N64_CFLAGS += -DR_FLATDUMP=1"
+        },
+        {
+          "line": 1118,
+          "text": "N64_CFLAGS += -DR_NOCLOSURE=1"
+        },
+        {
+          "line": 1121,
+          "text": "N64_CFLAGS += -DDEBUG_RDP=1"
+        },
+        {
+          "line": 1184,
+          "text": "$(BUILD_DIR)/src/r_fastmath.o: N64_CFLAGS += -fno-builtin"
+        },
+        {
+          "line": 1195,
+          "text": "N64_CFLAGS += -I$(VADPCM_DIR)"
+        },
+        {
+          "line": 1241,
+          "text": "N64_CFLAGS += -I src -I src/doom"
+        },
+        {
+          "line": 1319,
+          "text": "# N64_CFLAGS) re-runs the converter -- without it a CI4FLATS=0 build would"
+        },
+        {
+          "line": 1364,
+          "text": "# which never appears in N64_CFLAGS -- so a plain `make` after `make O3=1` saw"
+        },
+        {
+          "line": 1368,
+          "text": "FLAGSIG := $(N64_CFLAGS) O3=$(O3) PWAD=$(PWAD)"
+        }
+      ]
+    },
+    "tools": [
+      "test_muswad.py"
+    ]
+  },
+  {
+    "repo": "Fly",
+    "openfpga_port": false,
+    "sdk": false,
+    "head": null,
+    "tracked_changes": [],
+    "runtime": [],
+    "selected_cores": [],
+    "build_flags": {},
+    "tools": [
+      "benchmark_connectome.py",
+      "build_connectome.py",
+      "build_learning.py",
+      "check_learning.py"
+    ]
+  },
+  {
+    "repo": "openfpgaSDK",
+    "openfpga_port": false,
+    "sdk": true,
+    "head": "e413e457e23e76a1af215a8c42fd696c342fe808",
+    "tracked_changes": [],
+    "runtime": [
+      {
+        "path": "runtime/pocket/loader.bin",
+        "bytes": 199,
+        "sha256": "fc1f8d37eb0fb322006b4428f0b59d2801c9b74978bd3f24103f5f9bbfca3c99"
+      },
+      {
+        "path": "runtime/pocket/os.bin",
+        "bytes": 136808,
+        "sha256": "054abd4b3d2c57d55b4ecec23f2fcaa3703206db3df14ebe7793c22941d34ef7"
+      },
+      {
+        "path": "runtime/pocket/os20.rbf_r",
+        "bytes": 2016120,
+        "sha256": "74c5a5998ee374e2e069be9901352893bdd928876a87f3cfe8789c926255250f"
+      },
+      {
+        "path": "runtime/pocket/os25.rbf_r",
+        "bytes": 2141344,
+        "sha256": "f6a71e2e525da3f421a5bd882e3435a3f8a1242f583d15450d398fe4415ebb87"
+      },
+      {
+        "path": "runtime/pocket/os25zf.rbf_r",
+        "bytes": 2143688,
+        "sha256": "eb6189f040ee56473f596cfc5f2c8c362c5f97329580a4dfe77f9aa95f603a33"
+      },
+      {
+        "path": "runtime/pocket/os30-macxf.rbf_r",
+        "bytes": 2163488,
+        "sha256": "b972b6bb4c9fba282a9ef23dea78581e17d1934655211290010c3718fb0b53b3"
+      },
+      {
+        "path": "runtime/pocket/os30-vtx.rbf_r",
+        "bytes": 2161288,
+        "sha256": "2b4a1df0d6f08d7e92cf6eaf79f3a252aef85e741079bdfc60b2054d9793250b"
+      },
+      {
+        "path": "runtime/pocket/os30.rbf_r",
+        "bytes": 2170428,
+        "sha256": "80f46823357f99139e0a31e831510c2de5357a8c2afd2de41c38be3d42f3561e"
+      }
+    ],
+    "selected_cores": [],
+    "build_flags": {
+      "Makefile": [
+        {
+          "line": 60,
+          "text": "# CORE= needed.  First core wins if several exist; pick another with"
+        },
+        {
+          "line": 61,
+          "text": "# CORE=<name>, or CORE=sdk for the bundled demo core.  No custom core \u2192"
+        },
+        {
+          "line": 63,
+          "text": "DEFAULT_CORE := $(firstword $(APP_NAME))"
+        },
+        {
+          "line": 73,
+          "text": "CORE := $(DEFAULT_CORE)"
+        },
+        {
+          "line": 125,
+          "text": "\t@printf \"        override with $(C_RESET)$(C_ARG)CORE=<name>$(C_RESET)$(C_DIM), or $(C_RESET)$(C_ARG)CORE=sdk$(C_RESET)$(C_DIM) for the bundled demo core)$(C_RESET)\\n\""
+        },
+        {
+          "line": 158,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core|sdk>$(C_RESET)    Build core or sdk only\\n\""
+        },
+        {
+          "line": 159,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)build$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build the <core> custom core only\\n\""
+        },
+        {
+          "line": 162,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)debug$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)        Build + UART push + stream a custom core\\n\""
+        },
+        {
+          "line": 164,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)test$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Test a custom core on desktop (SDL2)\\n\""
+        },
+        {
+          "line": 167,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=sdk$(C_RESET)            Copy SDK demo core only\\n\""
+        },
+        {
+          "line": 168,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)copy$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)         Copy the <core> custom core only\\n\""
+        },
+        {
+          "line": 170,
+          "text": "\t@printf \"    $(C_CMD)make $(C_VERB)release$(C_RESET) $(C_ARG)CORE=<core>$(C_RESET)      Package + draft a GitHub release (tag <core>-v<ver>)\\n\""
+        },
+        {
+          "line": 186,
+          "text": "# `make build CORE=sdk`     \u2192 SDK demo core only (src/apps/)"
+        },
+        {
+          "line": 187,
+          "text": "# `make build CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 194,
+          "text": "\t@# the demo core via `make build CORE=sdk`).  Generic dispatch \u2014 adding"
+        },
+        {
+          "line": 224,
+          "text": "# `make debug CORE=<name>`  \u2192 custom core src/<name>/ \u2014 pushes its release ELF"
+        },
+        {
+          "line": 228,
+          "text": "# CORE=sdk is intentionally rejected: the SDK demo core is the runtime,"
+        },
+        {
+          "line": 241,
+          "text": "\t@echo \"make debug CORE=sdk is not supported \u2014 the SDK demo core is not a single ELF.\""
+        },
+        {
+          "line": 252,
+          "text": "# `make test CORE=<name>`  \u2192 build the custom core's app_pc"
+        },
+        {
+          "line": 259,
+          "text": "\t@echo \"make test CORE=sdk is not supported \u2014 pick a single SDK app instead.\""
+        },
+        {
+          "line": 269,
+          "text": "\t@echo \"Usage: make test CORE=<custom-core>\""
+        },
+        {
+          "line": 277,
+          "text": "# `make copy CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 278,
+          "text": "# `make copy CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 297,
+          "text": "# `make package CORE=sdk`     \u2192 SDK demo core only"
+        },
+        {
+          "line": 298,
+          "text": "# `make package CORE=<name>`  \u2192 custom core src/<name>/ only"
+        },
+        {
+          "line": 311,
+          "text": "# `make release CORE=<name>`  \u2192 build + package the core, then create a DRAFT"
+        },
+        {
+          "line": 321,
+          "text": "\t\tprintf \"Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\\n\"; \\"
+        },
+        {
+          "line": 324,
+          "text": "\t$(MAKE) package CORE=$(CORE)"
+        },
+        {
+          "line": 378,
+          "text": "# Bare `make clean` always full-wipes \u2014 only an EXPLICIT CORE= narrows it"
+        }
+      ]
+    },
+    "tools": [
+      "check_release_packaging.py"
+    ]
+  }
+]

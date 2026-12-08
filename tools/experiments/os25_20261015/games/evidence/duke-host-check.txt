@@ -1,0 +1,3 @@
+PASS 12000 GPU sequences, 20983346 words, 1577358 reserve/kick/staging events
+PASS exact signed 20.12 division: 6097904 cases including boundaries
+PASS 160 GPU initialization cases: capabilities, disable switch, probe fallback

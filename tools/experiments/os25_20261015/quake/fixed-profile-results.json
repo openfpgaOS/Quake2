@@ -1,0 +1,300 @@
+{
+  "demo1": {
+    "baseline": {
+      "frames": 1000,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 969
+      },
+      "cycles": 2116250010,
+      "instructions": 1141421853,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "f5e476fbac069361",
+        "hash_z_all": "734d1bc124e9a980",
+        "hash_pal_all": "2d1fa5e87dfde1ca",
+        "hash_cmd_all": "992e60c6fe72879b"
+      }
+    },
+    "fixed64": {
+      "frames": 1000,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 969
+      },
+      "cycles": 2112662201,
+      "instructions": 1141565423,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "f5e476fbac069361",
+        "hash_z_all": "734d1bc124e9a980",
+        "hash_pal_all": "2d1fa5e87dfde1ca",
+        "hash_cmd_all": "71c2a840f147d0f1"
+      }
+    },
+    "fixed8": {
+      "frames": 1000,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 969
+      },
+      "cycles": 2138244188,
+      "instructions": 1119692840,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "f5e476fbac069361",
+        "hash_z_all": "734d1bc124e9a980",
+        "hash_pal_all": "2d1fa5e87dfde1ca",
+        "hash_cmd_all": "aa6bef664bb5d6bf"
+      }
+    },
+    "fixed8_vs_fixed64_percent": 1.2108886592419266,
+    "fixed8_vs_baseline_percent": 1.039299605248445,
+    "fixed64_vs_baseline_percent": -0.16953615986042836
+  },
+  "demo2": {
+    "baseline": {
+      "frames": 1016,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 985
+      },
+      "cycles": 2121547928,
+      "instructions": 1153125542,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "ccd047d0ef3289aa",
+        "hash_z_all": "249c35ffc6154df2",
+        "hash_pal_all": "c6187025637a19f6",
+        "hash_cmd_all": "0ce1eca34e14026c"
+      }
+    },
+    "fixed64": {
+      "frames": 1016,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 985
+      },
+      "cycles": 2116368881,
+      "instructions": 1153890507,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "ccd047d0ef3289aa",
+        "hash_z_all": "249c35ffc6154df2",
+        "hash_pal_all": "c6187025637a19f6",
+        "hash_cmd_all": "4d781bcb8086310d"
+      }
+    },
+    "fixed8": {
+      "frames": 1016,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 985
+      },
+      "cycles": 2134971101,
+      "instructions": 1129520507,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "ccd047d0ef3289aa",
+        "hash_z_all": "249c35ffc6154df2",
+        "hash_pal_all": "c6187025637a19f6",
+        "hash_cmd_all": "eee532f0ad4d8c6d"
+      }
+    },
+    "fixed8_vs_fixed64_percent": 0.8789686980849254,
+    "fixed8_vs_baseline_percent": 0.6327065640536311,
+    "fixed64_vs_baseline_percent": -0.24411642705062242
+  },
+  "demo3": {
+    "baseline": {
+      "frames": 1121,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 1090
+      },
+      "cycles": 2412211847,
+      "instructions": 1315334673,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "e0cf543865e7e241",
+        "hash_z_all": "4d4fc2e711d56848",
+        "hash_pal_all": "90ec4141a2be2a11",
+        "hash_cmd_all": "e0e7a546c1c267c5"
+      }
+    },
+    "fixed64": {
+      "frames": 1121,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 1090
+      },
+      "cycles": 2396726453,
+      "instructions": 1314368554,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "e0cf543865e7e241",
+        "hash_z_all": "4d4fc2e711d56848",
+        "hash_pal_all": "90ec4141a2be2a11",
+        "hash_cmd_all": "626c1fe2bd9d4b12"
+      }
+    },
+    "fixed8": {
+      "frames": 1121,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 1090
+      },
+      "cycles": 2438027404,
+      "instructions": 1288620649,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "e0cf543865e7e241",
+        "hash_z_all": "4d4fc2e711d56848",
+        "hash_pal_all": "90ec4141a2be2a11",
+        "hash_cmd_all": "6ef2717eedca2fa9"
+      }
+    },
+    "fixed8_vs_fixed64_percent": 1.7232233969923128,
+    "fixed8_vs_baseline_percent": 1.0702027283427062,
+    "fixed64_vs_baseline_percent": -0.6419582931432299
+  },
+  "fx2": {
+    "baseline": {
+      "frames": 1016,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 985
+      },
+      "cycles": 2485680524,
+      "instructions": 1374316730,
+      "actual_hazards": 272741,
+      "oracle": {
+        "hash_px_all": "5d1fa5ff5619160e",
+        "hash_z_all": "47d1eacb9cd92b58",
+        "hash_pal_all": "c6187025637a19f6",
+        "hash_cmd_all": "4adcf6fd1b3ca7e7"
+      }
+    },
+    "fixed64": {
+      "frames": 1016,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 985
+      },
+      "cycles": 2433570929,
+      "instructions": 1369735181,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "4d3a69fc79453e41",
+        "hash_z_all": "47d1eacb9cd92b58",
+        "hash_pal_all": "c6187025637a19f6",
+        "hash_cmd_all": "889ac8cdef54e78a"
+      }
+    },
+    "fixed8": {
+      "frames": 1016,
+      "window": {
+        "kind": "timedemo",
+        "first_frame": 31,
+        "frames": 985
+      },
+      "cycles": 2451683547,
+      "instructions": 1343983779,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "4d3a69fc79453e41",
+        "hash_z_all": "47d1eacb9cd92b58",
+        "hash_pal_all": "c6187025637a19f6",
+        "hash_cmd_all": "b75016ce3e55c722"
+      }
+    },
+    "fixed8_vs_fixed64_percent": 0.7442814912094198,
+    "fixed8_vs_baseline_percent": -1.3677130536989268,
+    "fixed64_vs_baseline_percent": -2.0963914910571146
+  },
+  "play1": {
+    "baseline": {
+      "frames": 1034,
+      "window": {
+        "kind": "marker",
+        "first_frame": 119,
+        "frames": 635,
+        "marker": "QSIM_WINDOW",
+        "marker_seen": true,
+        "marker_host_framecount": 85,
+        "end_marker": "QSIM_WINDOW_END",
+        "end_marker_seen": true,
+        "end_marker_host_framecount": 720
+      },
+      "cycles": 1944970712,
+      "instructions": 962965700,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "70c5bec162e8626a",
+        "hash_z_all": "26c27b3002647fec",
+        "hash_pal_all": "a32e3e2006fa1084",
+        "hash_cmd_all": "24103e4f6b0b4276"
+      }
+    },
+    "fixed64": {
+      "frames": 1034,
+      "window": {
+        "kind": "marker",
+        "first_frame": 119,
+        "frames": 635,
+        "marker": "QSIM_WINDOW",
+        "marker_seen": true,
+        "marker_host_framecount": 85,
+        "end_marker": "QSIM_WINDOW_END",
+        "end_marker_seen": true,
+        "end_marker_host_framecount": 720
+      },
+      "cycles": 1947750120,
+      "instructions": 962617079,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "70c5bec162e8626a",
+        "hash_z_all": "26c27b3002647fec",
+        "hash_pal_all": "a32e3e2006fa1084",
+        "hash_cmd_all": "9a9ff6f8df2485d1"
+      }
+    },
+    "fixed8": {
+      "frames": 1034,
+      "window": {
+        "kind": "marker",
+        "first_frame": 119,
+        "frames": 635,
+        "marker": "QSIM_WINDOW",
+        "marker_seen": true,
+        "marker_host_framecount": 85,
+        "end_marker": "QSIM_WINDOW_END",
+        "end_marker_seen": true,
+        "end_marker_host_framecount": 720
+      },
+      "cycles": 1960320566,
+      "instructions": 949961878,
+      "actual_hazards": 0,
+      "oracle": {
+        "hash_px_all": "70c5bec162e8626a",
+        "hash_z_all": "26c27b3002647fec",
+        "hash_pal_all": "a32e3e2006fa1084",
+        "hash_cmd_all": "5312907381cd8982"
+      }
+    },
+    "fixed8_vs_fixed64_percent": 0.6453828892589053,
+    "fixed8_vs_baseline_percent": 0.7892074623692347,
+    "fixed64_vs_baseline_percent": 0.1429023060785406
+  }
+}

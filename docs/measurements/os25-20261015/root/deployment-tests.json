@@ -1,0 +1,145 @@
+{
+  "passed": true,
+  "cases": 34,
+  "results": [
+    {
+      "case": "default check and plan are read-only",
+      "passed": true
+    },
+    {
+      "case": "tampered payload rejects before backup",
+      "passed": true
+    },
+    {
+      "case": "unknown old application rejects before backup",
+      "passed": true
+    },
+    {
+      "case": "already existing new-game file is not overwritten",
+      "passed": true
+    },
+    {
+      "case": "changed protected core rejects before backup",
+      "passed": true
+    },
+    {
+      "case": "changed protected runtime rejects before backup",
+      "passed": true
+    },
+    {
+      "case": "changed protected config rejects before backup",
+      "passed": true
+    },
+    {
+      "case": "changed protected launcher rejects before backup",
+      "passed": true
+    },
+    {
+      "case": "new application with old matched runtime rejects",
+      "passed": true
+    },
+    {
+      "case": "old application with new matched core rejects",
+      "passed": true
+    },
+    {
+      "case": "partial SecondReality installation rejects",
+      "passed": true
+    },
+    {
+      "case": "payload symlink rejects",
+      "passed": true
+    },
+    {
+      "case": "destination symlink rejects",
+      "passed": true
+    },
+    {
+      "case": "guard symlink rejects",
+      "passed": true
+    },
+    {
+      "case": "unknown game rejects",
+      "passed": true
+    },
+    {
+      "case": "missing application rejects",
+      "passed": true
+    },
+    {
+      "case": "duplicate destination rejects",
+      "passed": true
+    },
+    {
+      "case": "destination traversal rejects",
+      "passed": true
+    },
+    {
+      "case": "OS30 destination rejects",
+      "passed": true
+    },
+    {
+      "case": "payload traversal rejects",
+      "passed": true
+    },
+    {
+      "case": "invalid hash rejects",
+      "passed": true
+    },
+    {
+      "case": "required guard omission rejects",
+      "passed": true
+    },
+    {
+      "case": "destination parent symlink rejects",
+      "passed": true
+    },
+    {
+      "case": "all seven games and three matched runtimes apply with exact backups and untouched guards/config/saves/OS30 files",
+      "passed": true
+    },
+    {
+      "case": "idempotent installed selection creates no backup or writes",
+      "passed": true
+    },
+    {
+      "case": "restore rejects a damaged backup before any writes",
+      "passed": true
+    },
+    {
+      "case": "restore refuses to overwrite an unknown newer application",
+      "passed": true
+    },
+    {
+      "case": "restore rejects receipt predecessor tampering",
+      "passed": true
+    },
+    {
+      "case": "restore returns all six old applications and matched runtimes and deletes new SecondReality files",
+      "passed": true
+    },
+    {
+      "case": "late-write-failure-rollback: all backups and fsynced staging precede publication",
+      "passed": true
+    },
+    {
+      "case": "rollback-failure-continues: all backups and fsynced staging precede publication",
+      "passed": true
+    },
+    {
+      "case": "explicit restore recovers a mixed application/runtime state after failed rollback",
+      "passed": true
+    },
+    {
+      "case": "rollback-temporary-cleanup-failure-continues: all backups and fsynced staging precede publication",
+      "passed": true
+    },
+    {
+      "case": "guards are rechecked after staging and before publication",
+      "passed": true
+    }
+  ],
+  "source_sha256": "b419d2c414c8c3e3476c6c5f6ad0880df54a323d65312da0dc14ce0a473f4bbf",
+  "test_sha256": "8ec8ae2607c3c851a968fd71a413dbe43e3eee396ef50eb31077878e16245ca5",
+  "scope": "Synthetic temporary card/package; no real SD card or game assets"
+}

@@ -1,5 +1,13 @@
 # Quake2 release and optimization notes
 
+The [OS25 sweep](os25-sweep-20261015.txt) covers the separate OS25 games and
+staged source updates. Quake2 and SM64 retain their OS30 releases.
+The earlier seven-game SD bundle is withdrawn. The
+[Hexen repair review](hexen-review-20261016.txt) covers its startup failure,
+rendering fixes, selected optimizations and replacement package.
+The [Duke3D review](duke-review-20261016.txt) records a separate app-only
+optimization trial, measured gameplay gains and a CPU/GPU drawing-order fix.
+
 Current approved Pocket component: [release/approved-os30](../release/approved-os30/README.txt).
 Its exact app is `10581bdb...`, paired with restored I64/D64 OS30 core `7c7021e6...`.
 Use `make approved-verify`, `make approved-rebuild` and `make approved-export` from

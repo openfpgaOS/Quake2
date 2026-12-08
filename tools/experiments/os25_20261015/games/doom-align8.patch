@@ -1,0 +1,14 @@
+--- a/src/doom/Makefile
++++ b/src/doom/Makefile
+@@ -111,6 +111,11 @@
+ endif
+ 
+ .DEFAULT_GOAL := all
++
++# Private OS25 alignment trial; preserve the arithmetic flags.
++ifeq ($(TARGET),pocket)
++CFLAGS += -falign-functions=8 -falign-loops=8
++endif
+ 
+ include $(SDK_DIR)/sdk.mk
+ 

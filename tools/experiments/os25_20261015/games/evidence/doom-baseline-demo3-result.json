@@ -1,0 +1,36 @@
+{
+  "label": "baseline",
+  "demo": "demo3",
+  "elf_sha256": "fc0e219d1c082bd2af441a4853a5ae21c64f08610b4c508840581b81ad6bd12e",
+  "cycles_per_frame": 1060837.788888889,
+  "instructions_per_frame": 541157.4777777778,
+  "frames": 240,
+  "steady_start": 60,
+  "game_tics": [
+    "56",
+    "235"
+  ],
+  "command": [
+    "/tmp/os25-games-20261015/games/qsim-doom/qsim",
+    "/tmp/os25-games-20261015/games/Doom/baseline-obj/app.elf",
+    "--app",
+    "/tmp/os25-games-20261015/games/Doom/inputs/doom.app",
+    "--data-dir",
+    "/tmp/os25-games-20261015/games/Doom/inputs",
+    "--out",
+    "/tmp/os25-games-20261015/games/Doom/alignment-demos/baseline-demo3",
+    "--args",
+    "-iwad doom2.wad -timedemo demo3 -nosound -noautoload -config doom.cfg -extraconfig extra.cfg",
+    "--frames",
+    "240",
+    "--profile",
+    "--ppm-every",
+    "1",
+    "--max-insns",
+    "4e9",
+    "--gpu-sched",
+    "eager",
+    "--mem",
+    "flat"
+  ]
+}

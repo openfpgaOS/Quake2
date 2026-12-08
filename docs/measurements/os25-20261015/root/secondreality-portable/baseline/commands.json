@@ -1,0 +1,27 @@
+{
+  "build": [
+    "make",
+    "-C",
+    "/tmp/secondreality-portable-final-20261015/baseline/src/presentation-bench",
+    "-j2",
+    "USE_SDK_CONTAINER=0",
+    "CROSS=riscv64-elf-",
+    "/tmp/secondreality-portable-final-20261015/baseline/.obj/presentation-bench/app.elf"
+  ],
+  "run": [
+    "/tmp/secondreality-portable-final-20261015/qsim/qsim",
+    "/tmp/secondreality-portable-final-20261015/baseline/.obj/presentation-bench/app.elf",
+    "--out",
+    "/tmp/secondreality-portable-final-20261015/baseline/run",
+    "--profile",
+    "--mem",
+    "strict",
+    "--frames",
+    "96",
+    "--ppm-every",
+    "1",
+    "--max-insns",
+    "1e9"
+  ],
+  "elf_sha256": "49332272b52f77daf4b62bf8e85c5fb12cf49a0ca5cd52f5fe9d2b6dd9a2620b"
+}

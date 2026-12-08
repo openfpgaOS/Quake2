@@ -1,0 +1,22 @@
+{
+  "repo": "/home/alberto/Repos/Quake",
+  "configs": {
+    "baseline": "",
+    "loop16": "-falign-loops=16",
+    "loop8": "-falign-loops=8",
+    "compact": "-falign-functions=16 -falign-loops=8"
+  },
+  "compiler": "riscv64-elf-gcc (Arch Linux Repositories) 16.2.0",
+  "libgcc": "/usr/lib/gcc/riscv64-elf/16.2.0/rv32imafc/ilp32f/libgcc.a",
+  "libgcc_sha256": "a9be0c76eb250e1f5787367966aba9f298a3b3c3ec21810aa1cfc43d1ba4e790",
+  "source_files": 667,
+  "qsim_files": 92,
+  "data": {
+    "/home/alberto/.local/share/Steam/steamapps/common/Quake/id1/PAK0.PAK": "35a9c55e5e5a284a159ad2a62e0e8def23d829561fe2f54eb402dbc0a9a946af",
+    "/home/alberto/.local/share/Steam/steamapps/common/Quake/id1/PAK1.PAK": "94e355836ec42bc464e4cbe794cfb7b5163c6efa1bcc575622bb36475bf1cf30"
+  },
+  "protected_originals": {
+    "/home/alberto/Repos/Quake/.obj/quake/app.elf": "dbc078af4bddd1640c43a3788f1a2a5f3173fc36a78855942aef102b234578ee",
+    "/home/alberto/Repos/Quake/build/pocket/quake/Assets/quake/common/quake.elf": "dbc078af4bddd1640c43a3788f1a2a5f3173fc36a78855942aef102b234578ee"
+  }
+}

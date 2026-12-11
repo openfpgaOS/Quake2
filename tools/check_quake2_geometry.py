@@ -12,7 +12,8 @@ with tempfile.TemporaryDirectory(prefix='quake2-geometry-') as temp:
     work = Path(temp)
     texture_names = ['ofq2_texture_route_sdram', 'OFQ2_Init', 'OFQ2_TexInit',
                      'OFQ2_TexReset', 'OFQ2_TexCreate', 'OFQ2_TexBindDomain', 'OFQ2_Shutdown']
-    geometry_names = ['OFQ2_Supports', 'OFQ2_DrawGeometryFan', 'OFQ2_DrawClipIndexed']
+    geometry_names = ['OFQ2_Supports', 'OFQ2_DrawGeometryFan', 'OFQ2_DrawClipIndexed',
+                      'OFQ2_SetBlendAlpha', 'OFQ2_WideBatchBegin', 'OFQ2_WideBatchCommit']
     for name, functions in [('texture', texture_names), ('geometry', geometry_names)]:
         (work / ('extracted_' + name + '_functions.inc')).write_text(
             '\n'.join(function(source, name) for name in functions))

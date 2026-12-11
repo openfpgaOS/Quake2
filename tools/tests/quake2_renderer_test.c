@@ -12,18 +12,18 @@ static uint16_t other_framebuffers[2][320 * 240];
 static int draw_buffer, surface_calls;
 static ofq2_tri_state_t state;
 static int draws, finishes, fast_textures;
-static unsigned alpha_seen[32];
-static int16_t triangle_x[32][3], triangle_y[32][3];
-static int32_t triangle_s[32][3], triangle_t[32][3], triangle_zi[32][3], triangle_depth[32][3];
-static uint16_t triangle_rgb[32][3];
+static unsigned alpha_seen[64];
+static int16_t triangle_x[64][3], triangle_y[64][3];
+static int32_t triangle_s[64][3], triangle_t[64][3], triangle_zi[64][3], triangle_depth[64][3];
+static uint16_t triangle_rgb[64][3];
 static unsigned now_ms;
-static cvar_t vars[4];
+static cvar_t vars[6];
 static struct of_capabilities caps;
 static of_video_mode_t reported_mode = {320, 240, 640, OF_VIDEO_MODE_RGB565, 0};
 static int display_mode, check_mode_error, set_mode_error, missing_surface;
 static int reject_color_mode, color_mode_calls;
 static int gpu_init_ok = 1, gpu_rgb = 1;
-static int gpu_geometry;
+static int gpu_geometry, gpu_wide, gpu_fragment;
 static int pending_menu_quad;
 
 void R_ApplyGLBuffer(void)
@@ -42,6 +42,8 @@ cvar_t *Cvar_Get(const char *name, const char *value, int flags)
 	int i = !strcmp(name, "ofgl_bisect");
 	if (!strcmp(name, "ofgl_world")) i = 2;
 	if (!strcmp(name, "ofgl_geometry")) i = 3;
+	if (!strcmp(name, "ofgl_alias")) i = 4;
+	if (!strcmp(name, "ofgl_fragment")) i = 5;
 	vars[i].value = strtof(value, NULL);
 	(void)flags;
 	return &vars[i];
@@ -87,6 +89,8 @@ int OFQ2_Init(int stride) { (void)stride; return gpu_init_ok; }
 int OFQ2_Supports(uint32_t cap)
 {
 	if (cap == OFQ2_CAP_GEOMETRY) return gpu_geometry;
+	if (cap == OFQ2_CAP_WIDE) return gpu_wide;
+	if (cap == OFQ2_CAP_FRAGMENT) return gpu_fragment;
 	return cap == OFQ2_CAP_VERT_TRI_RGB ? gpu_rgb : 1;
 }
 int OFQ2_HasFastTexMem(void) { return fast_textures; }
@@ -107,7 +111,29 @@ void OFQ2_ClearRect(uint8_t *p, int stride, int w, int h, uint8_t c)
 {
 	for (int y = 0; y < h; y++) memset(p + y * stride, c, w);
 }
-int OFQ2_SetTriState(const ofq2_tri_state_t *s) { state = *s; return 1; }
+static int tri_states, blend_alphas, blend_alpha = -1;
+int OFQ2_SetTriState(const ofq2_tri_state_t *s) { state = *s; tri_states++; return 1; }
+int OFQ2_SetBlendAlpha(int alpha)
+{
+	if (!gpu_fragment) return 0;
+	assert(alpha > 0 && alpha < 255);
+	blend_alpha = alpha; blend_alphas++;
+	return 1;
+}
+/* Recorded 0x5D packets: vertex words, then {0x5B000001, slot word} pairs. */
+static struct { unsigned nverts, ntris; uint32_t words[6 * 32 + 2 * OFQ2_WIDE_BATCH_TRIANGLES]; } packets[64];
+static int npackets, packet_open;
+uint32_t *OFQ2_WideBatchBegin(unsigned count, unsigned triangle_count)
+{
+	if (!gpu_wide) return NULL;
+	assert(!packet_open && npackets < 64);
+	assert(count >= 3 && count <= 32 && triangle_count && triangle_count <= OFQ2_WIDE_BATCH_TRIANGLES);
+	packets[npackets].nverts = count; packets[npackets].ntris = triangle_count;
+	memset(packets[npackets].words, 0xcd, sizeof(packets[npackets].words));
+	packet_open = 1;
+	return packets[npackets].words;
+}
+void OFQ2_WideBatchCommit(void) { assert(packet_open); packet_open = 0; npackets++; }
 static int geometry_draws;
 static int geometry_uploads;
 static int geometry_clip_draws, geometry_attempts, geometry_fail_at;
@@ -153,7 +179,7 @@ int OFQ2_DrawVertTriRGB(const int16_t x[3], const int16_t y[3],
 	const int32_t s[3], const int32_t t[3], const int32_t zi[3],
 	const uint16_t rgb[3], const int32_t depth[3])
 {
-	assert(draws < 32);
+	assert(draws < 64);
 	memcpy(triangle_x[draws], x, sizeof(triangle_x[draws]));
 	memcpy(triangle_y[draws], y, sizeof(triangle_y[draws]));
 	memcpy(triangle_s[draws], s, sizeof(triangle_s[draws]));
@@ -161,7 +187,8 @@ int OFQ2_DrawVertTriRGB(const int16_t x[3], const int16_t y[3],
 	memcpy(triangle_zi[draws], zi, sizeof(triangle_zi[draws]));
 	memcpy(triangle_depth[draws], depth, sizeof(triangle_depth[draws]));
 	memcpy(triangle_rgb[draws], rgb, sizeof(triangle_rgb[draws]));
-	alpha_seen[draws++] = state.flags & OFQ2_EMIT_BLEND ? state.const_alpha : 255;
+	alpha_seen[draws++] = !(state.flags & OFQ2_EMIT_BLEND) ? 255 :
+		gpu_fragment ? (assert(state.const_alpha == 128), blend_alpha) : state.const_alpha;
 	for (int i = 0; i < 3; i++) assert(zi[i] > 0 && depth[i] > 0);
 	(void)x; (void)y; (void)s; (void)t; (void)rgb;
 	return 1;
@@ -990,6 +1017,200 @@ static void test_hud_compositing(void)
 	ofgl_DisableClientState(GL_TEXTURE_COORD_ARRAY);
 }
 
+
+/* Alias meshes on the 0x5D worker: every triangle reaches the GPU once with
+ * the exact packed vertex words, packets respect the 32 slots, and anything
+ * the worker cannot take keeps the unchanged CPU path. */
+typedef struct { int xyz; float s, t; } test_alias_vertex_t;
+
+/* Same integer equations as the worker's 0x5D path. */
+static void project_wide(const uint32_t *w, int *x, int *y, uint32_t *depth)
+{
+	int32_t cam[3];
+	for (int r = 0; r < 3; r++)
+	{
+		int64_t sum = 0;
+		for (int k = 0; k < 3; k++) sum += (int64_t)object_state.matrix[r][k] * (int32_t)w[1 + k];
+		cam[r] = (int32_t)((uint32_t)(sum >> 22) + (uint32_t)object_state.matrix[r][3]);
+	}
+	int32_t cw = cam[2] < object_state.near_clip ? object_state.near_clip : cam[2];
+	*depth = (uint32_t)((1ull << 38) / (uint32_t)cw);
+	int64_t rx = ((int64_t)cam[0] * *depth) >> 22, ry = ((int64_t)cam[1] * *depth) >> 22;
+	*x = object_state.xcenter * 16 + ((object_state.xscale * rx) >> 12);
+	*y = object_state.ycenter - ((object_state.yscale * ry) >> 16);
+}
+
+static int alias_cpu_draws(void) { return draws; }
+
+static void draw_alias(const test_alias_vertex_t *mesh, const float (*pos)[4],
+	const unsigned short *indices, int count, const float *mins, const float *maxs)
+{
+	draws = npackets = 0;
+	OFGL_SetDrawBounds(mins, maxs);
+	OFGL_DrawAliasElements(&mesh[0].xyz, sizeof(mesh[0]), pos[0], indices, count);
+	OFGL_SetDrawBounds(NULL, NULL);
+}
+
+static void test_alias_worker(void)
+{
+	enum { N = 40 };
+	static test_alias_vertex_t mesh[N];
+	static float pos[N][4];
+	static uint8_t rgba[N][4];
+	static unsigned short indices[3 * (N - 2) + 3];
+	for (int i = 0; i < N; i++)
+	{
+		/* A strip folded over a 40-unit-wide band: 38 triangles, 40
+		 * vertices, so the 32-slot limit must split it. */
+		mesh[i].xyz = N - 1 - i;	/* positions through the index map */
+		pos[N - 1 - i][0] = -20 + i; pos[N - 1 - i][1] = (i & 1) ? 6 : -6;
+		pos[N - 1 - i][2] = -64 - (i & 3);
+		mesh[i].s = (i & 7) / 8.0f; mesh[i].t = (i & 1) * 0.5f;
+		rgba[i][0] = (uint8_t)(i * 6); rgba[i][1] = 200; rgba[i][2] = 50; rgba[i][3] = 255;
+	}
+	int count = 0;
+	for (int i = 0; i + 2 < N; i++)
+	{
+		indices[count++] = i; indices[count++] = i + 1; indices[count++] = i + 2;
+	}
+	indices[count++] = 5; indices[count++] = 5; indices[count++] = 6;	/* degenerate */
+	const float mins[] = {-21, -7, -68}, maxs[] = {21, 7, -63};
+	ofgl_MatrixMode(GL_PROJECTION); ofgl_LoadIdentity();
+	ofgl_Frustumf(-1, 1, -0.75f, 0.75f, 1, 4096);
+	ofgl_MatrixMode(GL_MODELVIEW); ofgl_LoadIdentity();
+	ofgl_Viewport(0, 0, 320, 240);
+	ofgl_active_tmu = ofgl_client_tmu = 0;
+	ofgl_Enable(GL_TEXTURE_2D); ofgl_BindTexture(GL_TEXTURE_2D, 0);	/* 8x8 flat texture */
+	ofgl_Disable(GL_BLEND); ofgl_Disable(GL_CULL_FACE);
+	ofgl_TexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+	ofgl_EnableClientState(GL_VERTEX_ARRAY);
+	ofgl_EnableClientState(GL_TEXTURE_COORD_ARRAY);
+	ofgl_EnableClientState(GL_COLOR_ARRAY);
+	ofgl_TexCoordPointer(2, GL_FLOAT, sizeof(mesh[0]), &mesh[0].s);
+	ofgl_ColorPointer(4, GL_UNSIGNED_BYTE, 0, rgba);
+	ofgl_depth_scale = 1;
+
+	/* No 0x5D on the core: the CPU path, unchanged. */
+	gpu_wide = 0;
+	draw_alias(mesh, pos, indices, count, mins, maxs);
+	int cpu = alias_cpu_draws();
+	assert(cpu == N - 2 && npackets == 0);
+
+	gpu_wide = 1;
+	for (int pass = 0; pass < 2; pass++)	/* the second pass reuses the plan */
+	{
+		draw_alias(mesh, pos, indices, count, mins, maxs);
+		assert(draws == 0 && npackets == 2);
+		int seen[N - 2] = {0}, total = 0;
+		for (int b = 0; b < npackets; b++)
+		{
+			const uint32_t *w = packets[b].words;
+			assert(packets[b].nverts <= 32);
+			for (unsigned k = 0; k < packets[b].nverts; k++) assert((w[6 * k] & 31) == k);
+			const uint32_t *t = w + 6 * packets[b].nverts;
+			for (unsigned k = 0; k < packets[b].ntris; k++, total++)
+			{
+				assert(t[2 * k] == 0x5b000001u && !(t[2 * k + 1] >> 15));
+				unsigned slot[3] = {t[2 * k + 1] & 31, (t[2 * k + 1] >> 5) & 31, (t[2 * k + 1] >> 10) & 31};
+				int first = -1;
+				for (int c = 0; c < 3; c++)
+				{
+					assert(slot[c] < packets[b].nverts);
+					const uint32_t *v = w + 6 * slot[c];
+					/* Identify the source vertex by its packed s/t/rgb and
+					 * position, then check every word against it. */
+					int match = -1;
+					for (int i = 0; i < N; i++)
+					{
+						const float *p = pos[mesh[i].xyz];
+						if ((int32_t)v[1] == (int32_t)lrintf(p[0] * 256) &&
+							(int32_t)v[2] == (int32_t)lrintf(p[1] * 256) &&
+							(int32_t)v[3] == (int32_t)lrintf(p[2] * 256)) match = i;
+					}
+					assert(match >= 0);
+					assert((int32_t)v[4] == (int32_t)lrintf(mesh[match].s * 8 * 65536));
+					assert((int32_t)v[5] == (int32_t)lrintf(mesh[match].t * 8 * 65536));
+					assert((v[0] >> 16) == ofgl_rgba_to_565(rgba[match][0] |
+						(rgba[match][1] << 8) | (rgba[match][2] << 16)));
+					if (c == 0) first = match;
+					else assert(match == first + c);
+					/* The worker's projection lands on the CPU's within a
+					 * subpixel (the convention raw world surfaces use). */
+					int x, y; uint32_t depth;
+					project_wide(v, &x, &y, &depth);
+					const float *p = pos[mesh[match].xyz];
+					assert(abs(x - (int)lrintf((159.5f - 160 * p[0] / p[2]) * 16)) <= 1);
+					assert(abs(y - (int)lrintf((119.5f + 160 * p[1] / p[2]) * 16)) <= 1);
+					assert(llabs((long long)depth - llrintf(-1073741824.0f / p[2])) <= 2);
+				}
+				assert(first >= 0 && first < N - 2 && !seen[first]);
+				seen[first] = 1;
+			}
+		}
+		assert(total == N - 2);	/* every triangle once; the degenerate one dropped */
+	}
+	/* The same address with new indices gets a new plan, not a stale one. */
+	unsigned short saved = indices[0];
+	indices[0] = 3;	/* triangle {3,1,2} */
+	draw_alias(mesh, pos, indices, count, mins, maxs);
+	assert(npackets == 2 && draws == 0);
+	unsigned first_tri = packets[0].words[6 * packets[0].nverts + 1];
+	const uint32_t *v0 = packets[0].words + 6 * (first_tri & 31);
+	assert((int32_t)v0[1] == (int32_t)lrintf(pos[mesh[3].xyz][0] * 256));
+	indices[0] = saved;
+
+	/* Clipping, the weapon depth hack, the cvar and mixed alpha stay CPU. */
+	const float near_max[] = {21, 7, -0.5f};
+	draw_alias(mesh, pos, indices, count, mins, near_max);
+	assert(npackets == 0 && draws > 0);
+	ofgl_depth_scale = 16;
+	draw_alias(mesh, pos, indices, count, mins, maxs);
+	assert(npackets == 0 && draws > 0);
+	ofgl_depth_scale = 1;
+	ofgl_alias_cv->value = 0;
+	draw_alias(mesh, pos, indices, count, mins, maxs);
+	assert(npackets == 0 && draws == cpu);
+	ofgl_alias_cv->value = 1;
+	ofgl_Enable(GL_BLEND);
+	rgba[7][3] = 100;
+	draw_alias(mesh, pos, indices, count, mins, maxs);
+	assert(npackets == 0 && draws > 0);
+	/* Uniform translucency: one surface state with that alpha, then packets. */
+	for (int i = 0; i < N; i++) rgba[i][3] = 96;
+	tri_states = 0;
+	draw_alias(mesh, pos, indices, count, mins, maxs);
+	assert(npackets == 2 && tri_states == 1 && (state.flags & OFQ2_EMIT_BLEND) &&
+		state.const_alpha == 96);
+	/* Fully transparent: nothing at all, as on the CPU path. */
+	for (int i = 0; i < N; i++) rgba[i][3] = 0;
+	draw_alias(mesh, pos, indices, count, mins, maxs);
+	assert(npackets == 0 && draws == 0);
+	ofgl_Disable(GL_BLEND);
+	ofgl_DisableClientState(GL_COLOR_ARRAY);
+	ofgl_TexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+	ofgl_Enable(GL_TEXTURE_2D);
+	gpu_wide = 0;
+}
+
+/* With the 0x60 fragment state a new alpha costs one 0x60, not a new 0x4A. */
+static void test_fragment_blend(void)
+{
+	gpu_fragment = 1;
+	RI_ShutdownContext();
+	assert(RI_InitContext(NULL) && ofgl_fragment_blend);
+	tri_states = blend_alphas = 0;
+	test_particles();	/* checks the effective alphas 128 / 224 */
+	/* Draw-to-draw state follows begin3d; within one draw only 0x60 moves. */
+	assert(blend_alphas >= 2 && tri_states <= 3);
+	/* Without the capability: the plain blend, alpha in the 0x4A state. */
+	gpu_fragment = 0;
+	RI_ShutdownContext();
+	assert(RI_InitContext(NULL) && !ofgl_fragment_blend);
+	blend_alphas = 0;
+	test_particles();
+	assert(blend_alphas == 0);
+}
+
 int main(int argc, char **argv)
 {
 	test_video_modes();
@@ -1018,6 +1239,8 @@ int main(int argc, char **argv)
 		test_geometry_partial_fallback(); test_geometry_submission_failure();
 		test_projection_matrix_cache();
 		test_draw_bounds();
+		test_alias_worker();
+		test_fragment_blend();
 		test_hud_compositing();
 	}
 	ofgl_lm_page(0);

@@ -58,6 +58,26 @@ The older `quake2-other-20261014` package is withdrawn after a hardware
 regression; ordinary Pocket `make release` refuses to publish that
 development path. The approved targets use their own frozen source and SDK.
 
+## Development tree on the standard os30 (SDK 0.9.10)
+
+SDK 0.9.10 ships the Half-Life profile as the standard `os30.rbf_r` (core
+0.9.7). The development renderer never used what that image removed: it
+draws with 0x4A/0x4E RGB565 triangles, the 0x59/0x5B geometry worker,
+CLEAR_RECT and the plain const-alpha blend, and it never sets the combiner,
+texture mirror or 0x4B triangle. It uses two of the new extensions, each
+found in `GPU_STATUS` and each with a console variable (set it to 0 in
+`config.cfg` to keep the previous path):
+
+- `ofgl_alias` (bit 14, 0x5D Q24.8 vertices): alias models that need no
+  clipping and are not the weapon go to the geometry worker, which
+  transforms, culls and sets up their triangles. Edges and texel choices can
+  differ from the CPU path by a subpixel.
+- `ofgl_fragment` (bit 12, 0x60 fragment state): translucency blends with
+  an 8-bit alpha and no ordered dither, and a new particle alpha no longer
+  re-arms the triangle state.
+
+Without those bits (older cores, MiSTer) the renderer is unchanged.
+
 Dated experiments, including rejected cache changes, remain in
 [optimization notes](docs/README.md). The inherited
 [SDK reference](docs/SDK_REFERENCE.md) is retained for development; its

@@ -131,9 +131,11 @@ typedef struct ofq2_tri_state_s {
 	 * these five were never written, so mirror/combine/subpixel-Y were driven
 	 * by whatever the stack held — random texture mirroring and a texel*C+D
 	 * combine reading payload words that were never sent.) */
-	uint8_t mirror_s, mirror_t;	/* G_TX_MIRROR-style reflect addressing */
+	uint8_t mirror_s, mirror_t;	/* G_TX_MIRROR-style reflect addressing; ignored
+					 * (always off) on the standard os30 core */
 	uint8_t const_alpha;		/* src alpha 0..255 for OFQ2_EMIT_BLEND */
-	uint8_t cd_combine;		/* 1 = clamp(texel*C + D); needs the 22-word 0x4E */
+	uint8_t cd_combine;		/* 1 = clamp(texel*C + D); needs the 22-word 0x4E
+					 * and OFQ2_CAP_COMBINE (absent on standard os30) */
 	uint8_t subpix_y;		/* 1 = vertex y is Q12.4, not an integer scanline */
 } ofq2_tri_state_t;
 
@@ -156,12 +158,37 @@ typedef struct ofq2_tri_state_s {
 #define OFQ2_CAP_COMBINE          (1u << 16)	/* texel*C+D combiner (22-word 0x4E) */
 #define OFQ2_CAP_GEOMETRY         (1u << 17)	/* packed raw geometry, 0x59 + 0x5B */
 #define OFQ2_CAP_GEOMETRY_WORKER  (1u << 18)	/* independent worker: up to 32 raw vertices/packet */
+/* Half-Life profile extension (standard os30 since core 0.9.7), advertised in
+ * GPU_STATUS rather than the caps word; implies the worker it extends. */
+#define OFQ2_CAP_WIDE             (1u << 19)	/* 0x5D: Q24.8 raw vertices, six words (status bit 14) */
+#define OFQ2_CAP_FRAGMENT         (1u << 20)	/* 0x60 fragment state (status bit 12) */
+
+/* Translucency through the 0x60 fragment state (OFQ2_CAP_FRAGMENT): source
+ * over destination as (src * a + dst * (255 - a) + 127) / 255 per channel,
+ * replacing the plain pipeline's 6-bit, 4x4-dithered const_alpha blend for
+ * every OFQ2_EMIT_BLEND draw until the next call. A 4-word command, so a new
+ * alpha no longer needs a new 0x4A surface state. Returns 0 without the cap. */
+int OFQ2_SetBlendAlpha(int alpha);
 
 /* Up to 32 packed vertices, five words each: slot, signed XY, signed Z/RGB,
  * S, T. Fan indices and culling are submitted in one ring reservation.
  * Large upload packets require the separately advertised worker capability;
  * inline geometry cores retain their three-vertex packet limit. */
 int OFQ2_DrawGeometryFan(const uint32_t *vertices, unsigned count, unsigned cull);
+
+/* Wide raw vertices (OFQ2_CAP_WIDE), six words each: slot | RGB565 << 16,
+ * X, Y, Z (signed Q24.8 object units), S, T (Q16.16 texels). The worker
+ * transforms them with the armed 0x50 object state exactly like 0x59, with
+ * 64 times finer positions. A packet is one 0x5D upload of `count` (3..32)
+ * vertices into slots 0..count-1 followed by `triangle_count` 0x5B indices.
+ * Begin reserves it and returns where the caller writes 6 * count vertex
+ * words, then triangle_count pairs {0x5B000001, slot0 | slot1 << 5 |
+ * slot2 << 10 | cull << 15}; Commit publishes it. NULL = not available (no
+ * capability, or 0x4A / 0x50 not armed). Nothing else may emit in between. */
+#define OFQ2_WIDE_BATCH_TRIANGLES 64u
+uint32_t *OFQ2_WideBatchBegin(unsigned count, unsigned triangle_count);
+void OFQ2_WideBatchCommit(void);
+
 /* Eight words per changed slot: slot, clip X/Y/W, S/T, RGB565, depth.
  * The packed index word includes the two hardware winding-rejection bits. */
 int OFQ2_DrawClipIndexed(const uint32_t *vertices, unsigned count, uint32_t triangle);
@@ -277,7 +304,12 @@ void OFQ2_TexDomainSDRAM(void);
  * sticky state. Returns 0 (no draw) if the cap is absent.
  *
  * Per vertex: x Q12.4 subpixel, y integer scanline, s/t/zi signed
- * Q16.16 RAW, light Q6 colormap row (0..63). */
+ * Q16.16 RAW, light Q6 colormap row (0..63).
+ *
+ * OFQ2_DrawVertTri (0x4B) is only reachable from the soft renderer, which is
+ * not linked. The standard os30 core (0.9.7, GC_NO_VERT_TRI_CI) drains 0x4B
+ * without drawing although it still sets OF_HW_GPU_VERT_TRI for 0x4A/0x4E;
+ * the gl1 renderer draws every triangle with 0x4E or the geometry worker. */
 int OFQ2_SetTriState(const ofq2_tri_state_t *st);
 int OFQ2_DrawVertTri(const int16_t x[3], const int16_t y[3],
 		const int32_t s[3], const int32_t t[3],

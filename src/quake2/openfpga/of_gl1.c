@@ -88,7 +88,7 @@ static int ofgl_draw_bounds_valid, ofgl_batch_inside;
 static int ofgl_world_draw_valid, ofgl_batch_world;
 static int ofgl_world_projection_enabled(void);
 static int ofgl_draw_bounds_inside(void);
-static cvar_t *ofgl_world_cv, *ofgl_geometry_cv;
+static cvar_t *ofgl_world_cv, *ofgl_geometry_cv, *ofgl_alias_cv;
 static int ofgl_gpu_pending = 0;	/* GPU 3D queued; drain before any CPU 2D blit */
 static uint8_t *ofgl_zbuf = NULL;	/* uncached z-buffer alias */
 static uint8_t *ofgl_zraw;		/* allocation to release on vid_restart */
@@ -1234,6 +1234,10 @@ static int ofgl_geometry_tri(int i0, int i1, int i2,
 	ofgl_cvert_t *a, ofgl_cvert_t *b, ofgl_cvert_t *c, float tw, float th);
 static const ofq2_texture_t *ofgl_batch_tex;
 static int ofgl_batch_alpha;
+/* 1 = translucency through the 0x60 fragment state (standard os30; latched
+ * at context init, ofgl_fragment 0 keeps the plain dithered blend). */
+static int ofgl_fragment_blend;
+static cvar_t *ofgl_fragment_cv;
 static float ofgl_inv_tw, ofgl_inv_th;
 
 /* ---- `ofgl_draw` bisect switch --------------------------------------------
@@ -1857,7 +1861,10 @@ ofgl_emit_ctri(const ofgl_cvert_t *v0, const ofgl_cvert_t *v1,
 
 	if (alpha != ofgl_batch_alpha)
 	{
-		ofgl_setup_tri_state(ofgl_batch_tex, alpha);
+		/* Between two translucent alphas only the 0x60 alpha changes. */
+		if (!(ofgl_fragment_blend && alpha < 255 && ofgl_batch_alpha > 0 &&
+				ofgl_batch_alpha < 255 && OFQ2_SetBlendAlpha(alpha)))
+			ofgl_setup_tri_state(ofgl_batch_tex, alpha);
 		ofgl_batch_alpha = alpha;
 	}
 	return OFQ2_DrawVertTriRGBPacked(words);
@@ -1892,7 +1899,13 @@ ofgl_setup_tri_state(const ofq2_texture_t *tex, int alpha)
 	if (ofgl_blend_on && alpha > 0 && alpha < 255)
 	{
 		st.flags |= OFQ2_EMIT_BLEND;
-		st.const_alpha = (uint8_t)alpha;
+		/* With the fragment state the alpha lives in 0x60: every alpha
+		 * then shares one 0x4A, which a particle storm re-armed per
+		 * particle. Otherwise it is the plain pipeline's constant. */
+		if (ofgl_fragment_blend && OFQ2_SetBlendAlpha(alpha))
+			st.const_alpha = 128;
+		else
+			st.const_alpha = (uint8_t)alpha;
 	}
 
 	if (!ofgl_depth_test)
@@ -2654,6 +2667,225 @@ OFGL_AliasPositionsEnabled(void)
 	return 1;
 }
 
+/* Alias models on the geometry worker (0x5D, standard os30). The CPU packs
+ * each model-space vertex once (six words) and the GPU transforms, projects,
+ * culls and sets up every triangle, instead of the CPU projecting each vertex
+ * and sending an 18-word 0x4E per front-facing triangle. All or nothing per
+ * draw: a model that needs clipping, the weapon's depth hack, varying
+ * translucency or attributes outside the worker's precision keeps the CPU
+ * path, so the two projection conventions never meet inside one mesh. */
+#define OFGL_ALIAS_GPU_VERTS 4096
+static uint32_t ofgl_alias_words[OFGL_ALIAS_GPU_VERTS][6];
+
+/* The packet split depends only on a mesh's index list, which is immutable
+ * while its model is loaded: build it once. A plan matches by address,
+ * length and a hash of every index, so a later mesh at a reused address
+ * cannot pick up a stale plan. Layout of `data`: the mesh's distinct vertex
+ * ids, then per packet {nverts, ntris, nverts vertex ids, ntris slot words}. */
+typedef struct
+{
+	const unsigned short *indices;
+	int count;
+	uint32_t hash;
+	uint16_t nuniq, npackets;
+	uint16_t *data;
+} ofgl_alias_plan_t;
+#define OFGL_ALIAS_PLANS 64
+static ofgl_alias_plan_t ofgl_alias_plans[OFGL_ALIAS_PLANS];
+static unsigned ofgl_alias_plan_next;
+
+static void
+ofgl_alias_plans_free(void)
+{
+	for (int i = 0; i < OFGL_ALIAS_PLANS; i++)
+		free(ofgl_alias_plans[i].data);
+	memset(ofgl_alias_plans, 0, sizeof(ofgl_alias_plans));
+	ofgl_alias_plan_next = 0;
+}
+
+static uint32_t
+ofgl_alias_hash(const unsigned short *indices, int count)
+{
+	uint32_t h = 2166136261u ^ (uint32_t)count;
+	for (int i = 0; i < count; i++)
+		h = (h ^ indices[i]) * 16777619u;
+	return h;
+}
+
+static const ofgl_alias_plan_t *
+ofgl_alias_plan(const unsigned short *indices, int count)
+{
+	static uint16_t tmp[OFGL_ALIAS_GPU_VERTS + 65536 / 3 * 4 + 1024];
+	static uint32_t seen[OFGL_ALIAS_GPU_VERTS], member[OFGL_ALIAS_GPU_VERTS], mark;
+	static uint8_t slot[OFGL_ALIAS_GPU_VERTS];
+	uint32_t hash = ofgl_alias_hash(indices, count);
+	for (int i = 0; i < OFGL_ALIAS_PLANS; i++)
+	{
+		ofgl_alias_plan_t *p = &ofgl_alias_plans[i];
+		if (p->indices == indices && p->count == count && p->data)
+		{
+			if (p->hash == hash) return p;
+			free(p->data);
+			p->data = NULL;
+		}
+	}
+	if (count > 65535 || count < 3) return NULL;
+	if (++mark == 0)
+	{
+		memset(seen, 0, sizeof(seen));
+		memset(member, 0, sizeof(member));
+		mark = 1;
+	}
+	unsigned n = 0, nuniq = 0, npackets = 0;
+	for (int g = 0; g < count; g++)
+	{
+		unsigned i = indices[g];
+		if (i >= OFGL_ALIAS_GPU_VERTS) return NULL;
+		if (seen[i] != mark) { seen[i] = mark; tmp[n++] = (uint16_t)i; nuniq++; }
+	}
+	/* Greedy packets in index order: a triangle joins the open packet while
+	 * its new vertices fit the worker's 32 slots. Member tags are unique per
+	 * packet (mark grows), so no clearing is needed between packets. */
+	unsigned nverts = 0, ntris = 0;
+	uint16_t verts[32], tris[OFQ2_WIDE_BATCH_TRIANGLES];
+	uint32_t packet = 0;
+	for (int g = 0; g + 3 <= count + 3; g += 3)
+	{
+		int last = g + 3 > count;
+		unsigned v[3] = {0, 0, 0}, need = 0;
+		if (!last)
+		{
+			v[0] = indices[g]; v[1] = indices[g + 1]; v[2] = indices[g + 2];
+			/* Shared indices have zero area; the CPU path rejects them too. */
+			if (v[0] == v[1] || v[1] == v[2] || v[0] == v[2]) continue;
+			for (int k = 0; k < 3; k++) need += !packet || member[v[k]] != packet;
+		}
+		if (ntris && (last || nverts + need > 32 || ntris == OFQ2_WIDE_BATCH_TRIANGLES))
+		{
+			if (n + 2 + nverts + ntris > sizeof(tmp) / sizeof(tmp[0])) return NULL;
+			tmp[n++] = (uint16_t)nverts; tmp[n++] = (uint16_t)ntris;
+			memcpy(tmp + n, verts, nverts * sizeof(verts[0])); n += nverts;
+			memcpy(tmp + n, tris, ntris * sizeof(tris[0])); n += ntris;
+			npackets++;
+			nverts = ntris = 0;
+			packet = 0;
+		}
+		if (last) break;
+		if (!packet)
+		{
+			if (++mark == 0) return NULL;	/* wrapped: rebuild next draw */
+			packet = mark;
+		}
+		uint16_t tri = 0;
+		for (int k = 0; k < 3; k++)
+		{
+			if (member[v[k]] != packet)
+			{
+				member[v[k]] = packet;
+				slot[v[k]] = (uint8_t)nverts;
+				verts[nverts++] = (uint16_t)v[k];
+			}
+			tri |= (uint16_t)(slot[v[k]] << (5 * k));
+		}
+		tris[ntris++] = tri;
+	}
+	if (!npackets) return NULL;
+	uint16_t *data = malloc(n * sizeof(*data));
+	if (!data) return NULL;
+	memcpy(data, tmp, n * sizeof(*data));
+	ofgl_alias_plan_t *p = &ofgl_alias_plans[ofgl_alias_plan_next];
+	ofgl_alias_plan_next = (ofgl_alias_plan_next + 1) % OFGL_ALIAS_PLANS;
+	free(p->data);
+	p->indices = indices; p->count = count; p->hash = hash;
+	p->nuniq = (uint16_t)nuniq; p->npackets = (uint16_t)npackets; p->data = data;
+	return p;
+}
+
+static int
+ofgl_alias_gpu(const byte *map, int map_stride, const unsigned short *indices,
+	int count, float tw, float th)
+{
+	if (!ofgl_alias_cv || !ofgl_alias_cv->value || !ofgl_batch_inside ||
+		!OFQ2_Supports(OFQ2_CAP_WIDE) || ofgl_depth_scale != 1.0f ||
+		!ofgl_world_raw_matrix)
+		return 0;
+	float min_z, max_z;
+	if (ofgl_box_bounds(ofgl_draw_center, ofgl_draw_extent, &min_z, &max_z) != 1 ||
+		!(min_z >= 16.0f && max_z <= 4096.0f))
+		return 0;
+	const ofgl_alias_plan_t *plan = ofgl_alias_plan(indices, count);
+	if (!plan) return 0;
+
+	/* Pack every vertex and validate the whole draw before any command. */
+	const uint16_t *uniq = plan->data;
+	float max_st = 1.0f;
+	int alpha = -1;
+	for (unsigned u = 0; u < plan->nuniq; u++)
+	{
+		unsigned i = uniq[u];
+		int xyz = *(const int *)(map + (size_t)i * map_stride);
+		const float *pos = (const float *)(ofgl_va_vertex.ptr + (size_t)xyz * ofgl_va_vertex.stride);
+		ofgl_cvert_t cv;
+		ofgl_fetch_attrs(i, tw, th, &cv);
+		if (ofgl_blend_on)
+		{
+			if (alpha < 0) alpha = cv.a;
+			else if (alpha != cv.a) return 0;
+		}
+		uint32_t *w = ofgl_alias_words[i];
+		for (int k = 0; k < 3; k++)
+		{
+			float q = pos[k] * 256.0f;
+			if (!ofgl_finite(q) || fabsf(q) > 1073741824.0f) return 0;
+			w[1 + k] = (uint32_t)(int32_t)lrintf(q);
+		}
+		float m = fmaxf(fabsf(cv.s), fabsf(cv.t));
+		if (!ofgl_finite(m) || m > 32767.0f) return 0;
+		if (m > max_st) max_st = m;
+		w[0] = (uint32_t)cv.rgb << 16;
+		w[4] = (uint32_t)(int32_t)lrintf(cv.s * 65536.0f);
+		w[5] = (uint32_t)(int32_t)lrintf(cv.t * 65536.0f);
+	}
+	/* Same limits as raw world surfaces: the worker's fixed zi = 256/z must
+	 * keep s*zi and t*zi inside the plane derive. */
+	if (min_z < max_st / 32.0f || !ofgl_world_precision(max_st, min_z, max_z))
+		return 0;
+	if (alpha == 0)
+		return 1;	/* fully faded: the CPU path draws nothing either */
+	if (ofgl_blend_on && alpha != ofgl_batch_alpha)
+	{
+		ofgl_setup_tri_state(ofgl_batch_tex, alpha);
+		ofgl_batch_alpha = alpha;
+	}
+	if (!OFQ2_SetObjectState(&ofgl_world_object))
+		return 0;
+
+	const uint32_t cull = (ofgl_cull_on ?
+		((ofgl_cull_face == GL_FRONT) == (ofgl_front_face == GL_CCW) ? 1u : 2u) : 0u) << 15;
+	const uint16_t *d = uniq + plan->nuniq;
+	for (unsigned b = 0; b < plan->npackets; b++)
+	{
+		unsigned nverts = d[0], ntris = d[1];
+		const uint16_t *verts = d + 2, *tris = verts + nverts;
+		uint32_t *w = OFQ2_WideBatchBegin(nverts, ntris);
+		if (!w) return b != 0;	/* state refused: only possible before the first */
+		for (unsigned k = 0; k < nverts; k++, w += 6)
+		{
+			const uint32_t *src = ofgl_alias_words[verts[k]];
+			w[0] = src[0] | k; w[1] = src[1]; w[2] = src[2];
+			w[3] = src[3]; w[4] = src[4]; w[5] = src[5];
+		}
+		for (unsigned k = 0; k < ntris; k++, w += 2)
+		{
+			w[0] = 0x5b000001u;
+			w[1] = tris[k] | cull;
+		}
+		OFQ2_WideBatchCommit();
+		d = tris + ntris;
+	}
+	return 1;
+}
+
 void
 OFGL_DrawAliasElements(const int *source_indices, int index_stride,
 	const float *positions, const unsigned short *indices, int count)
@@ -2668,6 +2900,8 @@ OFGL_DrawAliasElements(const int *source_indices, int index_stride,
 	ofgl_va_vertex.stride = 4 * sizeof(float);
 	if (ofgl_begin3d(&tex, &tw, &th))
 	{
+		if (!ofgl_alias_gpu((const byte *)source_indices, index_stride,
+				indices, count, tw, th))
 		for (int g = 0; g + 3 <= count; g += 3)
 			ofgl_alias_tri(indices[g], indices[g + 1], indices[g + 2],
 				(const byte *)source_indices, index_stride, tw, th);
@@ -3732,6 +3966,8 @@ RI_InitContext(void *win)
 	ofgl_bisect_cv = Cvar_Get("ofgl_bisect", "0", 0);
 	ofgl_world_cv = Cvar_Get("ofgl_world", "1", 0);
 	ofgl_geometry_cv = Cvar_Get("ofgl_geometry", "1", 0);
+	ofgl_alias_cv = Cvar_Get("ofgl_alias", "1", 0);
+	ofgl_fragment_cv = Cvar_Get("ofgl_fragment", "1", 0);
 
 	ofgl_mat4_identity(ofgl_proj);
 	ofgl_mat4_identity(ofgl_mv_stack[0]);
@@ -3750,8 +3986,11 @@ RI_InitContext(void *win)
 			OFQ2_Supports(OFQ2_CAP_CLIP_LOAD), OFQ2_Supports(OFQ2_CAP_COMBINE),
 			OFQ2_HasFastTexMem(), OFQ2_Supports(OFQ2_CAP_GEOMETRY),
 			OFQ2_Supports(OFQ2_CAP_GEOMETRY_WORKER));
-		Com_Printf("of_gl1: raw GPU hw_features = 0x%08x\n",
-			c ? c->hw_features : 0u);
+		ofgl_fragment_blend = OFQ2_Supports(OFQ2_CAP_FRAGMENT) &&
+			ofgl_fragment_cv->value != 0;
+		Com_Printf("of_gl1: raw GPU hw_features = 0x%08x WIDE=%d FRAGMENT=%d\n",
+			c ? c->hw_features : 0u, OFQ2_Supports(OFQ2_CAP_WIDE),
+			OFQ2_Supports(OFQ2_CAP_FRAGMENT));
 
 		if (OFQ2_Supports(OFQ2_CAP_VERT_TRI_RGB))
 		{
@@ -3840,6 +4079,7 @@ RI_ShutdownContext(void)
 	}
 	ofgl_lm_bytes = 0;
 	ofgl_lm_dropped = 0;
+	ofgl_alias_plans_free();
 	ofgl_lm_cur = NULL;
 	ofgl_lm_active = 0;
 	free(ofgl_zraw);

@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def function(text, name):
-    match = re.search(r"(?m)^(?:static )?(?:void|int)\n" + re.escape(name) + r"\([^;]*?\)\n\{", text)
+    match = re.search(r"(?m)^(?:static )?(?:void|int|uint32_t \*)\n" + re.escape(name) + r"\([^;]*?\)\n\{", text)
     if not match:
         raise ValueError("Function not found: " + name)
     # Mask comments/string literals without altering offsets before brace scan.

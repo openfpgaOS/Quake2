@@ -18,6 +18,16 @@
 
 #include <string.h>
 
+#ifdef OF_PC
+/* The desktop shim has no GPU command ring and advertises no GPU, so the raw
+ * emitters below are unreachable there (OFQ2_Supports fails first). These
+ * stand-ins only let them compile and link. */
+static uint32_t ofq2_pc_sink[1024];
+static inline void _gpu_stream_reserve_words(uint32_t words) { (void)words; }
+static inline uint32_t *_gpu_ring_claim(void) { return ofq2_pc_sink; }
+static inline void _gpu_ring_commit(uint32_t words) { (void)words; }
+#endif
+
 #define OFQ2_CLEAN_ONCE_SLOTS 512
 #define OFQ2_CLEAN_ONCE_HASH_SIZE 1024
 #define OFQ2_CLEAN_ONCE_HASH_MASK (OFQ2_CLEAN_ONCE_HASH_SIZE - 1u)
@@ -98,6 +108,11 @@ static qboolean ofq2_tristate_dirty = true;
 static ofq2_object_state_t ofq2_objstate_cur;
 static qboolean ofq2_objstate_valid;
 
+/* 0x60 fragment-state shadow (standard os30). A GPU soft reset clears the
+ * register, so OFQ2_Init drops the shadow. */
+static uint32_t ofq2_fragment_control;
+static qboolean ofq2_fragment_valid;
+
 /* Fast-texture manager generation: OFQ2_TexReset bumps it so image_t handles
  * built in an older generation are detected stale and lazily re-created. */
 static uint32_t ofq2_tex_generation = 1;
@@ -153,6 +168,7 @@ OFQ2_Init(int fb_stride)
 	memset(&ofq2_tristate_cur, 0, sizeof(ofq2_tristate_cur));
 	ofq2_objstate_valid = false;
 	memset(&ofq2_objstate_cur, 0, sizeof(ofq2_objstate_cur));
+	ofq2_fragment_valid = false;
 
 	ofq2_caps = OFQ2_CAP_SPAN;
 	if (hw & OF_HW_GPU_PERSP)
@@ -241,7 +257,11 @@ OFQ2_Init(int fb_stride)
 	{
 		ofq2_caps |= OFQ2_CAP_CLIP_LOAD;
 	}
+#ifndef OF_PC
 	uint32_t geometry_status = GPU_STATUS;
+#else
+	uint32_t geometry_status = 0;
+#endif
 	if ((ofq2_caps & OFQ2_CAP_CLIP_LOAD) &&
 		(ofq2_caps & OFQ2_CAP_VERT_TRI_RGB) && (geometry_status & (1u << 10)))
 	{
@@ -250,6 +270,15 @@ OFQ2_Init(int fb_stride)
 		 * inline geometry decoder, whose raw packet limit is three vertices. */
 		if (geometry_status & (1u << 11)) ofq2_caps |= OFQ2_CAP_GEOMETRY_WORKER;
 	}
+	/* The standard os30 core (Half-Life profile, core 0.9.7) extends the
+	 * worker with 0x5D Q24.8 vertices, GPU_STATUS bit 14. Older cores and
+	 * MiSTer read it as 0. */
+	if ((ofq2_caps & OFQ2_CAP_GEOMETRY_WORKER) && (geometry_status & (1u << 14)))
+		ofq2_caps |= OFQ2_CAP_WIDE;
+	/* Bit 12: the 0x60 fragment state (GL depth functions, extended blends)
+	 * for the truecolor triangle path. */
+	if ((ofq2_caps & OFQ2_CAP_VERT_TRI_RGB) && (geometry_status & (1u << 12)))
+		ofq2_caps |= OFQ2_CAP_FRAGMENT;
 	/* full texel*C+D colour combiner (22-word 0x4E + control bit 30) */
 	if ((ofq2_caps & OFQ2_CAP_VCOLOR) && (hw & OF_HW_GPU_COMBINE))
 	{
@@ -323,6 +352,27 @@ OFQ2_TexCreate(ofq2_texture_t *t, const void *pixels,
 	 * fast upload reads it too — commit it from the CPU D-cache first. */
 	if (ofq2_ready)
 		OFQ2_CacheClean(pixels, nbytes);
+#ifndef OF_PC
+	/* SDK 0.9.10's fast upload copies whole words: a 1x1 RGB565 texture
+	 * (2 bytes) would read past its source. Upload such a tail from a
+	 * zero-padded copy, only when the fast tier takes it (the SDRAM tier
+	 * keeps pointing at the caller's pixels). */
+	if ((nbytes & 3u) && _of_tex_fast_size &&
+		_of_tex_fast_top + ((nbytes + 15u) & ~15u) <= _of_tex_fast_size)
+	{
+		uint32_t small[16];
+		uint32_t *padded = nbytes <= sizeof(small) ? small : malloc((nbytes + 3u) & ~3u);
+		if (padded)
+		{
+			padded[nbytes >> 2] = 0;
+			memcpy(padded, pixels, nbytes);
+			of_texture_create((of_texture_t *)t, padded, w, h, nbytes);
+			((of_texture_t *)t)->_src = pixels;
+			if (padded != small) free(padded);
+			return;
+		}
+	}
+#endif
 	of_texture_create((of_texture_t *)t, pixels, w, h, nbytes);
 }
 
@@ -1046,6 +1096,61 @@ OFQ2_DrawGeometryFan(const uint32_t *vertices, unsigned count, unsigned cull)
 }
 
 int
+OFQ2_SetBlendAlpha(int alpha)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_FRAGMENT) || alpha < 0 || alpha > 255)
+		return 0;
+	/* Extended pipeline on, depth function 3 (pass when incoming >= stored:
+	 * the fixed test of the plain pipeline), no fog, blend mode 5 with this
+	 * alpha. Blending still needs OFQ2_EMIT_BLEND in the 0x4A state; opaque
+	 * surfaces under the same state draw exactly as before. */
+	uint32_t control = 0x80u | (3u << 3) | 5u | ((uint32_t)alpha << 8);
+	if (ofq2_fragment_valid && ofq2_fragment_control == control)
+		return 1;
+	_gpu_stream_reserve_words(4u);
+	uint32_t *w = _gpu_ring_claim();
+	w[0] = 0x60000003u;
+	w[1] = control;
+	w[2] = 0;
+	w[3] = 0;
+	_gpu_ring_commit(4u);
+	ofq2_fragment_control = control;
+	ofq2_fragment_valid = true;
+	ofq2_pending = true;
+	return 1;
+}
+
+/* One reservation per packet: the upload and the triangles that use its
+ * slots are published together, so the next packet can reuse every slot. */
+static unsigned ofq2_wide_claimed;
+
+uint32_t *
+OFQ2_WideBatchBegin(unsigned count, unsigned triangle_count)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_WIDE) || !ofq2_tristate_valid ||
+		ofq2_tristate_dirty || !ofq2_objstate_valid || ofq2_wide_claimed ||
+		count < 3 || count > 32 || !triangle_count ||
+		triangle_count > OFQ2_WIDE_BATCH_TRIANGLES)
+		return NULL;
+	unsigned words = 1 + 6 * count + 2 * triangle_count;
+	_gpu_stream_reserve_words(words);
+	uint32_t *w = _gpu_ring_claim();
+	w[0] = 0x5d000000u | (6 * count);
+	ofq2_wide_claimed = words;
+	return w + 1;
+}
+
+void
+OFQ2_WideBatchCommit(void)
+{
+	if (!ofq2_wide_claimed)
+		return;
+	_gpu_ring_commit(ofq2_wide_claimed);
+	ofq2_wide_claimed = 0;
+	ofq2_pending = true;
+}
+
+int
 OFQ2_DrawClipIndexed(const uint32_t *vertices, unsigned count, uint32_t triangle)
 {
 	if (!OFQ2_Supports(OFQ2_CAP_GEOMETRY) || !ofq2_tristate_valid ||
@@ -1115,7 +1220,6 @@ OFQ2_DrawVertTriRGBPacked(const uint32_t words[17])
 
 #ifndef OF_PC
 	if (of_has_feature(OF_HW_GPU_VERT_TRI) && of_has_feature(OF_HW_GPU_VCOLOR))
-#endif
 	{
 		_gpu_stream_reserve_words(18u);
 		uint32_t *w = _gpu_ring_claim();
@@ -1129,6 +1233,9 @@ OFQ2_DrawVertTriRGBPacked(const uint32_t words[17])
 		w[17] = words[16];
 		_gpu_ring_commit(18u);
 	}
+#else
+	(void)words;	/* the desktop shim has no GPU command decoder */
+#endif
 	ofq2_pending = true;
 	return 1;
 }

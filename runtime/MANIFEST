@@ -1,24 +1,28 @@
-# Pocket release 2026-12-08 (openfpgaOS core 0.9.6, source 2b1934e, SDK 0.9.9):
-# pocket/os.bin, ap_core.sof (os25) and the os20, os25, os30 images. All run the
-# CPU, GPU and SDRAM at 95 MHz and carry the boot code from the same firmware
-# build as os.bin; pair them only with each other. os20: seed 33, setup
-# -0.024 ns (not closed); os25: seed 9, +0.065 ns; os30: seed 7, +0.180 ns.
-# loader.bin unchanged. Other entries keep their prior provenance; images not
-# listed here predate this kernel. Earlier notes below describe earlier images.
+# Pocket refresh 2026-12-10, SDK 0.9.10: pocket/os30.rbf_r is the standard
+# os30 of openfpgaOS 0d04f03 (core 0.9.7): the Half-Life profile at 95 MHz,
+# seed 36, setup +0.007 ns, worst hold +0.098 ns, with the boot code of the
+# firmware build that gives this os.bin (56ba596b).
+# Unchanged from SDK 0.9.9 (openfpgaOS source 2b1934e): pocket/os.bin,
+# os20.rbf_r, os25.rbf_r and ap_core.sof (os25). All three images run at
+# 95 MHz and carry the boot code from that firmware build; pair them only with
+# each other.
+# os20: seed 33, setup -0.024 ns, worst hold +0.023 ns (not closed).
+# os25: seed 9, setup +0.065 ns, worst hold +0.061 ns.
+# loader.bin and bank.ofsf unchanged. MiSTer entries and the os25zf,
+# os30-macxf and os30-vtx images retain their prior provenance.
 # openfpgaOS runtime publish manifest — written by 'make sdk'.
 # Consumers (platforms/<t>/image.sh) verify staged artifacts against
 # these md5s; a mismatch means a hand-mixed runtime set, which boots
-# into undefined behaviour.  source: openfpgaos-mister-v0.9.5-2-g631fbe2-dirty
-# Pocket os30 updated 2026-10-08: endpoint-control seed 2; SHA256 b1083c26b99c063684b411af1299e3b820c69f025ce6ee0003f6d7d4ab93a8e4.
+# into undefined behaviour.  source: openfpgaos-mister-v0.9.5-36-g2b1934e
 769c01d5b16c190a9d7745264e5072e4  ./bank.ofsf
 acf1c1890500c1510892943312b46f10  ./mister/openfpgaOS.rbf
 a31391dd00da16333bade23b6c337fdf  ./mister/os.bin
 c3d2d419015ee2c47e53651579741115  ./pocket/ap_core.sof
 48c625e82daf68d14680893ac8cb27af  ./pocket/loader.bin
-93b5df4c8c58f9a88127cefd084ba0a9  ./pocket/os.bin
 257f916cbc63086bc86989b5f27b811d  ./pocket/os20.rbf_r
 1673e61c4ba5ade52e8c64d89fdf5a3c  ./pocket/os25.rbf_r
 3a960eeb817d8bd4e4f7d789e29e7f20  ./pocket/os25zf.rbf_r
 8558cba71c7bb0c1ac835b9c59046ec1  ./pocket/os30-macxf.rbf_r
 a0811076cb58ea950f39cdecf67332be  ./pocket/os30-vtx.rbf_r
-95923193084a0db23fac61b4eb0ca252  ./pocket/os30.rbf_r
+64e14d505fe89e12ab56886fe4bde800  ./pocket/os30.rbf_r
+93b5df4c8c58f9a88127cefd084ba0a9  ./pocket/os.bin

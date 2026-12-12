@@ -88,7 +88,7 @@ static int ofgl_draw_bounds_valid, ofgl_batch_inside;
 static int ofgl_world_draw_valid, ofgl_batch_world;
 static int ofgl_world_projection_enabled(void);
 static int ofgl_draw_bounds_inside(void);
-static cvar_t *ofgl_world_cv, *ofgl_geometry_cv, *ofgl_alias_cv;
+static cvar_t *ofgl_world_cv, *ofgl_geometry_cv, *ofgl_alias_cv, *ofgl_world_fetch_cv;
 static int ofgl_gpu_pending = 0;	/* GPU 3D queued; drain before any CPU 2D blit */
 static uint8_t *ofgl_zbuf = NULL;	/* uncached z-buffer alias */
 static uint8_t *ofgl_zraw;		/* allocation to release on vid_restart */
@@ -444,9 +444,29 @@ ofgl_refresh_fb(void)
 	ofgl_framebuffer = fb ? (uint8_t *)of_uncached(fb) : NULL;
 }
 
+/* Asynchronous presentation (as in the Half-Life port). RI_EndFrame queues
+ * a GPU CMD_FLIP behind the frame's commands and returns at once; the next
+ * draw takes a free buffer from the kernel, which waits only for that flip's
+ * fence. CPU game logic and sound then overlap the GPU's last raster work.
+ * ofgl_draw_index < 0 keeps the kernel flip and its drain. */
+static cvar_t *ofgl_async_flip_cv;
+static int ofgl_draw_index = -1;	/* buffer being drawn, or -1 */
+static int ofgl_flip_index = -1;	/* buffer of the queued flip */
+static uint32_t ofgl_flip_fence;	/* its fence; 0 = a buffer is held */
+static int ofgl_flip_outstanding;	/* a queued swap may not have happened yet */
+/* Advanced only where every earlier frame's GPU work is known to have
+ * retired: at a buffer acquire, or after the kernel-flip path's drain. Data
+ * the GPU last read in an earlier frame can then be rewritten. */
+static uint32_t ofgl_frame_id = 1;
+static void ofgl_acquire(void);
+
 static inline uint8_t *
 ofgl_fb(void)
 {
+	if (!ofgl_framebuffer && ofgl_flip_fence)
+	{
+		ofgl_acquire();
+	}
 	return ofgl_framebuffer;
 }
 
@@ -545,6 +565,33 @@ ofgl_clear_fb565(void)
 	}
 }
 
+static void
+ofgl_acquire(void)
+{
+	int next = of_video_acquire_next(ofgl_flip_index, ofgl_flip_fence);
+
+	if (next < 0 || next > 2)
+	{
+		Com_Error(ERR_FATAL, "of_gl1: buffer acquire failed (%d)", next);
+	}
+	/* The flip's fence orders after every earlier command: nothing is
+	 * left in flight. */
+	OFQ2_NotifyFlipRetired();
+	ofgl_gpu_pending = 0;
+	ofgl_flip_fence = 0;
+	ofgl_frame_id++;
+	ofgl_draw_index = next;
+	ofgl_framebuffer = (uint8_t *)of_uncached(of_video_buffer_addr(next));
+	ofgl_fb_clear.fb = NULL;
+	/* The fill the kernel-flip path queued right after presenting: 2D-only
+	 * frames never call glClear. */
+	ofgl_clear_fb565();
+	if (ofgl_gpu_pending)
+	{
+		OFQ2_KickNow();
+	}
+}
+
 static inline int
 ofgl_iround(float v)
 {
@@ -577,6 +624,200 @@ ofgl_vertex(int i, float *x, float *y, float *s, float *t)
 	}
 }
 
+/* ------------------------------------------------------------------------ *
+ *  GPU HUD blits
+ *
+ *  A CPU blit must first drain the GPU, so every frame used to wait for its
+ *  whole 3D pass before the status bar. An opaque, unscaled textured blit
+ *  instead goes to the GPU as two affine RGB565 triangles that copy the same
+ *  texels: the CPU and GPU then overlap through the end of the frame.
+ *
+ *  2D textures keep their original size (only 3D ones are resampled), but
+ *  the sampler wraps with a bitmask, so each one gets a zero-padded
+ *  power-of-two copy in fast texture memory. Padding keeps every texel
+ *  index. Texture coordinates sit a quarter texel inside the texel the CPU
+ *  picks, so the copy is exact whether the rasterizer samples pixel centres
+ *  or corners. Anything else -- scaled or translucent blits, fills,
+ *  textures uploaded more than once, no fast memory -- keeps the CPU path.
+ * ------------------------------------------------------------------------ */
+
+static cvar_t *ofgl_hud_gpu_cv;
+/* Fast texture memory is a bump allocator, so a rebuilt copy costs its size
+ * again: after this many builds (a texture changing every frame, such as a
+ * cinematic) the texture keeps the CPU blit. */
+#define OFGL_HUD_MAX_BUILDS 4
+static struct
+{
+	ofq2_texture_t gtex;
+	uint32_t generation;
+	int8_t state;		/* 0 = not built, 1 = ready, -1 = CPU only */
+	uint8_t builds;
+} ofgl_hud_tex[OFGL_MAX_TEX];
+
+/* The CPU texels changed: the HUD copy must be rebuilt before its next use.
+ * Draws already queued keep reading the old copy, which is never freed. */
+static void
+ofgl_hud_invalidate(int texnum)
+{
+	ofgl_hud_tex[texnum].state = 0;
+}
+
+static uint16_t
+ofgl_pow2_up(uint16_t v)
+{
+	uint16_t p = 1;
+
+	while (p < v && p < 32768)
+	{
+		p <<= 1;
+	}
+	return p;
+}
+
+static const ofq2_texture_t *
+ofgl_hud_texture(int texnum)
+{
+	const ofgl_tex_t *t = &ofgl_tex[texnum];
+
+	if (ofgl_hud_tex[texnum].state == 1 &&
+		ofgl_hud_tex[texnum].generation != OFQ2_TexGeneration())
+	{
+		ofgl_hud_tex[texnum].state = 0;	/* the fast tier was reset */
+	}
+	if (ofgl_hud_tex[texnum].state == 0)
+	{
+		uint16_t w2 = ofgl_pow2_up(t->w), h2 = ofgl_pow2_up(t->h);
+		size_t bytes = (size_t)w2 * h2 * 2;
+		uint16_t *buf;
+		int y;
+
+		ofgl_hud_tex[texnum].state = -1;
+		if (ofgl_hud_tex[texnum].builds >= OFGL_HUD_MAX_BUILDS ||
+			!OFQ2_HasFastTexMem() || bytes > 512u * 1024u)
+		{
+			return NULL;
+		}
+		ofgl_hud_tex[texnum].builds++;
+		buf = (uint16_t *)calloc(1, bytes);
+		if (!buf)
+		{
+			return NULL;
+		}
+		for (y = 0; y < t->h; y++)
+		{
+			memcpy(buf + (size_t)y * w2, t->texels + (size_t)y * t->w,
+				(size_t)t->w * 2);
+		}
+		/* A fast upload is an immediate MMIO copy: keep it behind
+		 * completed draws. This happens once per HUD texture. */
+		if (ofgl_gpu_pending)
+		{
+			OFQ2_Finish();
+			ofgl_gpu_pending = 0;
+		}
+		OFQ2_TexCreate(&ofgl_hud_tex[texnum].gtex, buf, w2, h2, (uint32_t)bytes);
+		free(buf);
+		if (!(ofgl_hud_tex[texnum].gtex.flags & 0x1u))	/* _OF_TEX_FAST */
+		{
+			/* Landed in SDRAM: the source is gone, and sampling there
+			 * would switch fetch domains (a drain) every frame. */
+			return NULL;
+		}
+		ofgl_hud_tex[texnum].generation = OFQ2_TexGeneration();
+		ofgl_hud_tex[texnum].state = 1;
+	}
+	return ofgl_hud_tex[texnum].state == 1 ? &ofgl_hud_tex[texnum].gtex : NULL;
+}
+
+/* Copy texel (k + i, m + j) to pixel (cx0 + i, cy0 + j) over the clipped
+ * rectangle, skipping transparent texels. Returns 1 if the GPU took it. */
+static int
+ofgl_hud_gpu_blit(int texnum, int cx0, int cy0, int cx1, int cy1, int k, int m)
+{
+#ifdef OF_PC
+	(void)texnum; (void)cx0; (void)cy0; (void)cx1; (void)cy1; (void)k; (void)m;
+	return 0;
+#else
+	const ofq2_texture_t *g;
+	ofq2_tri_state_t st;
+	uint32_t a[17], b[17];
+	uint16_t *fb16 = ofgl_fb16();
+	int32_t s0, s1, t0, t1;
+	int i;
+
+	if (!ofgl_hud_gpu_cv || !ofgl_hud_gpu_cv->value || !ofgl_gpu_ok || !fb16 ||
+		!OFQ2_Supports(OFQ2_CAP_VERT_TRI_RGB))
+	{
+		return 0;
+	}
+	g = ofgl_hud_texture(texnum);
+	if (!g)
+	{
+		return 0;
+	}
+
+	memset(&st, 0, sizeof(st));
+	st.fb_base = (uint32_t)(uintptr_t)fb16;
+	st.fb_major_step = ofgl_fb_stride;
+	st.fb_minor_step = 2;
+	st.tex_addr = g->addr;
+	st.tex_width = g->width;
+	st.tex_w_mask = (uint16_t)(g->width - 1);
+	st.tex_h_mask = (uint16_t)(g->height - 1);
+	st.flags = OFQ2_EMIT_TRUECOLOR | OFQ2_EMIT_SKIP_ZERO;	/* affine, opaque */
+	st.z_mode = OFQ2_PARAM_Z_NONE;
+	st.z_base = ofgl_z_base;
+	st.z_major_step = ofgl_z_major;
+	st.z_minor_step = OFGL_Z_BYTES;
+	st.clip_x0 = 0;
+	st.clip_x1 = (int16_t)ofgl_fb_width;
+	st.clip_y0 = 0;
+	st.clip_y1 = (int16_t)ofgl_fb_height;
+	st.subpix_y = 1;
+	OFQ2_TexBindDomain(g);
+	OFQ2_SetFragment2D();
+	OFQ2_SetTriState(&st);
+
+	/* Q16.16 texel coordinates, a quarter texel past each texel's start. */
+	s0 = (int32_t)(k << 16) + 0x4000;
+	s1 = s0 + (int32_t)((cx1 - cx0) << 16);
+	t0 = (int32_t)(m << 16) + 0x4000;
+	t1 = t0 + (int32_t)((cy1 - cy0) << 16);
+
+	/* (cx0,cy0) (cx1,cy0) (cx1,cy1), then (cx0,cy0) (cx1,cy1) (cx0,cy1).
+	 * With sub-pixel vertices both x and y are Q12.4. The edge walker then
+	 * covers exactly pixels [cx0,cx1) x [cy0,cy1). */
+	a[0] = ((uint32_t)(uint16_t)(cy0 * 16) << 16) | (uint16_t)(cx0 * 16);
+	a[1] = ((uint32_t)(uint16_t)(cy0 * 16) << 16) | (uint16_t)(cx1 * 16);
+	a[2] = ((uint32_t)(uint16_t)(cy1 * 16) << 16) | (uint16_t)(cx1 * 16);
+	a[3] = (uint32_t)s0; a[4] = (uint32_t)s1; a[5] = (uint32_t)s1;
+	a[6] = (uint32_t)t0; a[7] = (uint32_t)t0; a[8] = (uint32_t)t1;
+	b[0] = a[0];
+	b[1] = a[2];
+	b[2] = ((uint32_t)(uint16_t)(cy1 * 16) << 16) | (uint16_t)(cx0 * 16);
+	b[3] = (uint32_t)s0; b[4] = (uint32_t)s1; b[5] = (uint32_t)s0;
+	b[6] = (uint32_t)t0; b[7] = (uint32_t)t1; b[8] = (uint32_t)t1;
+	for (i = 9; i < 12; i++)
+	{
+		a[i] = b[i] = 65536u;	/* constant 1/z: unused by affine sampling */
+	}
+	a[12] = b[12] = 0xFFFFFFFFu;	/* white vertex colour: no modulation */
+	a[13] = b[13] = 0xFFFFu;
+	for (i = 14; i < 17; i++)
+	{
+		a[i] = b[i] = 0;
+	}
+	if (!OFQ2_DrawVertTriRGBPacked(a) || !OFQ2_DrawVertTriRGBPacked(b))
+	{
+		/* Nothing was queued only if the first failed; a half-drawn
+		 * rectangle is redrawn identically by the CPU below. */
+		return 0;
+	}
+	ofgl_gpu_pending = 1;
+	return 1;
+#endif
+}
+
 /* Blit one axis-aligned quad. ul = corner v0 (min x,y), dr = corner v2. */
 static void
 ofgl_blit_rect(float ulx, float uly, float drx, float dry,
@@ -584,15 +825,6 @@ ofgl_blit_rect(float ulx, float uly, float drx, float dry,
 {
 	uint8_t *fb;
 	int x0, y0;
-
-	/* The 2D HUD writes the framebuffer with the CPU; drain any GPU 3D first
-	 * (once per frame) so it can't race or get half-overwritten. */
-	if (ofgl_gpu_pending)
-	{
-		OFQ2_Finish();
-		ofgl_gpu_pending = 0;
-	}
-
 	uint16_t *fb16;
 	int spx;
 
@@ -633,6 +865,55 @@ ofgl_blit_rect(float ulx, float uly, float drx, float dry,
 
 	/* Both solid/alpha fills and textured HUD blits write colour here. */
 	ofgl_fb_clear.fb = NULL;
+
+	if (textured && alpha >= 256 && ofgl_hud_gpu_cv && ofgl_hud_gpu_cv->value)
+	{
+		/* Take the GPU only when the CPU below would copy texel (k+i, m+j)
+		 * to pixel (cx0+i, cy0+j): replay its exact float index choices. */
+		float s_first = uls + (cx0 - x0 + 0.5f) * sstep;
+		float t_first = ult + (cy0 - y0 + 0.5f) * tstep;
+		float first_texel = s_first * tex->w;
+		int k = -1, m = (int)(t_first * tex->h), ok = 1;
+
+		if (tex->w <= 32768 && !(tex->w & (tex->w - 1)) &&
+			sstep * tex->w == 1.0f && first_texel >= 0.5f &&
+			first_texel <= (float)tex->w - 0.5f &&
+			first_texel == (float)(int)first_texel + 0.5f &&
+			cx1 - cx0 <= tex->w - (int)first_texel)
+		{
+			k = (int)first_texel;	/* the CPU's unit-step copy */
+		}
+		else
+		{
+			float scur = s_first;
+
+			k = (int)(scur * tex->w);
+			for (int px = 0; px < cx1 - cx0 && ok; px++)
+			{
+				ok = (int)(scur * tex->w) == k + px;
+				scur += sstep;
+			}
+		}
+		ok = ok && k >= 0 && k + (cx1 - cx0) <= tex->w &&
+			m >= 0 && m + (cy1 - cy0) <= tex->h;
+		for (int py2 = 0; py2 < cy1 - cy0 && ok; py2++)
+		{
+			ok = (int)((t_first + py2 * tstep) * tex->h) == m + py2;
+		}
+		if (ok && ofgl_hud_gpu_blit(ofgl_cur_tex, cx0, cy0, cx1, cy1, k, m))
+		{
+			return;
+		}
+	}
+
+	/* The CPU writes the framebuffer below: drain the GPU first so it
+	 * can't race or be half-overwritten. */
+	if (ofgl_gpu_pending)
+	{
+		OFQ2_Finish();
+		ofgl_gpu_pending = 0;
+	}
+
 	if (!textured)
 	{
 		/* solid fill. Real alpha blend now (truecolor) -- this restores the
@@ -1963,6 +2244,7 @@ ofgl_begin3d(const ofq2_texture_t **out_tex, float *out_tw, float *out_th)
 
 	/* Every CPU-prepared, indexed and raw-world GPU draw enters here. */
 	ofgl_fb_clear.fb = NULL;
+	OFQ2_RestoreFragment();
 	ofgl_ensure_flat_tex();
 
 	/* Is this a lightmapped world batch? R_EnableMultitexture is what arms
@@ -2192,14 +2474,40 @@ struct ofgl_world_poly_s
 	int count, raw_ok, tex_w, tex_h, lm_block;
 	uint32_t light_version;
 	uint16_t light_index[OFGL_WORLD_VERTS];
+	/* The fan's complete command list (0x59 upload, then one 0x5B per
+	 * triangle), on its own cache lines, for 0x65 fetch: the GPU reads it
+	 * in place of the CPU streaming the same words every frame. */
+	uint32_t *packet;
+	uint32_t words_serial;	/* bumped whenever words[] changes */
+	uint32_t packet_key;	/* words_serial and cull it was built from */
+	uint32_t packet_frame;	/* ofgl_frame_id of its last fetch */
+	uint8_t packet_valid;
 	uint32_t words[];
 };
+
+static unsigned ofgl_world_packet_words(int count)
+{
+	return 1u + 5u * (unsigned)count + 2u * (unsigned)(count - 2);
+}
 
 size_t
 OFGL_WorldPolyBytes(int count)
 {
 	return count >= 3 && count <= OFGL_WORLD_VERTS ?
-		sizeof(ofgl_world_poly_t) + count * 5 * sizeof(uint32_t) : 0;
+		sizeof(ofgl_world_poly_t) + count * 5 * sizeof(uint32_t) +
+		ofgl_world_packet_words(count) * sizeof(uint32_t) + 64 : 0;
+}
+
+/* The model hunk is about to be freed: no queued fetch may still read a
+ * world packet in it. */
+void
+OFGL_WorldStorageRelease(void)
+{
+	if (ofgl_gpu_pending)
+	{
+		OFQ2_Finish();
+		ofgl_gpu_pending = 0;
+	}
 }
 
 ofgl_world_poly_t *
@@ -2242,6 +2550,8 @@ OFGL_BuildWorldPoly(void *storage, const float *verts, int count)
 		if (y < 0) y = 0; else if (y >= OFGL_LM_DIM) y = OFGL_LM_DIM - 1;
 		p->light_index[i] = y * OFGL_LM_DIM + x;
 	}
+	/* 64-byte aligned, inside the storage OFGL_WorldPolyBytes sized. */
+	p->packet = (uint32_t *)(((uintptr_t)(p->words + 5 * count) + 63) & ~(uintptr_t)63);
 	for (int j = 0; j < 3; j++)
 	{
 		p->center[j] = (lo[j] + hi[j]) * 0.5f;
@@ -2543,6 +2853,7 @@ ofgl_world_material(ofgl_world_poly_t *p, float tw, float th)
 			if (s > p->max_st) p->max_st = s;
 			if (t > p->max_st) p->max_st = t;
 		}
+		p->words_serial++;
 	}
 	int block = ofgl_lm_active ? ofgl_lm_index(ofgl_tex_bound[1]) : -1;
 	uint16_t colour = 0xffff;
@@ -2556,12 +2867,61 @@ ofgl_world_material(ofgl_world_poly_t *p, float tw, float th)
 	if (p->lm_block != block || p->light_version != version)
 	{
 		p->lm_block = block; p->light_version = version;
+		uint32_t changed = 0;
 		for (int i = 0; i < p->count; i++)
 		{
 			uint16_t rgb = block >= 0 ? ofgl_lm_cur[p->light_index[i]] : colour;
-			p->words[i * 5 + 2] = (p->words[i * 5 + 2] & 65535u) | ((uint32_t)rgb << 16);
+			uint32_t word = (p->words[i * 5 + 2] & 65535u) | ((uint32_t)rgb << 16);
+			changed |= word ^ p->words[i * 5 + 2];
+			p->words[i * 5 + 2] = word;
 		}
+		/* A page version covers every surface on the page: rebuild the
+		 * command list only when this surface's own colours changed. */
+		if (changed)
+			p->words_serial++;
 	}
+}
+
+/* Draw the fan from its command list. The list holds exactly the words
+ * OFQ2_DrawGeometryFan would stream, so the GPU does the same work. A list
+ * that is out of date is rewritten only when no earlier fetch of it can
+ * still be in flight; otherwise this draw streams the words. */
+static int
+ofgl_world_fetch(ofgl_world_poly_t *p, unsigned cull)
+{
+	uint32_t key = (p->words_serial << 2) | cull;
+	unsigned n = (unsigned)p->count, words = ofgl_world_packet_words(p->count);
+
+	if (!p->packet || !OFQ2_Supports(OFQ2_CAP_INDEXED_FETCH) ||
+		!OFQ2_Supports(OFQ2_CAP_GEOMETRY_WORKER))
+	{
+		return 0;
+	}
+	if (!p->packet_valid || p->packet_key != key)
+	{
+		if (p->packet_valid && p->packet_frame == ofgl_frame_id)
+		{
+			return 0;	/* fetched earlier this frame: may be in flight */
+		}
+		uint32_t *w = p->packet;
+		*w++ = 0x59000000u | (5u * n);
+		memcpy(w, p->words, n * 5u * sizeof(uint32_t));
+		w += n * 5u;
+		for (unsigned i = 1; i + 1 < n; i++)
+		{
+			*w++ = 0x5b000001u;
+			*w++ = (i << 5) | ((i + 1) << 10) | (cull << 15);
+		}
+		OFQ2_CacheClean(p->packet, words * sizeof(uint32_t));
+		p->packet_key = key;
+		p->packet_valid = 1;
+	}
+	if (!OFQ2_DrawCommandList(p->packet, words))
+	{
+		return 0;
+	}
+	p->packet_frame = ofgl_frame_id;
+	return 1;
 }
 
 /* The worker's fixed reciprocal must retain enough UV precision before its
@@ -2602,7 +2962,9 @@ OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count)
 			min_z >= p->max_st / 32.0f &&
 			ofgl_world_precision(p->max_st, min_z, max_z) &&
 			(ofgl_geometry_state_ready || OFQ2_SetObjectState(&ofgl_world_object)) &&
-			OFQ2_DrawGeometryFan(p->words, p->count, cull))
+			((ofgl_world_fetch_cv && ofgl_world_fetch_cv->value &&
+				ofgl_world_fetch(p, cull)) ||
+				OFQ2_DrawGeometryFan(p->words, p->count, cull)))
 		{
 			/* Matrix state survives both fan and CPU triangle commands.
 			 * All surfaces in this batch share it; compare/arm only once. */
@@ -3345,6 +3707,8 @@ ofgl_release_tex(ofgl_tex_t *tex)
 	free(tex->texels);
 	ofgl_3d_tex_bytes -= tex->heap_bytes;
 	memset(tex, 0, sizeof(*tex));
+	/* Its HUD copy (if any) was drained above with every other reader. */
+	ofgl_hud_invalidate((int)(tex - ofgl_tex));
 }
 
 static void
@@ -3702,6 +4066,7 @@ ofgl_TexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset,
 				ofgl_texel565(src[(size_t)row * width + col]);
 		}
 	}
+	ofgl_hud_invalidate(up_tex);
 }
 
 /* ------------------------------------------------------------------------ *
@@ -3968,6 +4333,8 @@ RI_InitContext(void *win)
 	ofgl_geometry_cv = Cvar_Get("ofgl_geometry", "1", 0);
 	ofgl_alias_cv = Cvar_Get("ofgl_alias", "1", 0);
 	ofgl_fragment_cv = Cvar_Get("ofgl_fragment", "1", 0);
+	ofgl_hud_gpu_cv = Cvar_Get("ofgl_hud_gpu", "1", 0);
+	ofgl_world_fetch_cv = Cvar_Get("ofgl_world_fetch", "1", 0);
 
 	ofgl_mat4_identity(ofgl_proj);
 	ofgl_mat4_identity(ofgl_mv_stack[0]);
@@ -4018,6 +4385,27 @@ RI_InitContext(void *win)
 	}
 	Com_Printf("of_gl1: framebuffer %dx%d RGB565 truecolor; 2D HUD + GPU-raster 3D\n",
 		ofgl_fb_width, ofgl_fb_height);
+	ofgl_async_flip_cv = Cvar_Get("ofgl_async_flip", "1", 0);
+	ofgl_flip_fence = 0;
+	ofgl_flip_outstanding = 0;
+	ofgl_draw_index = -1;
+	if (ofgl_async_flip_cv->value && OFQ2_Supports(OFQ2_CAP_FLIP))
+	{
+		/* After the settling flips above: the kernel names the first
+		 * free buffer without waiting. */
+		ofgl_draw_index = of_video_acquire_next(-1, 0);
+		if (ofgl_draw_index >= 0 && ofgl_draw_index <= 2)
+		{
+			ofgl_framebuffer = (uint8_t *)of_uncached(of_video_buffer_addr(ofgl_draw_index));
+			ofgl_fb_clear.fb = NULL;
+		}
+		else
+		{
+			ofgl_draw_index = -1;
+			ofgl_refresh_fb();
+		}
+	}
+	Com_Printf("of_gl1: presentation %s\n", ofgl_draw_index >= 0 ? "GPU-queued flips" : "kernel flips");
 	return true;
 }
 
@@ -4033,6 +4421,37 @@ RI_EndFrame(void)
 	 * frame starts clean (2D-only frames never call glClear). */
 
 	ofgl_bisect_tick();
+	/* The next frame's 3D starts from the state its own pass armed. */
+	OFQ2_RestoreFragment();
+
+	if (ofgl_draw_index >= 0)
+	{
+		/* Nothing was drawn (no draw took a buffer): keep the picture on
+		 * screen instead of presenting an empty one. */
+		if (!ofgl_framebuffer)
+		{
+			return;
+		}
+		/* One swap in flight: the previous one must have happened before
+		 * a buffer is queued behind it. Its flip retired at this frame's
+		 * acquire, so this waits at most for that vertical blank. */
+		if (ofgl_flip_outstanding)
+		{
+			of_video_wait_flip();
+		}
+		ofgl_flip_index = ofgl_draw_index;
+		ofgl_flip_fence = OFQ2_FlipTo(ofgl_draw_index);
+		if (!ofgl_flip_fence)
+		{
+			Com_Error(ERR_FATAL, "of_gl1: flip submission failed");
+		}
+		OFQ2_KickNow();
+		ofgl_gpu_pending = 1;
+		ofgl_flip_outstanding = 1;
+		ofgl_framebuffer = NULL;
+		ofgl_fb_clear.fb = NULL;
+		return;
+	}
 
 	/* Drain any 3D the HUD pass didn't already drain (e.g. a frame with no 2D):
 	 * the kernel flip must not present a half-rasterised buffer. */
@@ -4041,6 +4460,7 @@ RI_EndFrame(void)
 		OFQ2_Finish();
 		ofgl_gpu_pending = 0;
 	}
+	ofgl_frame_id++;
 
 	of_video_flip();
 	ofgl_refresh_fb();
@@ -4063,6 +4483,9 @@ RI_ShutdownContext(void)
 	OFQ2_Shutdown();
 	ofgl_gpu_pending = 0;
 	ofgl_gpu_ok = 0;
+	ofgl_draw_index = -1;
+	ofgl_flip_fence = 0;
+	ofgl_flip_outstanding = 0;
 	OFGL_SetDrawBounds(NULL, NULL);
 	OFGL_SetWorldDraw(0);
 	ofgl_batch_world = 0;
@@ -4072,6 +4495,8 @@ RI_ShutdownContext(void)
 	{
 		ofgl_release_tex(&ofgl_tex[i]);
 	}
+	/* The next context restarts the fast texture tier and its generation. */
+	memset(ofgl_hud_tex, 0, sizeof(ofgl_hud_tex));
 	for (int i = 0; i < OFGL_LM_BLOCKS; i++)
 	{
 		free(ofgl_lm[i]);

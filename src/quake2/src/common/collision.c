@@ -392,6 +392,253 @@ CM_InitBoxHull(void)
 }
 
 /*
+ * openfpga: an inline model is "tight" when every collision brush its tree
+ * reaches has the six axial planes (qbsp's bevels) and those lie inside the
+ * model's mins/maxs. A box swept clear of such bounds along one axis can
+ * neither hit nor start in any of its brushes: the brush's axial plane on
+ * that side keeps both ends of the move in front of it, so CM_ClipBoxToBrush
+ * and CM_TestBoxInBrush leave the trace untouched. Callers may then skip the
+ * trace; its result (fraction 1, not solid) would have been ignored.
+ */
+static byte map_cmodel_tight[MAX_MAP_MODELS];
+
+/* The box of the brush's axial planes (it holds the brush); false if the
+   brush lacks one of the six. */
+static qboolean
+CM_BrushAxialBox(const cbrush_t *brush, float *lo, float *hi)
+{
+	unsigned i, have = 0;
+	int j;
+
+	for (i = 0; i < brush->numsides; i++)
+	{
+		const cplane_t *p = map_brushsides[brush->firstbrushside + i].plane;
+
+		for (j = 0; j < 3; j++)
+		{
+			if ((p->normal[(j + 1) % 3] != 0) || (p->normal[(j + 2) % 3] != 0))
+			{
+				continue;
+			}
+
+			if (p->normal[j] == 1)
+			{
+				if (!(have & (1u << j)) || (p->dist < hi[j]))
+				{
+					hi[j] = p->dist;
+				}
+
+				have |= 1u << j;
+			}
+			else if (p->normal[j] == -1)
+			{
+				if (!(have & (8u << j)) || (-p->dist > lo[j]))
+				{
+					lo[j] = -p->dist;
+				}
+
+				have |= 8u << j;
+			}
+		}
+	}
+
+	return have == 63;
+}
+
+static qboolean
+CM_BrushInBounds(const cbrush_t *brush, const float *mins, const float *maxs)
+{
+	float lo[3], hi[3];
+	int j;
+
+	if (!brush->numsides)
+	{
+		return true; /* never clipped */
+	}
+
+	if (!CM_BrushAxialBox(brush, lo, hi))
+	{
+		return false;
+	}
+
+	for (j = 0; j < 3; j++)
+	{
+		if (!(hi[j] <= maxs[j]) || !(lo[j] >= mins[j]))
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/*
+ * openfpga: brush boxes. For every map brush the box of its axial planes,
+ * rounded outwards to whole units (-32768..32767 when unknown). A move whose
+ * swept box stays more than CM_BRUSH_MARGIN clear of it along one axis has
+ * both ends in front of that axial side by more than DIST_EPSILON, so
+ * CM_ClipBoxToBrush (entering at a fraction >= 1, or not at all) and
+ * CM_TestBoxInBrush leave the trace as it is: the clip is skipped.
+ */
+#define CM_BRUSH_MARGIN 0.25f
+#define CM_BRUSH_LIMIT 16000.0f /* moves beyond are clipped normally */
+static short (*map_brushboxes)[6];
+static int map_numbrushboxes;
+/* whole-unit limits of the current move: a brush whose box ends below
+   trace_reject_lo[j] or starts above trace_reject_hi[j] is missed */
+static int trace_reject_lo[3], trace_reject_hi[3];
+
+static void
+CM_MakeBrushBoxes(void)
+{
+	int i, j;
+	size_t first = numbrushsides + 6; /* after the box hull's sides */
+	size_t need = (numbrushes * sizeof(*map_brushboxes) +
+			sizeof(map_brushsides[0]) - 1) / sizeof(map_brushsides[0]);
+
+	/* kept in the spare tail of map_brushsides: no memory of its own */
+	map_brushboxes = NULL;
+	map_numbrushboxes = 0;
+
+	if ((numbrushes < 1) || (first + need > MAX_MAP_BRUSHSIDES))
+	{
+		return;
+	}
+
+	map_brushboxes = (short (*)[6])(void *)&map_brushsides[first];
+	map_numbrushboxes = numbrushes;
+
+	for (i = 0; i < numbrushes; i++)
+	{
+		float lo[3], hi[3];
+		short *box = map_brushboxes[i];
+		qboolean ok = map_brushes[i].numsides &&
+			CM_BrushAxialBox(&map_brushes[i], lo, hi);
+
+		for (j = 0; j < 3 && ok; j++)
+		{
+			ok = (lo[j] >= -30000.0f) && (hi[j] <= 30000.0f);
+		}
+
+		for (j = 0; j < 3; j++)
+		{
+			box[j] = ok ? (short)floorf(lo[j]) : -32768;
+			box[3 + j] = ok ? (short)ceilf(hi[j]) : 32767;
+		}
+	}
+}
+
+/* Set the swept box of the current trace: [lo, hi] holds every position of
+   the moving box. */
+static void
+CM_SetSweptBox(const float *lo, const float *hi)
+{
+	int j;
+
+	for (j = 0; j < 3; j++)
+	{
+		if (!(lo[j] >= -CM_BRUSH_LIMIT) || !(hi[j] <= CM_BRUSH_LIMIT))
+		{
+			break;
+		}
+
+		/* whole units at or below x and y (x, y > -65536; rounding up
+		   by under 0.01 is covered by the margin): box_hi < floor(x)
+		   implies box_hi < x, box_lo > floor(y) implies box_lo > y */
+		trace_reject_lo[j] = (int)(lo[j] - CM_BRUSH_MARGIN + 65536.0f) - 65536;
+		trace_reject_hi[j] = (int)(hi[j] + CM_BRUSH_MARGIN + 65536.0f) - 65536;
+	}
+
+	if (j < 3)
+	{
+		for (j = 0; j < 3; j++)
+		{
+			trace_reject_lo[j] = -65536; /* nothing is missed */
+			trace_reject_hi[j] = 65536;
+		}
+	}
+}
+
+static inline qboolean
+CM_BrushMissed(int brushnum)
+{
+	const short *box;
+
+	if (brushnum >= map_numbrushboxes)
+	{
+		return false;
+	}
+
+	box = map_brushboxes[brushnum];
+
+	return (box[3] < trace_reject_lo[0]) || (box[0] > trace_reject_hi[0]) ||
+		(box[4] < trace_reject_lo[1]) || (box[1] > trace_reject_hi[1]) ||
+		(box[5] < trace_reject_lo[2]) || (box[2] > trace_reject_hi[2]);
+}
+
+static qboolean
+CM_SubtreeInBounds(int num, const float *mins, const float *maxs, int depth)
+{
+	const cleaf_t *leaf;
+	int k;
+
+	while (num >= 0)
+	{
+		if ((num >= numnodes) || (depth > 1024) ||
+			!CM_SubtreeInBounds(map_nodes[num].children[0], mins, maxs, depth + 1))
+		{
+			return false;
+		}
+
+		num = map_nodes[num].children[1];
+		depth++;
+	}
+
+	if (-1 - num >= numleafs)
+	{
+		return false;
+	}
+
+	leaf = &map_leafs[-1 - num];
+
+	for (k = 0; k < leaf->numleafbrushes; k++)
+	{
+		int brushnum = map_leafbrushes[leaf->firstleafbrush + k];
+
+		if ((brushnum >= numbrushes) ||
+			!CM_BrushInBounds(&map_brushes[brushnum], mins, maxs))
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+static void
+CM_FindTightModels(void)
+{
+	int i;
+
+	memset(map_cmodel_tight, 0, sizeof(map_cmodel_tight));
+
+	for (i = 1; i < numcmodels; i++)
+	{
+		const cmodel_t *m = &map_cmodels[i];
+
+		map_cmodel_tight[i] = CM_SubtreeInBounds(m->headnode, m->mins, m->maxs, 0);
+	}
+}
+
+qboolean
+CM_ModelIsTight(const cmodel_t *model)
+{
+	long i = (long)(model - map_cmodels);
+
+	return (i > 0) && (i < numcmodels) && map_cmodel_tight[i];
+}
+
+/*
  * To keep everything totally uniform, bounding boxes are turned into
  * small BSP trees instead of being compared directly.
  */
@@ -832,6 +1079,11 @@ CM_TraceToLeaf(int leafnum)
 			continue;
 		}
 
+		if (CM_BrushMissed(brushnum))
+		{
+			continue;
+		}
+
 		CM_ClipBoxToBrush(trace_mins, trace_maxs, trace_start,
 				trace_end, &trace_trace, b);
 
@@ -872,6 +1124,11 @@ CM_TestInLeaf(int leafnum)
 		b->checkcount = checkcount;
 
 		if (!(b->contents & trace_contents))
+		{
+			continue;
+		}
+
+		if (CM_BrushMissed(brushnum))
 		{
 			continue;
 		}
@@ -1055,6 +1312,8 @@ CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_
 		VectorAdd(start, mins, c1);
 		VectorAdd(start, maxs, c2);
 
+		CM_SetSweptBox(c1, c2);
+
 		for (i = 0; i < 3; i++)
 		{
 			c1[i] -= 1;
@@ -1092,6 +1351,23 @@ CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_
 		trace_extents[0] = -mins[0] > maxs[0] ? -mins[0] : maxs[0];
 		trace_extents[1] = -mins[1] > maxs[1] ? -mins[1] : maxs[1];
 		trace_extents[2] = -mins[2] > maxs[2] ? -mins[2] : maxs[2];
+	}
+
+	/* openfpga: the box swept by the move, for CM_BrushMissed */
+	{
+		vec3_t lo, hi;
+		int i;
+
+		for (i = 0; i < 3; i++)
+		{
+			float a = start[i] < end[i] ? start[i] : end[i];
+			float b = start[i] < end[i] ? end[i] : start[i];
+
+			lo[i] = a + mins[i];
+			hi[i] = b + maxs[i];
+		}
+
+		CM_SetSweptBox(lo, hi);
 	}
 
 	/* general sweeping through world */
@@ -1748,6 +2024,9 @@ CM_LoadMap(const char *name, qboolean clientload, unsigned *checksum)
 	numentitychars = 0;
 	map_entitystring[0] = 0;
 	map_name[0] = 0;
+	map_brushboxes = NULL; /* openfpga: rebuilt once the map is in */
+	map_numbrushboxes = 0;
+	memset(map_cmodel_tight, 0, sizeof(map_cmodel_tight));
 
 	if (!name[0])
 	{
@@ -1802,6 +2081,8 @@ CM_LoadMap(const char *name, qboolean clientload, unsigned *checksum)
 	FS_FreeFile(buf);
 
 	CM_InitBoxHull();
+	CM_FindTightModels();
+	CM_MakeBrushBoxes();
 
 	memset(portalopen, 0, sizeof(portalopen));
 	FloodAreaConnections();

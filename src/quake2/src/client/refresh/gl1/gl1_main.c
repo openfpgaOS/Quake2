@@ -760,6 +760,43 @@ R_SetPerspective(GLdouble fovy)
 
 	GLdouble xmin, xmax, ymin, ymax;
 
+#ifdef YQ2_OPENFPGA
+	/* Without water warp or stereo the frustum is a pure function of these
+	 * inputs. rv32imafc has no D extension, so keep the exact float
+	 * arguments of the last two frusta (view and gun) instead of repeating
+	 * the soft-double arithmetic every frame. Keys compare as bits. */
+	static struct
+	{
+		uint64_t fovy;
+		uint32_t znear;
+		int width, height, valid;
+		float xmax, ymax;
+	} memo[2];
+	static int memo_victim;
+	const qboolean plain = !((r_newrefdef.rdflags & RDF_UNDERWATER) &&
+			gl1_waterwarp->value) && !gl_state.camera_separation;
+	uint64_t fovy_bits;
+	uint32_t znear_bits;
+	const float znear_f = (float)zNear;
+	memcpy(&fovy_bits, &fovy, sizeof(fovy_bits));
+	memcpy(&znear_bits, &znear_f, sizeof(znear_bits));
+	if (plain)
+	{
+		for (int i = 0; i < 2; i++)
+		{
+			if (memo[i].valid && memo[i].fovy == fovy_bits &&
+				memo[i].znear == znear_bits &&
+				memo[i].width == r_newrefdef.width &&
+				memo[i].height == r_newrefdef.height)
+			{
+				glFrustum(-memo[i].xmax, memo[i].xmax,
+						-memo[i].ymax, memo[i].ymax, zNear, zFar);
+				return;
+			}
+		}
+	}
+#endif
+
 	// traditional gluPerspective calculations - https://youtu.be/YqSNGcF5nvM?t=644
 	ymax = zNear * tan(fovy * M_PI / 360.0);
 	xmax = ymax * aspectratio;
@@ -780,6 +817,21 @@ R_SetPerspective(GLdouble fovy)
 		xmin += separation;
 		xmax += separation;
 	}
+
+#ifdef YQ2_OPENFPGA
+	if (plain)
+	{
+		/* glFrustumf takes floats; xmin and ymin are the exact negations. */
+		memo[memo_victim].fovy = fovy_bits;
+		memo[memo_victim].znear = znear_bits;
+		memo[memo_victim].width = r_newrefdef.width;
+		memo[memo_victim].height = r_newrefdef.height;
+		memo[memo_victim].xmax = (float)xmax;
+		memo[memo_victim].ymax = (float)ymax;
+		memo[memo_victim].valid = 1;
+		memo_victim ^= 1;
+	}
+#endif
 
 	glFrustum(xmin, xmax, ymin, ymax, zNear, zFar);
 }

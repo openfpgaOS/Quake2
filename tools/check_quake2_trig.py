@@ -98,10 +98,12 @@ def main():
         parser.error("--out must be an empty directory")
     sdk = ROOT / "src/sdk"
     math_header = source.parent.parent / "src/common/header/of_mathf.h"
+    fast_header = source.parent / "of_trig_fast.h"
     inputs = [source, math_header, Path(__file__).resolve(),
               ROOT / "tools/tests/quake2_trig_oracle.c",
               ROOT / "tools/tests/quake2_trig_runner.c",
-              sdk / "musl/lib/libc.a", sdk / "musl/lib/libm.a", sdk / "app.ld"]
+              sdk / "musl/lib/libc.a", sdk / "musl/lib/libm.a", sdk / "app.ld",
+              fast_header]
     inputs += [qsim / (unit + ".c") for unit in QSIM_UNITS]
     inputs += sorted(qsim.glob("*.h"))
     pins = {str(path): digest(path) for path in inputs}
@@ -117,7 +119,8 @@ def main():
         return result
 
     for original, name in ((source, "candidate.c"), (math_header, "of_mathf.h"),
-                           (inputs[3], "oracle.c"), (inputs[4], "runner.c")):
+                           (inputs[3], "oracle.c"), (inputs[4], "runner.c"),
+                           (fast_header, "of_trig_fast.h")):
         shutil.copyfile(original, out / name)
     (out / "negative.c").write_text(NEGATIVE_SOURCE)
     (out / "host.c").write_text(HOST_SOURCE)

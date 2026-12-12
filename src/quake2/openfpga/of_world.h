@@ -11,6 +11,8 @@ typedef struct ofgl_world_poly_s ofgl_world_poly_t;
  * polygons return zero and continue through the ordinary GL array path. */
 size_t OFGL_WorldPolyBytes(int numverts);
 ofgl_world_poly_t *OFGL_BuildWorldPoly(void *storage, const float *verts, int numverts);
+/* Call before freeing a model hunk that holds world polygons. */
+void OFGL_WorldStorageRelease(void);
 int OFGL_WorldPolysEnabled(void);
 void OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count);
 

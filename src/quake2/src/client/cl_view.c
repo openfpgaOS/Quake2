@@ -422,8 +422,12 @@ V_Render3dCrosshair(void)
 	trace_t crosshair_trace;
 	vec3_t end;
 
-	crosshair_3d = Cvar_Get("crosshair_3d", "0", CVAR_ARCHIVE);
-	crosshair_3d_glow = Cvar_Get("crosshair_3d_glow", "0", CVAR_ARCHIVE);
+	/* Cvar nodes are never freed, so the first lookup can be kept: a
+	 * per-frame Cvar_Get walks and validates the whole cvar list. */
+	if (!crosshair_3d)
+		crosshair_3d = Cvar_Get("crosshair_3d", "0", CVAR_ARCHIVE);
+	if (!crosshair_3d_glow)
+		crosshair_3d_glow = Cvar_Get("crosshair_3d_glow", "0", CVAR_ARCHIVE);
 
 
 	if(crosshair_3d->value || crosshair_3d_glow->value){

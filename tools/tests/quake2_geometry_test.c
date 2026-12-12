@@ -21,6 +21,9 @@ static void _gpu_ring_commit(unsigned words)
 }
 static uint32_t ofq2_fragment_control;
 static unsigned ofq2_wide_claimed;
+#define OFQ2_FRAGMENT_2D (0x80u | (7u << 3) | 5u | (255u << 8))
+static uint32_t ofq2_fragment_saved;
+static bool ofq2_fragment_saved_valid, ofq2_fragment_plain;
 #include "extracted_geometry_functions.inc"
 
 static void reset_ring(void)
@@ -185,6 +188,57 @@ static void test_clip_packets_unchanged(void)
     }
 }
 
+static void test_fetch_and_2d_state(void)
+{
+    /* Status bits 16 and 17: fan fetch, then command-list fetch. */
+    for (unsigned bits = 0; bits < 4; bits++)
+    {
+        setup(0, 4);
+        caps.hw_features = OF_HW_GPU_SPAN | OF_HW_GPU_VERT_TRI | OF_HW_GPU_VCOLOR | OF_HW_GPU_CLIP_LOAD;
+        GPU_STATUS = (1u << 10) | (1u << 11) | (1u << 14) | (bits << 16);
+        assert(OFQ2_Init(640));
+        assert(!!OFQ2_Supports(OFQ2_CAP_FETCH) == !!(bits & 1));
+        assert(!!OFQ2_Supports(OFQ2_CAP_INDEXED_FETCH) == (bits == 3));
+        OFQ2_Shutdown();
+    }
+
+    /* 0x65: three words naming the list's SDRAM address and length. */
+    static uint32_t list[64] __attribute__((aligned(64)));
+    ofq2_ready = ofq2_tristate_valid = true; ofq2_tristate_dirty = false;
+    ofq2_caps = OFQ2_CAP_INDEXED_FETCH;
+    reset_ring();
+    assert(OFQ2_DrawCommandList(list, 25) && commits == 1 && committed_words == 3);
+    assert(ring_words[0] == 0x65000002u && ring_words[1] == ((uint32_t)(uintptr_t)list & 0x03ffffffu));
+    assert(ring_words[2] == 25 && ofq2_pending);
+    reset_ring();
+    assert(!OFQ2_DrawCommandList(list, 0) && !OFQ2_DrawCommandList(list, 1025));
+    assert(!OFQ2_DrawCommandList((const uint32_t *)((uintptr_t)list + 2), 4));
+    ofq2_tristate_dirty = true; assert(!OFQ2_DrawCommandList(list, 4));
+    ofq2_tristate_dirty = false; ofq2_caps = 0; assert(!OFQ2_DrawCommandList(list, 4));
+    assert(!reservations);
+
+    /* 2D state, then the 3D pass's own state back; never armed = control 0. */
+    ofq2_caps = OFQ2_CAP_FRAGMENT;
+    ofq2_fragment_valid = false; ofq2_fragment_plain = false;
+    reset_ring();
+    OFQ2_SetFragment2D();
+    assert(commits == 1 && ring_words[1] == OFQ2_FRAGMENT_2D);
+    reset_ring();
+    OFQ2_SetFragment2D();			/* already in 2D: nothing */
+    assert(!reservations);
+    OFQ2_RestoreFragment();
+    assert(commits == 1 && ring_words[1] == 0 && ofq2_fragment_control == 0);
+    reset_ring();
+    OFQ2_RestoreFragment();			/* not in 2D: nothing */
+    assert(!reservations);
+    assert(OFQ2_SetBlendAlpha(90));
+    OFQ2_SetFragment2D();
+    reset_ring();
+    assert(OFQ2_SetBlendAlpha(90));		/* restores, then matches the shadow */
+    assert(commits == 1 && ring_words[1] == (0x80u | 3u << 3 | 5u | 90u << 8));
+    ofq2_caps = 0;
+}
+
 int main(void)
 {
     test_capabilities();
@@ -192,6 +246,7 @@ int main(void)
     test_fan_packets();
     test_clip_packets_unchanged();
     test_wide_and_fragment_packets();
-    puts("PASS: real geometry capability dependencies; worker 3..32-vertex packet batching; inline three-vertex limit; fan ordering/culling/payloads; invalid state; unchanged clip uploads; os30 0x5D/0x60 discovery and packets");
+    test_fetch_and_2d_state();
+    puts("PASS: real geometry capability dependencies; worker 3..32-vertex packet batching; inline three-vertex limit; fan ordering/culling/payloads; invalid state; unchanged clip uploads; os30 0x5D/0x60 discovery and packets; fetch bits, 0x65 lists, 2D fragment state and restore");
     return 0;
 }

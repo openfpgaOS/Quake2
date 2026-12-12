@@ -77,6 +77,40 @@ CL_CheckPredictionError(void)
 	}
 }
 
+/*
+ * openfpga: true when the box moved from start to end stays more than a unit
+ * clear of [lo, hi] (in the entity's frame, origin subtracted) along some
+ * axis. Every brush of the entity then lies behind one of its own axial
+ * planes from the whole move (CM_ModelIsTight), so the exact clip would
+ * return fraction 1 without startsolid/allsolid and change nothing.
+ */
+static qboolean
+CL_MoveMissesBounds(const vec3_t start, const vec3_t mins, const vec3_t maxs,
+		const vec3_t end, const vec3_t origin, const float *lo, const float *hi)
+{
+	int j;
+
+	if (!lo)
+	{
+		return false;
+	}
+
+	for (j = 0; j < 3; j++)
+	{
+		float s = start[j] - origin[j];
+		float e = end[j] - origin[j];
+		float a = s < e ? s : e;
+		float b = s < e ? e : s;
+
+		if ((a + mins[j] > hi[j] + 1) || (b + maxs[j] < lo[j] - 1))
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void
 CL_ClipMoveToEntities(vec3_t start, vec3_t mins, vec3_t maxs,
 		vec3_t end, trace_t *tr)
@@ -89,6 +123,7 @@ CL_ClipMoveToEntities(vec3_t start, vec3_t mins, vec3_t maxs,
 	int num;
 	cmodel_t *cmodel;
 	vec3_t bmins, bmaxs;
+	const float *lo, *hi;
 
 	for (i = 0; i < cl.frame.num_entities; i++)
 	{
@@ -117,6 +152,17 @@ CL_ClipMoveToEntities(vec3_t start, vec3_t mins, vec3_t maxs,
 
 			headnode = cmodel->headnode;
 			angles = ent->angles;
+
+			/* bounds of an unrotated model whose brushes they hold */
+			if (!angles[0] && !angles[1] && !angles[2] && CM_ModelIsTight(cmodel))
+			{
+				lo = cmodel->mins;
+				hi = cmodel->maxs;
+			}
+			else
+			{
+				lo = hi = NULL;
+			}
 		}
 		else
 		{
@@ -132,11 +178,18 @@ CL_ClipMoveToEntities(vec3_t start, vec3_t mins, vec3_t maxs,
 
 			headnode = CM_HeadnodeForBox(bmins, bmaxs);
 			angles = vec3_origin; /* boxes don't rotate */
+			lo = bmins;
+			hi = bmaxs;
 		}
 
 		if (tr->allsolid)
 		{
 			return;
+		}
+
+		if (CL_MoveMissesBounds(start, mins, maxs, end, ent->origin, lo, hi))
+		{
+			continue; /* the trace could not touch it: no effect on tr */
 		}
 
 		trace = CM_TransformedBoxTrace(start, end,

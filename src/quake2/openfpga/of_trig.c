@@ -1,9 +1,13 @@
-/* Exact bounded reuse of the bundled libm results on the single-threaded game
- * thread. No polynomial or angle quantization is introduced. */
+/* Exact float trig for the single-threaded game thread. sinf/cosf use an
+ * integer evaluation of musl's own reductions and polynomials (of_trig_fast.h)
+ * that returns musl's bits for every input it accepts; tanf and the rare
+ * declined inputs reuse bounded cached results of the bundled libm. No
+ * polynomial or angle quantization is introduced. */
 #include <stdint.h>
 #include <string.h>
 #include <errno.h>
 #include <math.h>
+#include "of_trig_fast.h"
 
 /* The build's forced math header routes game calls here, but misses must call
  * the original library. Do not combine different requested operations. */
@@ -12,6 +16,15 @@
 #undef tanf
 
 #if defined(__riscv) && defined(__riscv_flen) && __riscv_flen >= 32
+
+#include "of_fastram.h"
+/* The bare-metal trig oracle does not run the OS loader that copies the BRAM
+ * section, so its test build keeps the fast path in ordinary text. */
+#ifdef OFQ2_TRIG_TEST
+#define OFQ2_TRIG_TEXT __attribute__((noinline))
+#else
+#define OFQ2_TRIG_TEXT OF_FASTTEXT
+#endif
 
 #ifndef OFQ2_TRIG_SETS
 #define OFQ2_TRIG_SETS 64
@@ -33,12 +46,12 @@ static ofq2_trig_entry_t ofq2_trig_cache[OFQ2_TRIG_SETS][2];
 static uint8_t ofq2_trig_victim[OFQ2_TRIG_SETS];
 
 #ifdef OFQ2_TRIG_TEST
-unsigned ofq2_trig_hits, ofq2_trig_misses, ofq2_trig_bypasses;
+unsigned ofq2_trig_hits, ofq2_trig_misses, ofq2_trig_bypasses, ofq2_trig_fast_hits;
 void OFQ2_TrigReset(void)
 {
 	memset(ofq2_trig_cache, 0, sizeof(ofq2_trig_cache));
 	memset(ofq2_trig_victim, 0, sizeof(ofq2_trig_victim));
-	ofq2_trig_hits = ofq2_trig_misses = ofq2_trig_bypasses = 0;
+	ofq2_trig_hits = ofq2_trig_misses = ofq2_trig_bypasses = ofq2_trig_fast_hits = 0;
 }
 #define TRIG_COUNT(name) (++ofq2_trig_##name)
 #else
@@ -127,8 +140,29 @@ ofq2_trig_reuse(float value, unsigned operation)
 	return value;
 }
 
-float OFQ2_Sinf(float value) { return ofq2_trig_reuse(value, 0); }
-float OFQ2_Cosf(float value) { return ofq2_trig_reuse(value, 1); }
+/* musl sinf/cosf without soft-double. The fast path only answers in
+ * round-to-nearest, raising the flags musl raises for that input (checked
+ * exhaustively with the results); musl leaves errno alone for finite inputs.
+ * Anything else takes the cached library path. */
+OFQ2_TRIG_TEXT static __attribute__((noclone)) float
+ofq2_trig_direct(float value, unsigned operation)
+{
+	uint32_t bits, result, frm;
+	int flags;
+	memcpy(&bits, &value, sizeof(bits));
+	__asm__ volatile("frrm %0" : "=r"(frm) : "f"(value) : "memory");
+	if (frm == 0 && (flags = ofq2_trig_fast(bits, operation, &result)))
+	{
+		TRIG_COUNT(fast_hits);
+		memcpy(&value, &result, sizeof(value));
+		__asm__ volatile("csrs fflags, %1" : "+f"(value) : "r"(flags & 31) : "memory");
+		return value;
+	}
+	return ofq2_trig_reuse(value, operation);
+}
+
+float OFQ2_Sinf(float value) { return ofq2_trig_direct(value, 0); }
+float OFQ2_Cosf(float value) { return ofq2_trig_direct(value, 1); }
 float OFQ2_Tanf(float value) { return ofq2_trig_reuse(value, 2); }
 
 #else

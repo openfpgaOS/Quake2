@@ -17,7 +17,7 @@ static int16_t triangle_x[64][3], triangle_y[64][3];
 static int32_t triangle_s[64][3], triangle_t[64][3], triangle_zi[64][3], triangle_depth[64][3];
 static uint16_t triangle_rgb[64][3];
 static unsigned now_ms;
-static cvar_t vars[6];
+static cvar_t vars[9];
 static struct of_capabilities caps;
 static of_video_mode_t reported_mode = {320, 240, 640, OF_VIDEO_MODE_RGB565, 0};
 static int display_mode, check_mode_error, set_mode_error, missing_surface;
@@ -44,6 +44,9 @@ cvar_t *Cvar_Get(const char *name, const char *value, int flags)
 	if (!strcmp(name, "ofgl_geometry")) i = 3;
 	if (!strcmp(name, "ofgl_alias")) i = 4;
 	if (!strcmp(name, "ofgl_fragment")) i = 5;
+	if (!strcmp(name, "ofgl_hud_gpu")) i = 6;
+	if (!strcmp(name, "ofgl_world_fetch")) i = 7;
+	if (!strcmp(name, "ofgl_async_flip")) i = 8;
 	vars[i].value = strtof(value, NULL);
 	(void)flags;
 	return &vars[i];
@@ -91,8 +94,20 @@ int OFQ2_Supports(uint32_t cap)
 	if (cap == OFQ2_CAP_GEOMETRY) return gpu_geometry;
 	if (cap == OFQ2_CAP_WIDE) return gpu_wide;
 	if (cap == OFQ2_CAP_FRAGMENT) return gpu_fragment;
+	/* GPU-queued flips and command-list fetch have no host model here: the
+	 * renderer keeps the kernel flip and streamed fans these tests check. */
+	if (cap == OFQ2_CAP_FLIP || cap == OFQ2_CAP_INDEXED_FETCH) return 0;
 	return cap == OFQ2_CAP_VERT_TRI_RGB ? gpu_rgb : 1;
 }
+int of_video_acquire_next(int idx, uint32_t fence) { (void)idx; (void)fence; abort(); }
+uint8_t *of_video_buffer_addr(int idx) { (void)idx; abort(); }
+uint32_t OFQ2_FlipTo(int idx) { (void)idx; abort(); }
+void OFQ2_NotifyFlipRetired(void) { }
+void OFQ2_SetFragment2D(void) { }
+void OFQ2_RestoreFragment(void) { }
+int OFQ2_DrawCommandList(const uint32_t *w, unsigned n) { (void)w; (void)n; abort(); }
+uint32_t OFQ2_TexGeneration(void) { return 1; }
+void Com_Error(int code, const char *fmt, ...) { (void)code; (void)fmt; abort(); }
 int OFQ2_HasFastTexMem(void) { return fast_textures; }
 void OFQ2_Finish(void) { finishes++; }
 void OFQ2_Shutdown(void) { OFQ2_Finish(); }

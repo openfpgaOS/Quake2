@@ -162,6 +162,14 @@ typedef struct ofq2_tri_state_s {
  * GPU_STATUS rather than the caps word; implies the worker it extends. */
 #define OFQ2_CAP_WIDE             (1u << 19)	/* 0x5D: Q24.8 raw vertices, six words (status bit 14) */
 #define OFQ2_CAP_FRAGMENT         (1u << 20)	/* 0x60 fragment state (status bit 12) */
+#define OFQ2_CAP_FETCH            (1u << 21)	/* 0x5F fan fetch (status bit 16, needs WIDE) */
+#define OFQ2_CAP_INDEXED_FETCH    (1u << 22)	/* 0x65 command-list fetch (status bit 17) */
+
+/* Have the GPU read `count` (1..1024) command words from `words` and execute
+ * them in place of this command, exactly as if they had been streamed.
+ * The list must be written back from the D-cache (OFQ2_CacheClean) and must
+ * not change until every draw that names it has retired. */
+int OFQ2_DrawCommandList(const uint32_t *words, unsigned count);
 
 /* Translucency through the 0x60 fragment state (OFQ2_CAP_FRAGMENT): source
  * over destination as (src * a + dst * (255 - a) + 127) / 255 per channel,
@@ -169,6 +177,8 @@ typedef struct ofq2_tri_state_s {
  * every OFQ2_EMIT_BLEND draw until the next call. A 4-word command, so a new
  * alpha no longer needs a new 0x4A surface state. Returns 0 without the cap. */
 int OFQ2_SetBlendAlpha(int alpha);
+void OFQ2_SetFragment2D(void);
+void OFQ2_RestoreFragment(void);
 
 /* Up to 32 packed vertices, five words each: slot, signed XY, signed Z/RGB,
  * S, T. Fan indices and culling are submitted in one ring reservation.

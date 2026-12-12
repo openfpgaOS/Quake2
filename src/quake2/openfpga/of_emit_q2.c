@@ -279,6 +279,12 @@ OFQ2_Init(int fb_stride)
 	 * for the truecolor triangle path. */
 	if ((ofq2_caps & OFQ2_CAP_VERT_TRI_RGB) && (geometry_status & (1u << 12)))
 		ofq2_caps |= OFQ2_CAP_FRAGMENT;
+	/* Bits 16 and 17 (as in the Half-Life port): memory fetch for the
+	 * worker, then fetch of whole command lists. */
+	if ((ofq2_caps & OFQ2_CAP_WIDE) && (geometry_status & (1u << 16)))
+		ofq2_caps |= OFQ2_CAP_FETCH;
+	if ((ofq2_caps & OFQ2_CAP_FETCH) && (geometry_status & (1u << 17)))
+		ofq2_caps |= OFQ2_CAP_INDEXED_FETCH;
 	/* full texel*C+D colour combiner (22-word 0x4E + control bit 30) */
 	if ((ofq2_caps & OFQ2_CAP_VCOLOR) && (hw & OF_HW_GPU_COMBINE))
 	{
@@ -1096,6 +1102,23 @@ OFQ2_DrawGeometryFan(const uint32_t *vertices, unsigned count, unsigned cull)
 }
 
 int
+OFQ2_DrawCommandList(const uint32_t *words, unsigned count)
+{
+	uintptr_t address = (uintptr_t)words;
+	if (!OFQ2_Supports(OFQ2_CAP_INDEXED_FETCH) || !ofq2_tristate_valid ||
+		ofq2_tristate_dirty || !words || !count || count > 1024 || (address & 3u))
+		return 0;
+	_gpu_stream_reserve_words(3u);
+	uint32_t *w = _gpu_ring_claim();
+	w[0] = 0x65000002u;
+	w[1] = (uint32_t)address & 0x03ffffffu;
+	w[2] = count;
+	_gpu_ring_commit(3u);
+	ofq2_pending = true;
+	return 1;
+}
+
+int
 OFQ2_SetBlendAlpha(int alpha)
 {
 	if (!OFQ2_Supports(OFQ2_CAP_FRAGMENT) || alpha < 0 || alpha > 255)
@@ -1105,6 +1128,7 @@ OFQ2_SetBlendAlpha(int alpha)
 	 * alpha. Blending still needs OFQ2_EMIT_BLEND in the 0x4A state; opaque
 	 * surfaces under the same state draw exactly as before. */
 	uint32_t control = 0x80u | (3u << 3) | 5u | ((uint32_t)alpha << 8);
+	OFQ2_RestoreFragment();
 	if (ofq2_fragment_valid && ofq2_fragment_control == control)
 		return 1;
 	_gpu_stream_reserve_words(4u);
@@ -1118,6 +1142,58 @@ OFQ2_SetBlendAlpha(int alpha)
 	ofq2_fragment_valid = true;
 	ofq2_pending = true;
 	return 1;
+}
+
+/* 2D blits draw opaque with depth function ALWAYS, whatever a translucent
+ * 3D draw left armed (their 0x4A state neither tests nor writes depth). */
+/* Extended pipeline, depth function ALWAYS, blend mode 5 at alpha 255
+ * (source replaces destination; mode 0 would multiply). */
+#define OFQ2_FRAGMENT_2D (0x80u | (7u << 3) | 5u | (255u << 8))
+static uint32_t ofq2_fragment_saved;
+static qboolean ofq2_fragment_saved_valid, ofq2_fragment_plain;
+
+static void
+ofq2_fragment_emit(uint32_t control)
+{
+	_gpu_stream_reserve_words(4u);
+	uint32_t *w = _gpu_ring_claim();
+	w[0] = 0x60000003u;
+	w[1] = control;
+	w[2] = 0;
+	w[3] = 0;
+	_gpu_ring_commit(4u);
+	ofq2_fragment_control = control;
+	ofq2_fragment_valid = true;
+	ofq2_pending = true;
+}
+
+/* The 2D blits' fragment state. Draws after them must first call
+ * OFQ2_RestoreFragment, which puts back what the 3D pass had armed. */
+void
+OFQ2_SetFragment2D(void)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_FRAGMENT) || ofq2_fragment_plain)
+		return;
+	ofq2_fragment_saved = ofq2_fragment_control;
+	ofq2_fragment_saved_valid = ofq2_fragment_valid;
+	ofq2_fragment_plain = true;
+	if (!(ofq2_fragment_valid && ofq2_fragment_control == OFQ2_FRAGMENT_2D))
+		ofq2_fragment_emit(OFQ2_FRAGMENT_2D);
+}
+
+/* Put back the state the 3D pass had before the 2D blits, so 3D draws see
+ * exactly the fragment state they would have without them. */
+void
+OFQ2_RestoreFragment(void)
+{
+	if (!ofq2_fragment_plain)
+		return;
+	ofq2_fragment_plain = false;
+	/* Never armed means the power-on state: control 0, the plain pipeline
+	 * (its fixed depth test and constant-alpha blend). */
+	uint32_t control = ofq2_fragment_saved_valid ? ofq2_fragment_saved : 0;
+	if (control != ofq2_fragment_control)
+		ofq2_fragment_emit(control);
 }
 
 /* One reservation per packet: the upload and the triangles that use its

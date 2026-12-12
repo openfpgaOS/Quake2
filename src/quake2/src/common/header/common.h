@@ -629,6 +629,10 @@ int CM_NumClusters(void);
 int CM_NumInlineModels(void);
 char *CM_EntityString(void);
 
+/* openfpga: true if every collision brush of the inline model lies inside
+   its mins/maxs (see collision.c) */
+qboolean CM_ModelIsTight(const cmodel_t *model);
+
 /* creates a clipping hull for an arbitrary box */
 int CM_HeadnodeForBox(vec3_t mins, vec3_t maxs);
 

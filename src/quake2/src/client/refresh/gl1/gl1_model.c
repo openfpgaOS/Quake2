@@ -749,6 +749,8 @@ Mod_Free(model_t *mod)
 {
 #ifdef YQ2_OPENFPGA
 	R_FreeAliasMesh(mod->of_alias);
+	/* The GPU may still be fetching world command lists from this hunk. */
+	OFGL_WorldStorageRelease();
 #endif
 	Hunk_Free(mod->extradata);
 	memset(mod, 0, sizeof(*mod));

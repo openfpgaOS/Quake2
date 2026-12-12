@@ -59,8 +59,11 @@ static void migration(void)
 	assert(!strcmp(keybindings[K_BTN_NORTH], ""));
 	assert(!strcmp(keybindings[K_BTN_WEST], "+moveup"));
 	assert(!strcmp(keybindings[K_TRIG_RIGHT], "+attack"));
-	assert(!strcmp(keybindings[K_DPAD_LEFT], "+moveleft"));
-	assert(Cvar_Get("of_pad_bindings", "0", 0)->value == 1);
+	assert(!strcmp(keybindings[K_DPAD_LEFT], "+left"));
+	assert(!strcmp(keybindings[K_DPAD_LEFT_ALT], "+moveleft"));
+	assert(!strcmp(keybindings[K_BTN_SOUTH_ALT], "+lookup"));
+	assert(!strcmp(keybindings[K_SHOULDER_RIGHT], ""));
+	assert(Cvar_Get("of_pad_bindings", "0", 0)->value == 2);
 	assert(Cvar_Get("of_pad_bindings", "0", 0)->flags & CVAR_ARCHIVE);
 	Key_SetBinding(K_TRIG_RIGHT, NULL);
 	IN_Init();
@@ -70,6 +73,46 @@ static void migration(void)
 	IN_Init();
 	assert(!strcmp(keybindings[K_BTN_SOUTH], "+attack"));
 	assert(!strcmp(keybindings[K_BTN_NORTH], "+movedown"));
+	/* The version 1 layout is replaced, custom bindings included. */
+	Key_SetBinding(K_DPAD_LEFT, "+moveleft");
+	Key_SetBinding(K_BTN_EAST, "weapnext");
+	Key_SetBinding(K_SHOULDER_LEFT, "+left");
+	Cvar_SetValue("of_pad_bindings", 1);
+	IN_Init();
+	assert(!strcmp(keybindings[K_DPAD_LEFT], "+left"));
+	assert(!strcmp(keybindings[K_BTN_EAST], "invuse"));
+	assert(!strcmp(keybindings[K_SHOULDER_LEFT], ""));
+	assert(!strcmp(keybindings[K_TRIG_LEFT], "+speed"));
+	assert(!strcmp(keybindings[K_BTN_WEST_ALT], "weapnext"));
+	assert(!strcmp(keybindings[K_BTN_NORTH_ALT], "weapprev"));
+}
+/* L1 strafes with the d-pad, R1 gives the face buttons their second action,
+ * read every poll; menus get the plain keys. */
+static void
+modifiers(void)
+{
+	poll(OF_BTN_LEFT);
+	assert(pressed[K_DPAD_LEFT] && !pressed[K_DPAD_LEFT_ALT]);
+	poll(OF_BTN_LEFT | OF_BTN_L1);
+	assert(!pressed[K_DPAD_LEFT] && pressed[K_DPAD_LEFT_ALT] && pressed[K_SHOULDER_LEFT]);
+	poll(OF_BTN_LEFT);
+	assert(pressed[K_DPAD_LEFT] && !pressed[K_DPAD_LEFT_ALT]);
+	poll(0);
+	poll(OF_BTN_R1);
+	poll(OF_BTN_R1 | OF_BTN_A);
+	assert(pressed[K_BTN_SOUTH_ALT] && !pressed[K_BTN_SOUTH]);
+	assert(!strcmp(last_binding, "+lookup"));
+	poll(OF_BTN_A);
+	assert(pressed[K_BTN_SOUTH] && !pressed[K_BTN_SOUTH_ALT]);
+	poll(0);
+	assert(!pressed[K_BTN_SOUTH] && !pressed[K_BTN_SOUTH_ALT]);
+	poll(OF_BTN_R1); poll(OF_BTN_R1 | OF_BTN_X); assert(!strcmp(last_binding, "weapnext"));
+	poll(OF_BTN_R1); poll(OF_BTN_R1 | OF_BTN_Y); assert(!strcmp(last_binding, "weapprev"));
+	poll(0);
+	cls.key_dest = key_menu; poll(0);
+	poll(OF_BTN_R1 | OF_BTN_A);
+	assert(pressed[K_BTN_SOUTH] && !pressed[K_BTN_SOUTH_ALT]);
+	poll(0); cls.key_dest = key_game; poll(0); poll(0);
 }
 static void digital_and_menus(void)
 {
@@ -125,6 +168,6 @@ int main(void)
 {
 	cls.key_dest = key_game; cls.state = ca_active;
 	cl_run = Cvar_Get("cl_run", "1", CVAR_ARCHIVE);
-	migration(); digital_and_menus(); analog();
-	puts("PASS: pad binding migration/rebinding, menu release/suppression, no duplicate digital input, sensitivity/inversion/run and menu gating");
+	migration(); digital_and_menus(); modifiers(); analog();
+	puts("PASS: pad binding migration/rebinding, L1/R1 modifiers, menu release/suppression, no duplicate digital input, sensitivity/inversion/run and menu gating");
 }

@@ -67,8 +67,8 @@ PocketVideoDefaults(void *unused)
 	Cvar_SetValue("of_menu_minlight", 0);
 	Cvar_SetValue("fov", 90);
 	Cvar_SetValue("viewsize", 100);
-	Cvar_SetValue("cl_showfps", 1);
-	s_pocket_fps.curvalue = 1;
+	Cvar_SetValue("cl_showfps", 0);
+	s_pocket_fps.curvalue = 0;
 	PocketVideoStatus(NULL);
 }
 
@@ -114,7 +114,7 @@ VID_MenuInit(void)
 	Cvar_Get("gl1_minlight", "0", CVAR_ARCHIVE);
 	Cvar_Get("fov", "90", CVAR_ARCHIVE | CVAR_USERINFO);
 	Cvar_Get("viewsize", "100", CVAR_ARCHIVE);
-	Cvar_Get("cl_showfps", "1", CVAR_ARCHIVE);
+	Cvar_Get("cl_showfps", "0", CVAR_ARCHIVE);
 	Cvar_Get("of_menu_gamma", "1.2", 0);
 	Cvar_Get("of_menu_minlight", "0", 0);
 	Cvar_SetValue("of_menu_gamma", Cvar_VariableValue("vid_gamma"));

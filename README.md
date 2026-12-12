@@ -58,6 +58,28 @@ The older `quake2-other-20261014` package is withdrawn after a hardware
 regression; ordinary Pocket `make release` refuses to publish that
 development path. The approved targets use their own frozen source and SDK.
 
+## Controls
+
+The layout follows the Quake port. L1 and R1 are modifiers.
+
+| Button | Alone | With L1 | With R1 |
+| --- | --- | --- | --- |
+| D-pad Up/Down | Walk forward/back | | |
+| D-pad Left/Right | Turn | Strafe | |
+| A | Fire | | Look up |
+| B | Use inventory item | | Look down |
+| X | Jump / swim up | | Next weapon |
+| Y | Crouch / swim down | | Previous weapon |
+| L2 | Walk (`cl_run 1` makes running the default) | | |
+| R2 | Fire | | |
+| Start | Menu | | |
+| Select | Inventory | | |
+
+Each modified action is its own key (`DPAD_LEFT_ALT`, `A_ALT` and so on), so
+Options → Customize controls rebinds it like any other. A config saved by the
+previous layout (`of_pad_bindings 1`) is moved to this one once at start-up.
+The FPS counter is off by default; Options → Video → show fps turns it on.
+
 ## Development tree on the standard os30 (SDK 0.9.10)
 
 SDK 0.9.10 ships the Half-Life profile as the standard `os30.rbf_r` (core

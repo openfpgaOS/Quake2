@@ -112,12 +112,12 @@ int main(void)
 	/* Live FOV, view size and FPS controls take effect without a restart. */
 	slide("field of view", K_RIGHTARROW);
 	slide("screen size", K_LEFTARROW);
-	slide("show fps", K_LEFTARROW);
+	slide("show fps", K_RIGHTARROW);
 	assert(Cvar_VariableValue("fov") == 91);
 	assert(Cvar_VariableValue("viewsize") == 90);
-	assert(Cvar_VariableValue("cl_showfps") == 0);
-	slide("show fps", K_RIGHTARROW);
 	assert(Cvar_VariableValue("cl_showfps") == 1);
+	slide("show fps", K_LEFTARROW);
+	assert(Cvar_VariableValue("cl_showfps") == 0);
 	apply(); assert(restart_commands == 0);
 	assert(Cvar_VariableValue("r_mode") == 0);
 	assert(Cvar_VariableValue("vid_fullscreen") == 1);
@@ -138,7 +138,7 @@ int main(void)
 	select_item("reset to default"); VID_MenuKey(K_ENTER);
 	assert(Cvar_VariableValue("fov") == 90);
 	assert(Cvar_VariableValue("viewsize") == 100);
-	assert(Cvar_VariableValue("cl_showfps") == 1);
+	assert(Cvar_VariableValue("cl_showfps") == 0);
 	assert(Cvar_VariableValue("of_menu_gamma") == 1.2f);
 	assert(Cvar_VariableValue("of_menu_minlight") == 0);
 	assert(Cvar_VariableValue("vid_gamma") == gamma);

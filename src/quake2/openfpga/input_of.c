@@ -35,25 +35,37 @@ static uint32_t pad_suppressed;
 static keydest_t pad_dest;
 static cvar_t *pad_yawspeed, *pad_pitchspeed;
 
+/* The Quake port's layout. L1 and R1 are held modifiers: L1 turns the
+ * d-pad's turn into a strafe, and R1 gives the face buttons a second
+ * action (look up/down, next/previous weapon). Each modified action is a
+ * separate _ALT key with its own binding, so the menu rebinds it like any
+ * other key. The modifier is read every poll, as in Quake: pressing or
+ * releasing it under a held button releases one key and presses the other. */
 static const struct {
 	uint32_t mask;
 	int key;
 	char *binding;
+	uint32_t modifier;
+	int alt_key;
+	char *alt_binding;
 } pad_keys[] = {
 	{OF_BTN_SELECT, K_BTN_BACK, "inven"},
 	{OF_BTN_UP, K_DPAD_UP, "+forward"},
 	{OF_BTN_DOWN, K_DPAD_DOWN, "+back"},
-	{OF_BTN_LEFT, K_DPAD_LEFT, "+moveleft"},
-	{OF_BTN_RIGHT, K_DPAD_RIGHT, "+moveright"},
-	{OF_BTN_A, K_BTN_SOUTH, "+attack"},
-	{OF_BTN_B, K_BTN_EAST, "weapnext"},
-	{OF_BTN_X, K_BTN_WEST, "+moveup"},
-	{OF_BTN_Y, K_BTN_NORTH, "+movedown"},
-	{OF_BTN_L1, K_SHOULDER_LEFT, "+left"},
-	{OF_BTN_R1, K_SHOULDER_RIGHT, "+right"},
-	{OF_BTN_L2, K_TRIG_LEFT, "weapprev"},
+	{OF_BTN_LEFT, K_DPAD_LEFT, "+left", OF_BTN_L1, K_DPAD_LEFT_ALT, "+moveleft"},
+	{OF_BTN_RIGHT, K_DPAD_RIGHT, "+right", OF_BTN_L1, K_DPAD_RIGHT_ALT, "+moveright"},
+	{OF_BTN_A, K_BTN_SOUTH, "+attack", OF_BTN_R1, K_BTN_SOUTH_ALT, "+lookup"},
+	{OF_BTN_B, K_BTN_EAST, "invuse", OF_BTN_R1, K_BTN_EAST_ALT, "+lookdown"},
+	{OF_BTN_X, K_BTN_WEST, "+moveup", OF_BTN_R1, K_BTN_WEST_ALT, "weapnext"},
+	{OF_BTN_Y, K_BTN_NORTH, "+movedown", OF_BTN_R1, K_BTN_NORTH_ALT, "weapprev"},
+	{OF_BTN_L1, K_SHOULDER_LEFT, ""},
+	{OF_BTN_R1, K_SHOULDER_RIGHT, ""},
+	{OF_BTN_L2, K_TRIG_LEFT, "+speed"},
 	{OF_BTN_R2, K_TRIG_RIGHT, "+attack"},
 };
+#define PAD_KEYS (sizeof(pad_keys) / sizeof(pad_keys[0]))
+#define PAD_BINDINGS_VERSION 2
+static int pad_sent[PAD_KEYS];	/* key each button holds down, 0 if none */
 
 static void
 edge_key(uint32_t buttons, uint32_t changed, uint32_t mask, int key)
@@ -76,12 +88,40 @@ pad_check_destination(uint32_t buttons)
 	}
 }
 
-static void
-pad_key_events(uint32_t buttons, uint32_t changed)
+/* Modifiers apply in play only; menus and the console see the plain keys. */
+static int
+pad_wanted_key(unsigned i, uint32_t buttons)
 {
-	for (unsigned i = 0; i < sizeof(pad_keys) / sizeof(pad_keys[0]); i++)
+	if (!(buttons & pad_keys[i].mask))
 	{
-		edge_key(buttons & ~pad_suppressed, changed, pad_keys[i].mask, pad_keys[i].key);
+		return 0;
+	}
+	if (pad_keys[i].modifier && (buttons & pad_keys[i].modifier) &&
+		cls.key_dest == key_game)
+	{
+		return pad_keys[i].alt_key;
+	}
+	return pad_keys[i].key;
+}
+
+static void
+pad_key_events(uint32_t buttons)
+{
+	for (unsigned i = 0; i < PAD_KEYS; i++)
+	{
+		int want = pad_wanted_key(i, buttons & ~pad_suppressed);
+		if (want != pad_sent[i])
+		{
+			if (pad_sent[i])
+			{
+				Key_Event(pad_sent[i], false, true);
+			}
+			pad_sent[i] = want;
+			if (want)
+			{
+				Key_Event(want, true, true);
+			}
+		}
 		/* A callback can leave a menu on this individual button. Block the
 		 * rest of the same input sample before any one-shot game binding. */
 		pad_check_destination(buttons);
@@ -308,6 +348,7 @@ IN_Init(void)
 	memset(&pad, 0, sizeof(pad));
 	prev_buttons = 0;
 	pad_suppressed = 0;
+	memset(pad_sent, 0, sizeof(pad_sent));
 	pad_dest = cls.key_dest;
 	freelook = Cvar_Get("freelook", "1", CVAR_ARCHIVE);
 	lookstrafe = Cvar_Get("lookstrafe", "0", CVAR_ARCHIVE);
@@ -321,11 +362,25 @@ IN_Init(void)
 	cvar_t *binding_version = Cvar_Get("of_pad_bindings", "0", CVAR_ARCHIVE);
 	if (binding_version->value < 1)
 	{
-		for (unsigned i = 0; i < sizeof(pad_keys) / sizeof(pad_keys[0]); i++)
+		for (unsigned i = 0; i < PAD_KEYS; i++)
+		{
 			if (!keybindings[pad_keys[i].key])
 				Key_SetBinding(pad_keys[i].key, pad_keys[i].binding);
-		Cvar_SetValue("of_pad_bindings", 1);
+			if (pad_keys[i].alt_key && !keybindings[pad_keys[i].alt_key])
+				Key_SetBinding(pad_keys[i].alt_key, pad_keys[i].alt_binding);
+		}
 	}
+	else if (binding_version->value < PAD_BINDINGS_VERSION)
+	{
+		/* Version 1 was the old layout: replace it with the Quake one. */
+		for (unsigned i = 0; i < PAD_KEYS; i++)
+		{
+			Key_SetBinding(pad_keys[i].key, pad_keys[i].binding);
+			if (pad_keys[i].alt_key)
+				Key_SetBinding(pad_keys[i].alt_key, pad_keys[i].alt_binding);
+		}
+	}
+	Cvar_SetValue("of_pad_bindings", PAD_BINDINGS_VERSION);
 }
 
 void
@@ -338,7 +393,7 @@ IN_Shutdown(void)
 void
 In_FlushQueue(void)
 {
-	pad_key_events(0, prev_buttons);
+	pad_key_events(0);
 	pad_suppressed = pad.buttons & ~OF_BTN_START;
 	prev_buttons = pad.buttons & OF_BTN_START;
 	pad_dest = cls.key_dest;
@@ -348,7 +403,6 @@ void
 IN_Update(void)
 {
 	uint32_t buttons;
-	uint32_t changed;
 
 	of_input_poll();
 	of_input_state(0, &pad);
@@ -371,14 +425,11 @@ IN_Update(void)
 	pad_check_destination(buttons);
 	edge_key(buttons, buttons ^ prev_buttons, OF_BTN_START, K_ESCAPE);
 	pad_check_destination(buttons);
-	uint32_t reported = buttons & ~pad_suppressed;
-	changed = reported ^ prev_buttons;
-	pad_key_events(reported, changed);
+	pad_key_events(buttons);
 	/* A menu callback can close the menu during the button events above. */
 	pad_check_destination(buttons);
-	uint32_t final = buttons & ~pad_suppressed;
-	pad_key_events(final, final ^ reported);
-	prev_buttons = final;
+	pad_key_events(buttons);
+	prev_buttons = buttons & ~pad_suppressed;
 }
 
 static int

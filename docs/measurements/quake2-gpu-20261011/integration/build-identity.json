@@ -1,7 +1,0 @@
-{
-  "repository_elf": "/home/alberto/Repos/Quake2/.obj/quake2-gpu-20261011/app.elf",
-  "candidate_elf": "/tmp/quake2-gpu-20261011/world-leaf-v6.elf",
-  "sha256": "53b6d47a4afe7fc4dcb550e5f1fcfb8b9f4b6a30a81189d96eeacf4baddac50e",
-  "byte_identical": true,
-  "bytes": 1772484
-}

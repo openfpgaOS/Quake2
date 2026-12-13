@@ -1,1 +1,0 @@
-{"pass":true,"cycles":152255,"checks":723153,"pushes":100117,"pops":98933,"simultaneous_push_pop":65261,"pointer_wraps":12294,"safe_queries":47379,"same_word_queries":68908,"same_line_queries":67334,"conservative_hash_aliases":5420,"holding_guard_queries":57695,"pending_commit_pop":5425,"full_queue_cycles":2776,"resets":152,"ring_resets_preserved":446}

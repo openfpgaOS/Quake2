@@ -1,2 +1,0 @@
-{"label": "packing-v1", "workload": "live", "frames": 120, "steady_frames": 100, "cycles_per_frame": 5664872.1, "words_per_frame": 31490.0}
-{"label": "packing-v1", "workload": "sound", "frames": 120, "steady_frames": 100, "cycles_per_frame": 6281261.55, "words_per_frame": 45483.03}

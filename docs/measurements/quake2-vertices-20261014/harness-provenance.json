@@ -1,9 +1,0 @@
-{
-  "previous_bench": "/tmp/quake2-cpu-opt-20261014/bench",
-  "helper_sha256": "c5f5446df34d07ad613d8d13b6130609672e6eb6ace5ea240f3071d49c858163",
-  "prepared_sha256": "14862e8d9f63b0e52d4997f2b5127b87bd934c37fb0457611aac5eb3063fa629",
-  "immutable_shared_input_paths": {
-    "qsim": "/tmp/quake2-gpu-20261011/bench/qsim",
-    "inputs": "/tmp/quake2-gpu-20261011/bench/inputs"
-  }
-}

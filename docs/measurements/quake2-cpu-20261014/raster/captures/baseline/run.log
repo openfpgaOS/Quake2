@@ -1,7 +1,0 @@
-qsim: unhandled linux syscall 34 at pc 104f31ac
-qsim: unhandled linux syscall 34 at pc 104f31ac
-qsim: frame 100  0.85G insns  393 MIPS
-qsim: frame 200  1.10G insns  372 MIPS
-qsim: frame 300  1.39G insns  378 MIPS
-qsim: stop: frame limit
-qsim: 302 frames, 1.396 G insns, 3.8 s wall, 367 MIPS -> /tmp/quake2-cpu-opt-20261014/raster/captures/baseline/out

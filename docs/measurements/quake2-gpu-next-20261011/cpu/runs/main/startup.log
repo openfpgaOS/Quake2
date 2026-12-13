@@ -1,4 +1,0 @@
-qsim: unhandled linux syscall 34 at pc 104f31ac
-qsim: unhandled linux syscall 34 at pc 104f31ac
-qsim: stop: frame limit
-qsim: 20 frames, 0.557 G insns, 2.3 s wall, 244 MIPS -> /tmp/quake2-gpu-next-20261011/cpu/runs/main/startup

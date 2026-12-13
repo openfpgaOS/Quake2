@@ -1,6 +1,0 @@
-Root follow-up to independent review:
-The installer now checks launcher slot2 and the [os] ELF setting. Staged and
-installed data are compared to the originally pinned expected hashes, not a
-fresh source hash. Backup files/receipt are synced before staging live writes.
-Nine temporary-card tests pass, including concurrent source change and failed
-rollback disclosure. Power-loss atomicity is not claimed. No SD writes occurred.

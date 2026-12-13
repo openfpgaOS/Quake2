@@ -1,4 +1,0 @@
-make: Entering directory '/tmp/quake2-gpu-20261011/diagnostic-qsim'
-cc -O2 -g -march=native -std=gnu11 -Wall -Wextra -Wno-unused-label -fno-strict-aliasing -ffp-contract=off -fno-fast-math -fno-math-errno -c -o build/qsim/gpu.o gpu.c
-cc -O2 -g -march=native -std=gnu11 -Wall -Wextra -Wno-unused-label -fno-strict-aliasing -ffp-contract=off -fno-fast-math -fno-math-errno -o qsim build/qsim/cpu.o build/qsim/fpu.o build/qsim/cache.o build/qsim/prof.o build/qsim/qelf.o build/qsim/lint.o build/qsim/gpu.o build/qsim/app.o build/qsim/env.o build/qsim/main.o -lm
-make: Leaving directory '/tmp/quake2-gpu-20261011/diagnostic-qsim'

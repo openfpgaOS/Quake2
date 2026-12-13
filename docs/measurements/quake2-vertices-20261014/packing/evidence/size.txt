@@ -1,3 +1,0 @@
-   text	   data	    bss	    dec	    hex	filename
-1219468	  99436	9790880	11109784	 a98598	/tmp/quake2-vertices-20261014/baseline-obj/app.elf
-1219404	  99436	9790880	11109720	 a98558	/tmp/quake2-vertices-20261014/packing/export/app.elf

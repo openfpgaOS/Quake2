@@ -1,6 +1,0 @@
-{
-  "src/quake2/openfpga/of_gl1.c": {
-    "before": "8fc017db0b4fcfba83a3c1eb154009b6b173557b566dbb2d72f26ce3f2f90d5c",
-    "after": "9daf5977fb0fbf037248faea79e50a273fa9bb64e122ec259e196a55f5824fa2"
-  }
-}

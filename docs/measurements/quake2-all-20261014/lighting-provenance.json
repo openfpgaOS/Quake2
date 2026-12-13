@@ -1,6 +1,0 @@
-{
-  "source": "/home/alberto/Repos/openfpgaCore/tools/experiments/quake2_native_followup_20261012/app/variants/optimized",
-  "copied_test_sha256": "612ab77299294ed997c79b6f956c26d14521016483f8df27157859e422f3b10f",
-  "transfer_patch_sha256": "8c7921a725ecea565041270c7d2d2f80122a8f29c76436ccfbcefc074921281f",
-  "note": "Lighting hunks only; all other changes from sibling omitted."
-}

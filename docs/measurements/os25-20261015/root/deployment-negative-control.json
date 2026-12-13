@@ -1,8 +1,0 @@
-{
-  "passed": true,
-  "negative_control_rejected": true,
-  "exit_code": 1,
-  "reason": "Reintroducing unhandled temporary cleanup prevents continued rollback; focused regression detects the failure.",
-  "control_sha256": "86ac3868b8df46f710721da46ac5e0888ce01c74adc8622534c2ac32fb92960d",
-  "log": "/tmp/os25-games-20261015/deployment-negative/run.log"
-}

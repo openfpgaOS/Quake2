@@ -1,1 +1,0 @@
-{"pass":true,"cycles":196298,"checks":477748,"reads":2017,"writes":2473,"downstream_reads":1814,"ar_while_posted":1678,"same_line_posted_ar":168,"aw_priority_cycles":79,"write_stall_cycles":56320,"partial_writes":9092,"flushes":26,"local_reset_with_posted_write":1}

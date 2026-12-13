@@ -1,6 +1,0 @@
-{
-  "passed": true,
-  "exit_code": 1,
-  "stderr": "Traceback (most recent call last):\n  File \"/home/alberto/Repos/Quake2/tools/experiments/os25_20261015/quake/check_gate.py\", line 71, in <module>\n    main()\n    ~~~~^^\n  File \"/home/alberto/Repos/Quake2/tools/experiments/os25_20261015/quake/check_gate.py\", line 65, in main\n    result = check(args.gate)\n  File \"/home/alberto/Repos/Quake2/tools/experiments/os25_20261015/quake/check_gate.py\", line 27, in check\n    assert summary['memory_coherency']['hazards'] == 0, key\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: A/demo1.lazy-lint\n",
-  "scope": "Unmodified racy baseline must fail strict validation; not a deliberately mutated fix."
-}

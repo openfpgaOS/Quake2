@@ -1,1 +1,0 @@
-PASS: 40000 direct particle billboards exactly match staged geometry, UVs, RGB, alpha, clipping, ordering, padded strides and state restoration

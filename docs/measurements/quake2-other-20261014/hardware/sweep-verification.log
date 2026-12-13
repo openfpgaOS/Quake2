@@ -1,8 +1,0 @@
-{
-  "passed": true,
-  "all30_attempted": true,
-  "selected_seed": 16,
-  "fmax_mhz": 90.69,
-  "configured_mhz": 100,
-  "timing_closed_at_configured_100_mhz": false
-}

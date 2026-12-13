@@ -4,7 +4,7 @@
         "metadata": {
             "platform_ids": ["quake2"],
             "shortname": "quake2",
-            "description": "quake2 on openfpgaOS",
+            "description": "Quake II on openfpgaOS",
             "author": "thinkelastic",
             "url": "",
             "version": "1.0.3",

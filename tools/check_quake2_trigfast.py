@@ -15,7 +15,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-MUSL = Path("/home/alberto/Repos/openfpgaCore/src/firmware/musl/build/musl-1.2.5")
+# musl 1.2.5 sources: OF_MUSL_SRC, or the openfpgaCore checkout next to this one.
+MUSL = Path(os.environ.get("OF_MUSL_SRC",
+                           ROOT.parent / "openfpgaCore/src/firmware/musl/build/musl-1.2.5"))
 FILES = ("sinf.c", "cosf.c", "__sindf.c", "__cosdf.c", "__rem_pio2f.c",
          "__rem_pio2_large.c")
 SHIM = r"""#include <float.h>

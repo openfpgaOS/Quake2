@@ -35,7 +35,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 QSIM = ROOT / "build/qsim-os30/qsim"
-PAK = Path(os.environ.get("Q2_DEMO_PAK", "/home/alberto/Repos/openfpgaCore/docs/measurements/quake2-optimize-20261008/demo-screen-v2/data/pak0.pak"))
+# The measured demo pak: Q2_DEMO_PAK, or the frozen copy in the openfpgaCore
+# checkout next to this one.
+PAK = Path(os.environ.get("Q2_DEMO_PAK", ROOT.parent / "openfpgaCore/docs/measurements/quake2-optimize-20261008/demo-screen-v2/data/pak0.pak"))
 MHZ = 95.0
 WARMUP = 20
 

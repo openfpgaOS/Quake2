@@ -12,14 +12,9 @@ releases/
 src/tools/phdp/phdp
 src/tools/phdp/phdpd
 
-# Approved app is an intentional release input; other ELFs remain generated.
-!/release/approved-os30/app.elf
+# mister platform: compiled host tool (rebuilt on demand from mkimage.c)
+src/sdk/platforms/mister/.mkimage
+
 # Python build and check caches.
 __pycache__/
 *.py[cod]
-
-# Historical generated payloads stay local; exact hashes/member inventory:
-# docs/preserved-generated-artifacts-20261014.json
-/docs/measurements/quake2-physical-regression-20261014/original-package/quake2-other-experimental-update.zip
-/docs/measurements/quake2-cpu-20261014/raster/outputs.tar.gz
-/docs/measurements/quake2-vertices-20261014/raster/outputs.tar.gz

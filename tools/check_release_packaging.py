@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise Pocket ZIPs and release uploads with an offline GitHub CLI fixture."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -114,6 +115,11 @@ def pocket_layout(fixture):
         assert not any(p.lower().endswith(".wad") or p.endswith("stale.ini") for p in names)
         assert z.read("Assets/doom/ThinkElastic.doom/Mod/Doom2.json") == b"mod launcher"
         assert z.read("Assets/doom/common/doom.elf") == b"doom.elf"
+        instructions = z.read("INSTALL.txt")
+        assert b"Bundled component notice: LICENSE" in instructions
+        assert b"Apache License" in instructions
+        assert b"Bundled component notice: musl/COPYRIGHT" in instructions
+        assert b"musl as a whole is licensed" in instructions
     assert (bundle / "Assets/doom/common/private.wad").read_text() == "private game data"
 
 
@@ -171,16 +177,71 @@ def mister_missing(fixture):
     assert not fixture.capture.exists()
 
 
+
+def image_fixture(fixture):
+    dist = fixture.root / "dist/doom"
+    metadata = json.loads(fixture.metadata)
+    metadata["core"]["cores"] = [
+        {"name": "os25", "id": 0, "filename": "os25.rbf_r"},
+        {"name": "os20", "id": 1, "filename": "os20.rbf_r"},
+    ]
+    write(dist / "Cores/ThinkElastic.doom/core.json", json.dumps(metadata))
+    write(dist / "Assets/doom/common/doom.ini", "ELF=doom.elf")
+    write(dist / "Platforms/doom.json", "{}")
+    write(fixture.root / "app.elf", "fixture app")
+    manifest = []
+    for name in ("os25.rbf_r", "os20.rbf_r", "loader.bin", "os.bin"):
+        path = fixture.root / "runtime/pocket" / name
+        write(path, name)
+        manifest.append(hashlib.md5(path.read_bytes()).hexdigest() + "  ./pocket/" + name)
+    write(fixture.root / "runtime/MANIFEST", "\n".join(manifest) + "\n")
+    return dist
+
+
+def run_image(fixture, dist):
+    return subprocess.run([
+        "bash", str(ROOT / "src/sdk/platforms/pocket/image.sh"), "doom",
+        str(fixture.root / "app.elf"), str(fixture.root), str(dist)],
+        env=dict(fixture.env, VARIANT=""), capture_output=True, text=True)
+
+
+def image_variants(fixture):
+    dist = image_fixture(fixture)
+    result = run_image(fixture, dist)
+    assert result.returncode == 0, result.stdout + result.stderr
+    core = fixture.root / "build/pocket/doom/Cores/ThinkElastic.doom"
+    for name in ("os25.rbf_r", "os20.rbf_r", "loader.bin"):
+        assert (core / name).read_text() == name
+    assets = fixture.root / "build/pocket/doom/Assets/doom/common"
+    assert (assets / "os.bin").read_text() == "os.bin"
+    assert (assets / "doom.elf").read_text() == "fixture app"
+
+
+def image_missing_secondary(fixture):
+    dist = image_fixture(fixture)
+    (fixture.root / "runtime/pocket/os20.rbf_r").unlink()
+    result = run_image(fixture, dist)
+    assert result.returncode != 0 and "runtime/os20.rbf_r missing" in result.stdout
+
+
+def image_mismatched_secondary(fixture):
+    dist = image_fixture(fixture)
+    write(fixture.root / "runtime/pocket/os20.rbf_r", "wrong runtime")
+    result = run_image(fixture, dist)
+    assert result.returncode != 0 and "does not match runtime/MANIFEST" in result.stdout
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release-script", type=Path, default=ROOT / "scripts/release.sh")
     parser.add_argument("--package-script", type=Path, default=ROOT / "src/sdk/platforms/pocket/package.sh")
     args = parser.parse_args()
     failures = 0
-    for check in (pocket_layout, pocket_upload, pocket_stale_db, sdk_upload, mister_upload, mister_collision, mister_missing):
+    for check in (pocket_layout, pocket_upload, pocket_stale_db, sdk_upload, mister_upload, mister_collision, mister_missing,
+                  image_variants, image_missing_secondary, image_mismatched_secondary):
         with tempfile.TemporaryDirectory(prefix="doom-package-") as tmp:
             try:
-                check(Fixture(Path(tmp) / "repo with spaces", args.release_script.resolve(), args.package_script.resolve()))
+                check(Fixture(Path(tmp) / "repo with spaces and 'quotes'", args.release_script.resolve(), args.package_script.resolve()))
                 print("PASS:", check.__name__)
             except (AssertionError, subprocess.CalledProcessError) as error:
                 failures += 1

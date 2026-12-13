@@ -1,12 +1,12 @@
 # Getting Started
 
-Build games for the Analogue Pocket in C or C++. Five minutes from clone to running code.
+Build games for the Analogue Pocket and MiSTer in C or C++. Five minutes from clone to running code.
 
 ## 1. Clone
 
 ```bash
-git clone https://github.com/openfpgaOS/openfgpaSDK.git
-cd openfgpaSDK
+git clone https://github.com/openfpgaOS/openfpgaSDK.git
+cd openfpgaSDK
 ```
 
 ## 2. Setup
@@ -59,6 +59,8 @@ make copy
 
 Auto-detects the SD card, copies the openfpgaOS runtime + your app, and creates the right directory structure. Eject, boot the Pocket, and your app appears in the menu.
 
+Have a MiSTer instead? `make copy TARGET=mister` pushes the same build over the network — see [Multiplatform](#multiplatform) below.
+
 ## 6. Test on desktop (optional)
 
 If you have SDL2 installed:
@@ -77,7 +79,7 @@ Same code, runs in a window on your computer. Useful for quick iteration.
 After `make core`, your app directory looks like:
 
 ```
-openfgpaSDK/
+openfpgaSDK/
 ├── src/
 │   ├── mygame/              ← YOUR code
 │   │   ├── Makefile
@@ -86,8 +88,9 @@ openfgpaSDK/
 │   ├── sdk/                 ← SDK (don't edit)
 │   │   ├── include/         ← openfpgaOS API (of.h, of_video.h, ...)
 │   │   ├── musl/            ← bundled musl C library + linker script
-│   │   ├── platforms/       ← platform templates & copy scripts
-│   │   │   └── pocket/      ← Analogue Pocket target
+│   │   ├── platforms/       ← platform packaging & deploy scripts
+│   │   │   ├── pocket/      ← Analogue Pocket target
+│   │   │   └── mister/      ← MiSTer target
 │   └── apps/                ← bundled demo apps (reference code)
 ├── dist/sdk/                ← SDK core configs (SDK-owned, auto-deployed)
 ├── runtime/                 ← FPGA bitstream, OS binary, loader
@@ -112,8 +115,9 @@ From `src/mygame/`:
 | Command | What it does |
 |---------|-------------|
 | `make` | Build `mygame.elf` |
-| `make debug` | Build, push via UART, stream console |
+| `make debug` | Build, push via UART, stream console (Pocket-only) |
 | `make copy` | Copy to Pocket SD card |
+| `make copy TARGET=mister` | Push to a MiSTer over the network |
 | `make package` | Create distributable ZIP |
 | `make test` | Test on desktop (SDL2) |
 | `make clean` | Remove build artifacts |
@@ -126,21 +130,22 @@ This is the only config file you edit. It maps your app's files to data slots:
 {
     "instance": {
         "magic": "APF_VER_1",
-        "variant_select": { "id": 666, "select": false },
         "data_slots": [
             { "id": 1, "filename": "os.bin" },
-            { "id": 2, "filename": "mygame.elf" },
+            { "id": 2, "filename": "mygame.ini" },
+            { "id": 3, "filename": "mygame.elf" },
             { "id": 10, "filename": "mygame.sav" }
         ]
     }
 }
 ```
 
-To add data files (up to 4), add entries for slots 3-6:
+To add data files (up to 3), add entries for slots 4-6 (slot 2 is the app
+`.ini`, slot 3 is your ELF):
 
 ```json
-{ "id": 3, "filename": "music.mod" },
-{ "id": 4, "filename": "sprites.dat" }
+{ "id": 4, "filename": "music.mod" },
+{ "id": 5, "filename": "sprites.dat" }
 ```
 
 Place the data files in your app directory alongside `main.c`. They get copied to the SD card automatically.
@@ -190,14 +195,14 @@ See [README.md](README.md) for the full API reference.
 
 ## Multiplatform
 
-Apps target a platform. The default is `pocket` (Analogue Pocket). Platform-specific logic — copy scripts, directory layout, JSON format — lives in `src/sdk/platforms/<target>/`.
+Apps build once and run on two platforms: the Analogue Pocket and MiSTer (DE10-Nano / SuperStation One). The same `mygame.elf` runs unchanged on both — only the deploy step differs. Platform-specific logic — copy scripts, packaging, disk-image building — lives in `src/sdk/platforms/<target>/`.
 
 ```bash
-make core --target pocket     # Analogue Pocket (default)
-# make core --target mister   # MiSTer (coming soon)
+make copy                     # Analogue Pocket SD card (default)
+make copy TARGET=mister       # push the same build to a MiSTer over the network
 ```
 
-Your C code is the same across all platforms. Only the copy and packaging differ.
+See the [Multiplatform section in README.md](README.md#multiplatform) for the MiSTer quickstart.
 
 ## Updating the SDK
 

@@ -107,8 +107,6 @@ all: help
 
 # ── Help ─────────────────────────────────────────────────────────────
 help:
-	@printf "Approved Pocket release: make approved-verify / approved-rebuild / approved-export\n"
-	@printf "The following generic SDK commands operate on the development tree.\n\n"
 	@printf "$(C_LOGO)"
 	@echo "           ___  ___  ___ ___"
 	@echo "          / _ \\/ _ \\/ -_) _ \\"
@@ -319,10 +317,6 @@ endif
 #                 Doom's first per-core release off the legacy v1.1.x series)
 #   PUBLISH=1     publish a live release instead of a draft
 release:
-ifeq ($(TARGET):$(CORE),pocket:quake2)
-	@printf "Pocket Quake2 live sources are developmental. Use make approved-export for the pinned release component.\n"
-	@exit 1
-endif
 	@test -n "$(CORE)" || { \
 		printf "Usage: make release CORE=<name> [PREV=<tag>] [PUBLISH=1]\n"; \
 		exit 1; \
@@ -405,20 +399,3 @@ distclean: clean
 	rm -rf releases
 
 .PHONY: all help setup core build debug test copy package release push tools clean distclean
-
-# Reproducible approved Pocket app: does not use the development source/SDK.
-APPROVED_OUTPUT ?= build/releases/quake2-approved-os30.zip
-APPROVED_BUILD ?= build/approved-os30-rebuild
-approved-verify:
-	python3 release/approved-os30/release.py verify
-approved-rebuild:
-	python3 release/approved-os30/release.py rebuild "$(APPROVED_BUILD)"
-approved-export:
-	python3 release/approved-os30/release.py export "$(APPROVED_OUTPUT)" $(if $(APPROVED_CORE),--core "$(APPROVED_CORE)",)
-.PHONY: approved-verify approved-rebuild approved-export
-
-APPROVED_POCKET_OUTPUT ?= build/releases/quake2-approved-pocket.zip
-approved-package:
-	@test -n "$(APPROVED_CORE)" || { printf "Set APPROVED_CORE to the verified I64 os30.rbf_r.\n"; exit 1; }
-	python3 release/approved-os30/release.py package "$(APPROVED_POCKET_OUTPUT)" --core "$(APPROVED_CORE)"
-.PHONY: approved-package

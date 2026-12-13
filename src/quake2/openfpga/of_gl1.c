@@ -568,7 +568,12 @@ ofgl_clear_fb565(void)
 static void
 ofgl_acquire(void)
 {
-	int next = of_video_acquire_next(ofgl_flip_index, ofgl_flip_fence);
+	int next;
+
+	/* The kernel's fence wait does not pump the SDK software queue; this is
+	 * also the frame point where the queue may switch on or off. */
+	OFQ2_QueueFrame();
+	next = of_video_acquire_next(ofgl_flip_index, ofgl_flip_fence);
 
 	if (next < 0 || next > 2)
 	{

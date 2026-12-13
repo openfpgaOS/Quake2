@@ -10,7 +10,33 @@
 /* Keep the transport flush shared instead of expanding its CPU-ring/DMA
  * paths into every hot submission caller. Other SDK users keep the default. */
 #define OF_GPU_FLUSH_INLINE __attribute__((noinline))
+/* Software GPU queue in AUTO mode: of_gpu.h stages commands through an SDRAM
+ * FIFO while the ring keeps filling and writes the ring directly while it
+ * does not, switching only at the frame boundary (OFQ2_QueueFrame).  The
+ * queue holds 16,384 words (64 KB) and is pumped in 1,024-word batches, as
+ * in the Half-Life port.  Test builds may override this with a private
+ * of_gpu_queue_cfg.h next to this file. */
+#if !defined(OF_PC) && defined(__has_include)
+#if __has_include("of_gpu_queue_cfg.h")
+#include "of_gpu_queue_cfg.h"
+#endif
+#endif
+#if !defined(OF_PC) && !defined(OFQ2_NO_GPU_QUEUE)
+#ifndef OF_GPU_SOFT_QUEUE
+#define OF_GPU_SOFT_QUEUE 1
+#endif
+#ifndef OF_GPU_QUEUE_WORDS
+#define OF_GPU_QUEUE_WORDS 16384u
+#endif
+#ifndef OF_GPU_QUEUE_PUMP_WORDS
+#define OF_GPU_QUEUE_PUMP_WORDS 1024u
+#endif
+#ifndef OF_GPU_QUEUE_MODE
+#define OF_GPU_QUEUE_MODE OF_GPU_QUEUE_AUTO
+#endif
+#endif
 #include "of_gpu.h"
+#include "of_timer.h"
 #include "of_texture.h"
 #include "of_video.h"
 
@@ -136,6 +162,65 @@ ofq2_texture_route_sdram(void)
 	}
 }
 
+/* Software-queue timer pump (1 kHz kernel timer; nothing else in the port
+ * uses the timer callback).  Registered only while the queue is on. */
+static int ofq2_queue_timer_on;
+static void
+ofq2_queue_tick(void)
+{
+	of_gpu_queue_tick();
+}
+static void
+ofq2_queue_timer_start(void)
+{
+	if (of_gpu_queue_active() && !ofq2_queue_timer_on)
+	{
+		of_timer_set_callback(ofq2_queue_tick, 1000);
+		ofq2_queue_timer_on = 1;
+	}
+}
+static void
+ofq2_queue_timer_stop(void)
+{
+	if (ofq2_queue_timer_on)
+	{
+		of_timer_stop();
+		ofq2_queue_timer_on = 0;
+	}
+}
+
+/* Frame boundary, before of_video_acquire_next(): puts every staged command
+ * in the GPU ring (the kernel's flip-fence wait does not pump the queue) and
+ * lets AUTO switch the queue on or off for the next frame. */
+void
+OFQ2_QueueFrame(void)
+{
+	if (ofq2_ready)
+	{
+#if defined(OFQ2_QUEUE_STRESS) && defined(OF_GPU_QUEUE_MODE)
+		/* Ordering test: force a switch every OFQ2_QUEUE_STRESS frames. */
+		static unsigned frames;
+		if (++frames % OFQ2_QUEUE_STRESS == 0)
+			of_gpu_queue_set_mode(of_gpu_queue_active() ? OF_GPU_QUEUE_OFF : OF_GPU_QUEUE_ON);
+#endif
+#if defined(OFQ2_QUEUE_TEST_AUTO) && defined(OF_GPU_QUEUE_MODE)
+		/* Policy test: start in the build's mode (e.g. ON), then hand over to AUTO. */
+		{
+			static int handed;
+			if (!handed)
+			{
+				handed = 1;
+				of_gpu_queue_set_mode(OF_GPU_QUEUE_AUTO);
+			}
+		}
+#endif
+		if (of_gpu_queue_frame())
+			ofq2_queue_timer_start();
+		else
+			ofq2_queue_timer_stop();
+	}
+}
+
 int
 OFQ2_Init(int fb_stride)
 {
@@ -156,6 +241,7 @@ OFQ2_Init(int fb_stride)
 	}
 
 	of_gpu_init();
+	ofq2_queue_timer_start();
 
 	/* of_gpu_init() soft-resets the GPU, clearing the hardware
 	 * tri_state_valid latch; mirror that on the port side so the first
@@ -440,6 +526,7 @@ OFQ2_Shutdown(void)
 		OFQ2_Finish();
 		ofq2_texture_route_sdram();
 		of_gpu_shutdown();
+		ofq2_queue_timer_stop();
 	}
 
 	ofq2_ready = false;

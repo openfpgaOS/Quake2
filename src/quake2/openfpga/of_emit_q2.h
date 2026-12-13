@@ -228,6 +228,7 @@ void OFQ2_Kick(void);
 /* Publish immediately; leaves pending work for the existing Finish barriers. */
 void OFQ2_KickNow(void);
 void OFQ2_Finish(void);
+void OFQ2_QueueFrame(void);
 void OFQ2_PrepareForCPU(void);
 void OFQ2_TextureCacheFlush(void);
 

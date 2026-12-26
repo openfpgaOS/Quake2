@@ -2,7 +2,7 @@
 
 A native port of id Software's **Quake II** (1997) to the
 [Analogue Pocket](https://www.analogue.co/pocket), built on the
-[openfpgaOS SDK](https://github.com/openfpgaOS/openfpgaSDK) 1.0. The engine is
+[openfpgaOS SDK](https://github.com/openfpgaOS/openfpgaSDK) 1.1. The engine is
 [Yamagi Quake II](https://github.com/yquake2/yquake2). Game logic runs on the
 RISC-V soft CPU, and the openfpgaOS os30 GPU draws the world, models and
 effects as hardware triangles. Sound effects play on the 32-voice hardware
@@ -20,6 +20,9 @@ Game data is **not** included. Use the files from your own copy of Quake II.
    them.
 
 The core appears under **openFPGA → Quake II**.
+
+The memory runs at 142.5 MHz, which has only been tested on one Pocket. See the
+release notes if the game crashes or shows picture errors.
 
 ## Controls
 

@@ -58,6 +58,12 @@ precedence = "override"
 SPDX-FileCopyrightText = "Third-party tracker modules / MIDI songs; rights belong to their respective composers"
 SPDX-License-Identifier = "LicenseRef-ThirdParty-Media"
 
+[[annotations]]
+path = "dist/quake2/Platforms/_images/quake2.bin"
+precedence = "override"
+SPDX-FileCopyrightText = "Drawn after the Quake II cover art; Quake II artwork and trademarks belong to id Software"
+SPDX-License-Identifier = "LicenseRef-ThirdParty-Media"
+
 # ===== FatFs (vendored, pristine — ChaN R0.15a) =============================
 [[annotations]]
 path = "src/sdk/platforms/mister/fatfs/**"

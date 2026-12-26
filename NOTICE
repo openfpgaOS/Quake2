@@ -27,6 +27,11 @@ and the LICENSES/ directory.
     Third-party tracker music modules of unverified provenance. See
     LICENSES/LicenseRef-ThirdParty-Media.txt.
 
+* dist/quake2/Platforms/_images/quake2.bin
+    Pocket platform image drawn after the Quake II cover art. Quake II artwork
+    and trademarks belong to id Software. See
+    LICENSES/LicenseRef-ThirdParty-Media.txt.
+
 * runtime/ap_core.sof, runtime/bitstream.rbf_r, runtime/os.bin,
   runtime/loader.bin (and packaged copies under dist/)
     Prebuilt openfpgaOS FPGA bitstream and OS binaries. The synthesized

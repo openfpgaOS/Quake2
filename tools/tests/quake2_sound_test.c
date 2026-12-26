@@ -2,8 +2,6 @@
 #include "../../src/quake2/src/client/sound/sound.c"
 #include <assert.h>
 
-short LittleShort(short value) { return value; }
-
 static void check_volume(const byte *data, int count, int width)
 {
 	double expected = 0, actual;

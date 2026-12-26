@@ -139,6 +139,37 @@ R_SetAliasDrawBounds(const entity_t *entity, const vec3_t move,
 }
 #endif
 
+#ifdef YQ2_OPENFPGA
+/* The backend declined to draw a model from its frames (of_alias.h): make the
+ * arrays that the general path reads. */
+static const float *
+R_ExpandAliasPose(const of_alias_pose_t *pose)
+{
+	const of_alias_mesh_t *mesh = pose->mesh;
+	const dtrivertx_t *verts = (const dtrivertx_t *)pose->front;
+	byte *out = gl_buf.clr;
+	for (int i = 0; i < pose->num_xyz; i++)
+	{
+		const byte *v = pose->front + 4 * i, *ov = pose->back + 4 * i;
+		for (int k = 0; k < 3; k++)
+			s_lerped[i][k] = pose->move[k] + ov[k] * pose->backv[k] + v[k] * pose->frontv[k];
+	}
+	for (int k = 0; k < mesh->numverts; k++, out += 4)
+	{
+		float l = pose->shadedots[verts[mesh->vertices[k].xyz].lightnormalindex];
+		for (int i = 0; i < 3; i++)
+		{
+			int idx = l * pose->shadelight[i] * 255;
+			idx = Q_clamp(idx, 0, 255);
+			if (pose->minlight) idx = pose->minlight[idx];
+			out[i] = pose->gamma[idx];
+		}
+		out[3] = pose->alpha;
+	}
+	return s_lerped[0];
+}
+#endif
+
 /*
  * Interpolates between two frames and origins
  */
@@ -202,6 +233,34 @@ R_DrawAliasFrameLerp(entity_t *currententity, const model_t *model, dmdl_t *pali
 		frontv[i] = frontlerp * frame->scale[i];
 		backv[i] = backlerp * oldframe->scale[i];
 	}
+
+#ifdef YQ2_OPENFPGA
+	if (model->of_alias && !(currententity->flags &
+		(RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE | RF_SHELL_DOUBLE | RF_SHELL_HALF_DAM)))
+	{
+		static of_alias_pose_t pose; /* read by R_ApplyGLBuffer */
+		pose.front = (const uint8_t *)v; pose.back = (const uint8_t *)ov;
+		VectorCopy(move, pose.move);
+		VectorCopy(frontv, pose.frontv);
+		VectorCopy(backv, pose.backv);
+		pose.shadedots = shadedots;
+		VectorCopy(shadelight, pose.shadelight);
+		pose.minlight = gl_state.minlight_set ? minlight : NULL;
+		pose.gamma = gammatable;
+		pose.rgb565 = R_LightTables565();
+		pose.num_xyz = paliashdr->num_xyz;
+		pose.alpha = (byte)(alpha * 255);
+		pose.expand = R_ExpandAliasPose;
+		pose.mesh = model->of_alias;
+		if (R_BufferAliasPose(model->of_alias, &pose))
+		{
+			/* R_DrawAliasShadow needs the positions. */
+			if (gl_shadows->value) R_ExpandAliasPose(&pose);
+			R_SetAliasDrawBounds(currententity, move, frontv, backv);
+			return;
+		}
+	}
+#endif
 
 	lerp = s_lerped[0];
 

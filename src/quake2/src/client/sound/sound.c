@@ -439,6 +439,35 @@ S_GetStatistics(const byte *data, int sound_length, int width, int channels,
 	}
 }
 
+#ifdef YQ2_OPENFPGA
+static qboolean s_load_statistics;
+
+/*
+ * Loudness, attack and fade of a loaded sound, for the soundlist command:
+ * reads the file again into a second copy and keeps only the numbers.
+ */
+static void
+S_AddStatistics(sfx_t *s)
+{
+	sfx_t again = *s;
+
+	again.cache = NULL;
+	s_load_statistics = true;
+	S_LoadSound(&again);
+	s_load_statistics = false;
+
+	if (again.cache)
+	{
+		s->cache->volume = again.cache->volume;
+		s->cache->begin = again.cache->begin;
+		s->cache->end = again.cache->end;
+		s->cache->attack = again.cache->attack;
+		s->cache->fade = again.cache->fade;
+		Z_Free(again.cache);
+	}
+}
+#endif
+
 /*
  * Loads one sample into memory
  */
@@ -526,12 +555,18 @@ S_LoadSound(sfx_t *s)
 		s->is_silenced_muzzle_flash = true;
 	}
 
-	S_GetVolume(data + info.dataofs, info.samples,
-		info.width, &sound_volume);
+#ifdef YQ2_OPENFPGA
+	/* Nothing but the soundlist command shows these: there is no rumble here. */
+	if (s_load_statistics)
+#endif
+	{
+		S_GetVolume(data + info.dataofs, info.samples,
+			info.width, &sound_volume);
 
-	S_GetStatistics(data + info.dataofs, info.samples,
-		info.width, info.channels, sound_volume, &begin_length, &end_length,
-		&attack_length, &fade_length);
+		S_GetStatistics(data + info.dataofs, info.samples,
+			info.width, info.channels, sound_volume, &begin_length, &end_length,
+			&attack_length, &fade_length);
+	}
 
 #if USE_OPENAL
 	if (sound_started == SS_OAL)
@@ -556,6 +591,10 @@ S_LoadSound(sfx_t *s)
 		}
 	}
 
+#ifdef YQ2_OPENFPGA
+	/* SDL_Cache may have made the file's buffer the cached sound. */
+	if ((byte *)s->cache != data)
+#endif
 	FS_FreeFile(data);
 	return sc;
 }
@@ -1565,6 +1604,9 @@ S_SoundList(void)
 
 		if (sc)
 		{
+#ifdef YQ2_OPENFPGA
+			S_AddStatistics(sfx);
+#endif
 			size = sc->length * sc->width * (sc->stereo + 1);
 			total += size;
 			Com_Printf("%s(%2db) %8i(%d ch) %s %2.1f dB %.1fs:%.1f..%.1f..%.1f..%.1f\n",

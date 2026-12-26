@@ -32,6 +32,7 @@
 
 static void state_exact(void)
 {
+    randk_rewind(); /* numbers are made a cache line at a time */
     assert(j == ref_j && carry == ref_carry && cng == ref_cng);
     assert(ref_xs == 0);
     assert(!memcmp(QARY, ref_QARY, sizeof(QARY)));

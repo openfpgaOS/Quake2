@@ -781,7 +781,8 @@ FS_LoadFile(const char *path, void **buffer)
 		return size;
 	}
 
-	buf = Z_Malloc(size);
+	/* FS_Read fills all of it or ends in an error. */
+	buf = Z_MallocUncleared(size);
 	*buffer = buf;
 
 	FS_Read(buf, size, f);

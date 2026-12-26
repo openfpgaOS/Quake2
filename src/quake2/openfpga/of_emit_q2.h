@@ -171,6 +171,8 @@ typedef struct ofq2_tri_state_s {
 #define OFQ2_CAP_LIGHTMAP         (1u << 23)
 /* Material shader (0x69, status bit 21; OS30_SHADER cores only). */
 #define OFQ2_CAP_SHADER           (1u << 24)
+/* 0x60 control bit 6: one colour mixed over every pixel (status bit 22). */
+#define OFQ2_CAP_TINT             (1u << 25)
 
 /* Mirror of of_gpu_shader_t (of_gpu_shader.h): per pixel
  *   c = texel (times the vertex colour unless RAW)
@@ -232,6 +234,10 @@ int OFQ2_DrawCommandList(const uint32_t *words, unsigned count);
  * alpha no longer needs a new 0x4A surface state. Returns 0 without the cap. */
 int OFQ2_SetBlendAlpha(int alpha);
 void OFQ2_SetFragment2D(void);
+/* Mix an RGB565 colour over every pixel of the 3D draws from here on, as a
+ * blended rectangle with this alpha over the finished view would. Alpha 0
+ * ends it; 2D draws never get it. Returns 0 without OFQ2_CAP_TINT. */
+int OFQ2_SetTint(uint16_t rgb, int alpha);
 void OFQ2_RestoreFragment(void);
 /* Arm any 0x60 control (OF_GPU_FRAG_* layout: blend[2:0], depth function
  * [5:3] in GL order, enable[7], alpha[15:8]) for the following 3D draws;
@@ -256,6 +262,10 @@ int OFQ2_DrawGeometryFan(const uint32_t *vertices, unsigned count, unsigned cull
 #define OFQ2_WIDE_BATCH_TRIANGLES 64u
 uint32_t *OFQ2_WideBatchBegin(unsigned count, unsigned triangle_count);
 void OFQ2_WideBatchCommit(void);
+/* The same with triangles from a command list (OFQ2_DrawCommandList), which
+ * needs OFQ2_CAP_INDEXED_FETCH. */
+uint32_t *OFQ2_WideListBegin(unsigned count);
+void OFQ2_WideListCommit(const uint32_t *list, unsigned words);
 
 /* Eight words per changed slot: slot, clip X/Y/W, S/T, RGB565, depth.
  * The packed index word includes the two hardware winding-rejection bits. */
@@ -272,6 +282,7 @@ typedef struct {
 	uint8_t rows;		/* 3 (alias) or 5 (world) */
 	uint8_t q29_en;		/* world: Q29-scale the derived planes */
 	uint8_t q29_shift;	/* CPU conservative magnitude shift (0..31) */
+	uint32_t serial;	/* not sent: 0, or a number that names these contents */
 } ofq2_object_state_t;
 
 int OFQ2_Init(int fb_stride);
@@ -286,7 +297,9 @@ void OFQ2_Kick(void);
 /* Publish immediately; leaves pending work for the existing Finish barriers. */
 void OFQ2_KickNow(void);
 void OFQ2_Finish(void);
-void OFQ2_QueueFrame(void);
+void OFQ2_QueueFrame(int drain);
+uint32_t OFQ2_QueueMark(void);
+void OFQ2_QueueDrainTo(uint32_t mark);
 void OFQ2_PrepareForCPU(void);
 void OFQ2_TextureCacheFlush(void);
 
@@ -294,6 +307,8 @@ void OFQ2_TextureCacheFlush(void);
  * of_video_acquire_next(). Call OFQ2_NotifyFlipRetired() once acquire
  * succeeds — the retired flip proves all earlier raster work retired. */
 uint32_t OFQ2_FlipTo(int idx);
+/* Read the completion register once without flushing or pumping the queue. */
+int OFQ2_FlipReached(uint32_t token);
 void OFQ2_NotifyFlipRetired(void);
 
 void OFQ2_CacheClean(const void *addr, uint32_t size);
@@ -409,10 +424,27 @@ int OFQ2_DrawXformTriRGB(const int32_t vx[3], const int32_t vy[3],
  * test). Needs a 0x4A surface state armed; gate on OFQ2_CAP_VERT_TRI_RGB. */
 /* Final 17-word 0x4E payload; all words are required. */
 int OFQ2_DrawVertTriRGBPacked(const uint32_t words[17]);
+/* ... written in place: 18 words, w[0] is set, w[1..17] are the payload. */
+/* Vertices whose number is known only at the end: up to max_count (32), six
+ * words each, and up to max_words words of commands right behind the last
+ * one, which the caller writes too. Commit both numbers. */
+uint32_t *OFQ2_WideVerticesBegin(unsigned max_count, unsigned max_words);
+void OFQ2_WideVerticesCommit(unsigned count, unsigned words);
+/* The command (four words) of OFQ2_SetBlendAlpha for a caller that changes
+ * the alpha within its own packet: w[1] is for alpha 0, add alpha << 8. Set an
+ * alpha the usual way first, and tell which one was the last in the end. */
+void OFQ2_BlendAlphaWords(uint32_t w[4]);
+void OFQ2_BlendAlphaSent(int alpha);
+int OFQ2_VertTriReady(void);
+uint32_t *OFQ2_VertTriBegin(void);
+void OFQ2_VertTriCommit(void);
 int OFQ2_DrawVertTriRGB(const int16_t x[3], const int16_t y[3],
 		const int32_t s[3], const int32_t t[3], const int32_t zi[3],
 		const uint16_t rgb[3], const int32_t depth[3]);
-void OFQ2_ClearRect(uint8_t *dst, int stride, int w, int h, uint8_t color);
+/* color: 8 bits, plus OFQ2_CLEAR_GPU_ONLY (= OF_GPU_CLEAR_GPU_ONLY) for a whole
+ * depth buffer. */
+#define OFQ2_CLEAR_GPU_ONLY 0x100u
+void OFQ2_ClearRect(uint8_t *dst, int stride, int w, int h, uint32_t color);
 
 /* Upload a 64x256 colormap (16 KB) into GPU palookup slot 0-15 so span
  * lists with OFQ2_EMIT_COLORMAP can resolve palookup[light>>16][texel]

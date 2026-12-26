@@ -2,6 +2,8 @@
 #include <assert.h>
 #include "../../src/quake2/src/client/refresh/gl1/gl1_aliascache.c"
 
+void OFGL_FreeAliasPlan(void *plan) { assert(!plan); }
+
 static void vertex(int *dst, int xyz, float s, float t)
 {
 	memcpy(dst, &s, 4); memcpy(dst + 1, &t, 4); dst[2] = xyz;

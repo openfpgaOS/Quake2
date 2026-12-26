@@ -1003,8 +1003,24 @@ SCR_DrawFieldScaled(int x, int y, int color, int width, int value, float factor)
 	SCR_AddDirtyPoint(x, y);
 	SCR_AddDirtyPoint(x + (width * CHARACTER_WIDTH + 2) * factor, y + factor * 24);
 
-	Com_sprintf(num, sizeof(num), "%i", value);
-	l = (int)strlen(num);
+	{
+		/* The digits of value, from the last to the first. */
+		unsigned rest = value < 0 ? 0u - (unsigned)value : (unsigned)value;
+
+		ptr = num + sizeof(num) - 1;
+		*ptr = 0;
+		do
+		{
+			*--ptr = '0' + rest % 10;
+			rest /= 10;
+		}
+		while (rest);
+		if (value < 0)
+		{
+			*--ptr = '-';
+		}
+		l = (int)(num + sizeof(num) - 1 - ptr);
+	}
 
 	if (l > width)
 	{
@@ -1012,8 +1028,6 @@ SCR_DrawFieldScaled(int x, int y, int color, int width, int value, float factor)
 	}
 
 	x += (2 + CHARACTER_WIDTH * (width - l)) * factor;
-
-	ptr = num;
 
 	while (*ptr && l)
 	{
@@ -1074,6 +1088,9 @@ SCR_TouchPics(void)
 	}
 }
 
+/* Most words of a layout differ in their first letter. */
+#define TOKEN_IS(word) (token[0] == (word)[0] && !strcmp(token, word))
+
 static void
 SCR_ExecuteLayoutString(char *s)
 {
@@ -1101,49 +1118,49 @@ SCR_ExecuteLayoutString(char *s)
 
 		token = COM_Parse(&s);
 
-		if (!strcmp(token, "xl"))
+		if (TOKEN_IS("xl"))
 		{
 			token = COM_Parse(&s);
 			x = scale * (int)strtol(token, (char **)NULL, 10);
 			continue;
 		}
 
-		if (!strcmp(token, "xr"))
+		if (TOKEN_IS("xr"))
 		{
 			token = COM_Parse(&s);
 			x = viddef.width + scale * (int)strtol(token, (char **)NULL, 10);
 			continue;
 		}
 
-		if (!strcmp(token, "xv"))
+		if (TOKEN_IS("xv"))
 		{
 			token = COM_Parse(&s);
 			x = viddef.width / 2 - scale * 160 + scale * (int)strtol(token, (char **)NULL, 10);
 			continue;
 		}
 
-		if (!strcmp(token, "yt"))
+		if (TOKEN_IS("yt"))
 		{
 			token = COM_Parse(&s);
 			y = scale * (int)strtol(token, (char **)NULL, 10);
 			continue;
 		}
 
-		if (!strcmp(token, "yb"))
+		if (TOKEN_IS("yb"))
 		{
 			token = COM_Parse(&s);
 			y = viddef.height + scale * (int)strtol(token, (char **)NULL, 10);
 			continue;
 		}
 
-		if (!strcmp(token, "yv"))
+		if (TOKEN_IS("yv"))
 		{
 			token = COM_Parse(&s);
 			y = viddef.height / 2 - scale * 120 + scale * (int)strtol(token, (char **)NULL, 10);
 			continue;
 		}
 
-		if (!strcmp(token, "pic"))
+		if (TOKEN_IS("pic"))
 		{
 			int index, value;
 
@@ -1182,7 +1199,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "client"))
+		if (TOKEN_IS("client"))
 		{
 			/* draw a deathmatch client block */
 			int score, ping, time, value;
@@ -1230,7 +1247,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "ctf"))
+		if (TOKEN_IS("ctf"))
 		{
 			/* draw a ctf client block */
 			int score, ping, value;
@@ -1281,7 +1298,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "picn"))
+		if (TOKEN_IS("picn"))
 		{
 			int w, h;
 
@@ -1294,7 +1311,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "num"))
+		if (TOKEN_IS("num"))
 		{
 			int value, width;
 
@@ -1307,7 +1324,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "hnum"))
+		if (TOKEN_IS("hnum"))
 		{
 			/* health number */
 			int color, value, width;
@@ -1337,7 +1354,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "anum"))
+		if (TOKEN_IS("anum"))
 		{
 			/* ammo number */
 			int color, value, width;
@@ -1367,7 +1384,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "rnum"))
+		if (TOKEN_IS("rnum"))
 		{
 			/* armor number */
 			int color, value, width;
@@ -1391,7 +1408,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "stat_string"))
+		if (TOKEN_IS("stat_string"))
 		{
 			int index;
 
@@ -1418,35 +1435,35 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "cstring"))
+		if (TOKEN_IS("cstring"))
 		{
 			token = COM_Parse(&s);
 			DrawHUDStringScaled(token, x, y, 320, 0, scale); // FIXME: or scale 320 here?
 			continue;
 		}
 
-		if (!strcmp(token, "string"))
+		if (TOKEN_IS("string"))
 		{
 			token = COM_Parse(&s);
 			DrawStringScaled(x, y, token, scale);
 			continue;
 		}
 
-		if (!strcmp(token, "cstring2"))
+		if (TOKEN_IS("cstring2"))
 		{
 			token = COM_Parse(&s);
 			DrawHUDStringScaled(token, x, y, 320, 0x80, scale); // FIXME: or scale 320 here?
 			continue;
 		}
 
-		if (!strcmp(token, "string2"))
+		if (TOKEN_IS("string2"))
 		{
 			token = COM_Parse(&s);
 			DrawAltStringScaled(x, y, token, scale);
 			continue;
 		}
 
-		if (!strcmp(token, "if"))
+		if (TOKEN_IS("if"))
 		{
 			int index, value;
 
@@ -1477,7 +1494,7 @@ SCR_ExecuteLayoutString(char *s)
 			continue;
 		}
 
-		if (!strcmp(token, "endif") || !token[0])
+		if (TOKEN_IS("endif") || !token[0])
 		{
 			/* just skip endif and empty line */
 			continue;

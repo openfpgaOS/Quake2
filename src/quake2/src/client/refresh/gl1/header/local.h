@@ -270,6 +270,10 @@ void R_EnableMultitexture(qboolean enable);
 
 void R_LightPoint(entity_t *currententity, vec3_t p, vec3_t color);
 void R_PushDlights(void);
+#ifdef YQ2_OPENFPGA
+unsigned R_WorldLights(void);
+unsigned R_SurfaceLights(const msurface_t *surf, unsigned lights);
+#endif
 
 extern model_t *r_worldmodel;
 extern unsigned d_8to24table[256];
@@ -281,6 +285,11 @@ void R_DrawBrushModel(entity_t *currententity, const model_t *currentmodel);
 void R_DrawSpriteModel(entity_t *currententity, const model_t *currentmodel);
 void R_DrawBeam(entity_t *e);
 void R_DrawWorld(void);
+#ifdef YQ2_OPENFPGA
+void R_BufferWorld(int texnum, int lightmap, struct ofgl_world_poly_s *poly);
+qboolean R_SolidEntitiesFirst(void);
+void R_DrawSolidEntities(void);
+#endif
 void R_RenderDlights(void);
 void R_DrawAlphaSurfaces(void);
 void R_InitParticleTexture(void);
@@ -337,7 +346,9 @@ void R_ApplyGLBuffer(void);
 #ifdef YQ2_OPENFPGA
 int R_BufferWorldPoly(glpoly_t *poly);
 void R_BufferAliasIndices(const of_alias_mesh_t *mesh);
+const uint16_t (*R_LightTables565(void))[256];
 int R_BufferAliasDirect(const of_alias_mesh_t *mesh);
+int R_BufferAliasPose(const of_alias_mesh_t *mesh, const of_alias_pose_t *pose);
 int R_BufferAliasPositions(const float *positions);
 of_alias_mesh_t *R_BuildAliasMesh(const dmdl_t *model);
 void R_FreeAliasMesh(of_alias_mesh_t *mesh);

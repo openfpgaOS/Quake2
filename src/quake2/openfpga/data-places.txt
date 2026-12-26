@@ -1,0 +1,15 @@
+# variable, place from the start of .bss (modulo 32 KB = place in the data cache)
+gltextures 0xe80
+ofgl_alias_words 0x21740
+r_particles 0x39780
+s_lerped 0x4df00
+particles 0x563c0
+colours.0 0x97a00
+cl_parse_entities 0x997c0
+ofgl_vmemo 0xb2b00
+cl_lasers 0xbab00
+r_entities 0xbcf00
+cl_explosions 0xc2b80
+gl_buf 0xc5300
+map_nodes 0x16b300
+map_planes 0x22b680

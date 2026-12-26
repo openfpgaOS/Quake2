@@ -24,6 +24,7 @@
  * =======================================================================
  */
 
+#include <stdint.h>
 #include "header/client.h"
 #include "input/header/input.h"
 
@@ -100,6 +101,22 @@ V_AddParticle(vec3_t org, unsigned int color, float alpha)
 	p->color = color;
 	p->alpha = alpha;
 }
+
+#ifdef YQ2_OPENFPGA
+/* CL_AddParticles writes its particles where they belong. */
+particle_t *
+V_ParticleList(int *room)
+{
+	*room = MAX_PARTICLES - r_numparticles;
+	return r_particles + r_numparticles;
+}
+
+void
+V_ParticlesAdded(int count)
+{
+	r_numparticles += count;
+}
+#endif
 
 void
 V_AddLight(vec3_t org, float intensity, float r, float g, float b)
@@ -416,6 +433,47 @@ entitycmpfnc(const entity_t *a, const entity_t *b)
 	}
 }
 
+#ifdef YQ2_OPENFPGA
+/* The order of qsort() with entitycmpfnc, except that equal entities keep
+ * theirs. Only small keys move in the sort; an entity is copied once. */
+static void
+V_SortEntities(entity_t *ents, int count)
+{
+	static struct { uintptr_t model, skin; int from; } key[MAX_ENTITIES];
+	int i, k;
+
+	for (i = 0; i < count; i++)
+	{
+		uintptr_t model = (uintptr_t)ents[i].model, skin = (uintptr_t)ents[i].skin;
+
+		for (k = i; k > 0 && (key[k - 1].model > model ||
+			(key[k - 1].model == model && key[k - 1].skin > skin)); k--)
+		{
+			key[k] = key[k - 1];
+		}
+		key[k].model = model;
+		key[k].skin = skin;
+		key[k].from = i;
+	}
+	for (i = 0; i < count; i++)
+	{
+		if (key[i].from != i)
+		{
+			entity_t first = ents[i];
+			int from;
+
+			for (k = i; (from = key[k].from) != i; k = from)
+			{
+				ents[k] = ents[from];
+				key[k].from = k;
+			}
+			ents[k] = first;
+			key[k].from = k;
+		}
+	}
+}
+#endif
+
 static void
 V_Render3dCrosshair(void)
 {
@@ -583,6 +641,11 @@ V_RenderView(float stereo_separation)
 		cl.refdef.rdflags = cl.frame.playerstate.rdflags;
 
 		/* sort entities for better cache locality */
+#ifdef YQ2_OPENFPGA
+		if (cl.refdef.num_entities <= MAX_ENTITIES)
+			V_SortEntities(cl.refdef.entities, cl.refdef.num_entities);
+		else
+#endif
 		qsort(cl.refdef.entities, cl.refdef.num_entities,
 				sizeof(cl.refdef.entities[0]), (int (*)(const void *, const void *))
 				entitycmpfnc);

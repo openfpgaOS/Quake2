@@ -254,6 +254,11 @@ LM_BuildPolygonFromSurface(model_t *currentmodel, msurface_t *fa)
 #ifdef YQ2_OPENFPGA
 	poly->of_world = worldbytes ? OFGL_BuildWorldPoly((byte *)poly + polybytes,
 		poly->verts[0], lnumverts) : NULL;
+	if (!(fa->texinfo->flags & (SURF_SKY | SURF_TRANS33 | SURF_TRANS66 | SURF_WARP)))
+	{
+		OFGL_SetWorldPolyPage(poly->of_world,
+			gl_state.lightmap_textures + fa->lightmaptexturenum);
+	}
 #endif
 }
 

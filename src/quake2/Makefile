@@ -243,6 +243,13 @@ APP_LD := $(OBJ_DIR)/app_pgo.ld
 endif
 endif
 
+# Places of the busiest arrays in the data cache, chosen from recorded runs so that
+# they do not push each other or the stack out of it (os30: two ways of 32 KB).
+# Only the placement changes; after larger changes of the renderer it can be made again.
+ifneq ($(PGO),generate)
+DATA_PLACES := openfpga/data-places.txt
+endif
+
 # Declare default target before sdk.mk's rules
 .DEFAULT_GOAL := all
 

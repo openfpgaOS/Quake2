@@ -11,8 +11,8 @@ refdef_t r_newrefdef;
 int r_framecount, cur_lm_copy;
 model_t *r_worldmodel;	/* R_RebuildAllLightmaps: never reached (no shader) */
 unsigned char gammatable[256];
-static cvar_t modulate, fullbright, dynamic;
-cvar_t *r_modulate = &modulate, *r_fullbright = &fullbright, *gl1_dynamic = &dynamic;
+static cvar_t modulate, fullbright, dynamic, showtris;
+cvar_t *r_modulate = &modulate, *r_fullbright = &fullbright, *gl1_dynamic = &dynamic, *gl_showtris = &showtris;
 
 #define PAGES 3
 #define SURFACES 12
@@ -27,6 +27,7 @@ static cplane_t planes[SURFACES];
 static byte samples[SURFACES][4 * 17 * 17 * 3];
 static int context, bound_page, bound_texture, copy_index[2];
 static uint64_t upload_calls[2], upload_pixels[2];
+static unsigned skipped;
 
 void TestLightmapUpload(int texnum, int x, int y, int w, int h,
     const void *pixels, uint16_t pages[][BLOCK_WIDTH * BLOCK_HEIGHT]);
@@ -51,6 +52,12 @@ void OFGL_UpdateLightmapSamples(int texnum, const uint32_t *pixels,
     for (int k=0;k<count;k++) assert(indices[k]<BLOCK_WIDTH*BLOCK_HEIGHT);
     upload_pixels[context] += count;
     TestLightmapUploadSamples(texnum,pixels,indices,count,packed[context]);
+}
+void OFGL_UpdateWorldPolyLight(ofgl_world_poly_t *poly, int texnum,
+    const uint32_t *pixels, const uint16_t *indices, int count)
+{
+    (void)poly;
+    OFGL_UpdateLightmapSamples(texnum, pixels, indices, count);
 }
 void Com_Printf(const char *fmt, ...) { (void)fmt; }
 
@@ -353,6 +360,8 @@ int main(void)
             {
                 if ((frame/13+i)%5==0) continue;
                 msurface_t *s=&surfaces[context][i];
+                /* As R_RecursiveWorldNode: only surfaces that change. */
+                if (context && !R_LightmapChanges(s)) { skipped++; continue; }
                 s->lightmapchain=gl_lms.lightmap_surfaces[s->lightmaptexturenum];
                 gl_lms.lightmap_surfaces[s->lightmaptexturenum]=s;
             }
@@ -382,6 +391,7 @@ int main(void)
                            sizeof(surfaces[0][i].cached_light)));
         }
     }
+    assert(skipped > 3000);
     assert(upload_calls[1]<upload_calls[0]);
     assert(upload_pixels[1]<upload_pixels[0]);
 #ifdef TEST_VERTEX_LIGHTMAP

@@ -7,9 +7,6 @@
 static int allocated_bytes, allocated_count;
 static void *allocations[4096];
 
-short LittleShort(short value) { return value; }
-int LittleLong(int value) { return value; }
-float LittleFloat(float value) { return value; }
 void VectorScale(const vec3_t in, vec_t scale, vec3_t out)
 {
 	for (int i = 0; i < 3; i++) out[i] = in[i] * scale;

@@ -14,8 +14,10 @@ with tempfile.TemporaryDirectory(prefix='quake2-geometry-') as temp:
                      'OFQ2_TexReset', 'OFQ2_TexCreate', 'OFQ2_TexBindDomain', 'OFQ2_Shutdown']
     geometry_names = ['OFQ2_Supports', 'OFQ2_DrawGeometryFan', 'OFQ2_DrawClipIndexed',
                       'ofq2_fragment_emit', 'OFQ2_SetBlendAlpha', 'OFQ2_WideBatchBegin',
-                      'OFQ2_WideBatchCommit', 'OFQ2_SetFragment2D', 'OFQ2_RestoreFragment',
-                      'OFQ2_DrawCommandList']
+                      'OFQ2_WideBatchCommit', 'OFQ2_SetFragment2D', 'OFQ2_RestoreFragment', 'OFQ2_SetTint',
+                      'OFQ2_DrawCommandList', 'OFQ2_WideListBegin', 'OFQ2_WideListCommit',
+                      'OFQ2_WideVerticesBegin', 'OFQ2_WideVerticesCommit',
+                      'OFQ2_BlendAlphaWords', 'OFQ2_BlendAlphaSent']
     for name, functions in [('texture', texture_names), ('geometry', geometry_names)]:
         (work / ('extracted_' + name + '_functions.inc')).write_text(
             '\n'.join(function(source, name) for name in functions))

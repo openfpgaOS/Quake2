@@ -396,11 +396,18 @@ int Q_sort_strcomp(const void *s1, const void *s2);
 /* ============================================= */
 
 short BigShort(short l);
-short LittleShort(short l);
 int BigLong(int l);
-int LittleLong(int l);
 float BigFloat(float l);
+#ifdef YQ2_OPENFPGA
+/* The CPU is little endian: no call through a pointer for every value. */
+static inline short LittleShort(short l) { return l; }
+static inline int LittleLong(int l) { return l; }
+static inline float LittleFloat(float l) { return l; }
+#else
+short LittleShort(short l);
+int LittleLong(int l);
 float LittleFloat(float l);
+#endif
 
 void Swap_Init(void);
 char *va(const char *format, ...)  PRINTF_ATTR(1, 2);
@@ -577,14 +584,24 @@ typedef struct cvar_s
 /* plane_t structure */
 typedef struct cplane_s
 {
+#ifdef YQ2_OPENFPGA
+	/* The distance and the type settle most tests: they are read first, and
+	 * a cache line arrives from the word that is read first. */
+	float dist;
+	byte type; /* for fast side tests */
+	byte signbits; /* signx + (signy<<1) + (signz<<2) */
+	byte pad[2];
+	vec3_t normal;
+#else
 	vec3_t normal;
 	float dist;
 	byte type; /* for fast side tests */
 	byte signbits; /* signx + (signy<<1) + (signz<<2) */
 	byte pad[2];
+#endif
 } cplane_t;
 
-/* structure offset for asm code */
+#ifndef YQ2_OPENFPGA /* structure offset for asm code, unused here */
 #define CPLANE_NORMAL_X 0
 #define CPLANE_NORMAL_Y 4
 #define CPLANE_NORMAL_Z 8
@@ -593,7 +610,7 @@ typedef struct cplane_s
 #define CPLANE_SIGNBITS 17
 #define CPLANE_PAD0 18
 #define CPLANE_PAD1 19
-
+#endif
 typedef struct cmodel_s
 {
 	vec3_t mins, maxs;

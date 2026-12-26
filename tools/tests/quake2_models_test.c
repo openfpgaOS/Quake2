@@ -5,8 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-short LittleShort(short value) { return value; }
-int LittleLong(int value) { return value; }
 void *Hunk_Alloc(int bytes)
 {
 	void *p = calloc(1, bytes);

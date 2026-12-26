@@ -490,7 +490,11 @@ Mod_LoadFaces(model_t *loadmodel, byte *mod_base, lump_t *l)
 	}
 
 	count = l->filelen / sizeof(*in);
+#ifdef YQ2_OPENFPGA
+	out = (void *)(((uintptr_t)Hunk_Alloc(count * sizeof(*out) + 32) + 63) & ~(uintptr_t)63);
+#else
 	out = Hunk_Alloc(count * sizeof(*out));
+#endif
 
 	loadmodel->surfaces = out;
 	loadmodel->numsurfaces = count;
@@ -580,6 +584,15 @@ Mod_LoadFaces(model_t *loadmodel, byte *mod_base, lump_t *l)
 		{
 			LM_BuildPolygonFromSurface(loadmodel, out);
 		}
+#ifdef YQ2_OPENFPGA
+		out->of_texflags = out->texinfo->flags;
+		out->of_image = out->texinfo->next ? -1 : out->texinfo->image - gltextures;
+		if (!(out->texinfo->flags & (SURF_SKY | SURF_TRANS33 | SURF_TRANS66 |
+				SURF_WARP | SURF_FLOWING)) && !out->polys->next)
+		{
+			out->of_world = out->polys->of_world;
+		}
+#endif
 	}
 
 	LM_EndBuildingLightmaps();
@@ -601,7 +614,11 @@ Mod_LoadLeafs(model_t *loadmodel, byte *mod_base, lump_t *l)
 	}
 
 	count = l->filelen / sizeof(*in);
+#ifdef YQ2_OPENFPGA
+	out = (void *)(((uintptr_t)Hunk_Alloc(count * sizeof(*out) + 32) + 63) & ~(uintptr_t)63);
+#else
 	out = Hunk_Alloc(count * sizeof(*out));
+#endif
 
 	loadmodel->leafs = out;
 	loadmodel->numleafs = count;
@@ -635,6 +652,61 @@ Mod_LoadLeafs(model_t *loadmodel, byte *mod_base, lump_t *l)
 	}
 }
 
+#ifdef YQ2_OPENFPGA
+/* The bits of a PVS row, whole bytes of them */
+static int
+Mod_NumClusters(const byte *mod_base, const lump_t *l)
+{
+	int clusters = 0;
+
+	if (l->filelen >= (int)sizeof(clusters))
+	{
+		memcpy(&clusters, mod_base + l->fileofs, sizeof(clusters));
+		clusters = LittleLong(clusters);
+	}
+
+	return (Q_min(Q_max(clusters, 0), MAX_MAP_LEAFS) + 7) & ~7;
+}
+
+/* The leafs of every cluster, for R_MarkLeaves */
+static void
+Mod_ListClusterLeafs(model_t *loadmodel, int clusters)
+{
+	const mleaf_t *leafs = loadmodel->leafs;
+	int i, c, sum = 0;
+	int *first = Hunk_Alloc((clusters + 1) * sizeof(*first)); /* zero */
+	unsigned short *list = Hunk_Alloc(loadmodel->numleafs * sizeof(*list));
+
+	for (i = 0; i < loadmodel->numleafs; i++)
+	{
+		if (leafs[i].cluster >= 0 && leafs[i].cluster < clusters)
+		{
+			first[leafs[i].cluster]++;
+		}
+	}
+
+	/* first[c] is the end of c here; every leaf moves it down by one */
+	for (c = 0; c < clusters; c++)
+	{
+		sum += first[c];
+		first[c] = sum;
+	}
+	first[clusters] = sum;
+
+	for (i = loadmodel->numleafs - 1; i >= 0; i--)
+	{
+		if (leafs[i].cluster >= 0 && leafs[i].cluster < clusters)
+		{
+			list[--first[leafs[i].cluster]] = i;
+		}
+	}
+
+	loadmodel->of_numclusters = clusters;
+	loadmodel->of_clusterfirst = first;
+	loadmodel->of_clusterleafs = list;
+}
+#endif
+
 static void
 Mod_LoadMarksurfaces(model_t *loadmodel, byte *mod_base, lump_t *l)
 {
@@ -655,6 +727,11 @@ Mod_LoadMarksurfaces(model_t *loadmodel, byte *mod_base, lump_t *l)
 
 	loadmodel->marksurfaces = out;
 	loadmodel->nummarksurfaces = count;
+#ifdef YQ2_OPENFPGA
+	loadmodel->of_marksurfs = Hunk_Alloc(count * sizeof(short));
+	loadmodel->of_surfmarks = Hunk_Alloc(loadmodel->numsurfaces * sizeof(short)); /* zero */
+	loadmodel->of_draws = Hunk_Alloc(loadmodel->numsurfaces * sizeof(of_draw_t));
+#endif
 
 	for (i = 0; i < count; i++)
 	{
@@ -667,6 +744,9 @@ Mod_LoadMarksurfaces(model_t *loadmodel, byte *mod_base, lump_t *l)
 		}
 
 		out[i] = loadmodel->surfaces + j;
+#ifdef YQ2_OPENFPGA
+		loadmodel->of_marksurfs[i] = j;
+#endif
 	}
 }
 
@@ -716,6 +796,14 @@ Mod_LoadBrushModel(model_t *mod, void *buffer, int modfilelen)
 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_LEAFS], sizeof(dleaf_t), sizeof(mleaf_t), 0);
 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_NODES], sizeof(dnode_t), sizeof(mnode_t), 0);
 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_MODELS], sizeof(dmodel_t), sizeof(model_t), 0);
+#ifdef YQ2_OPENFPGA
+	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_LEAFS], sizeof(dleaf_t), sizeof(short), 0);
+	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_LEAFFACES], sizeof(short), sizeof(short), 0);
+	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_FACES], sizeof(dface_t), sizeof(short), 0);
+	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_FACES], sizeof(dface_t), sizeof(of_draw_t), 0);
+	hunkSize += (Mod_NumClusters(mod_base, &header->lumps[LUMP_VISIBILITY]) + 1) * sizeof(int) + 31;
+	hunkSize += 3 * 32; /* surfaces, leafs and nodes start on a cache line */
+#endif
 
 	mod->extradata = Hunk_Begin(hunkSize);
 	mod->type = mod_brush;
@@ -737,9 +825,42 @@ Mod_LoadBrushModel(model_t *mod, void *buffer, int modfilelen)
 	Mod_LoadMarksurfaces(mod, mod_base, &header->lumps[LUMP_LEAFFACES]);
 	Mod_LoadVisibility (&mod->vis, mod_base, &header->lumps[LUMP_VISIBILITY]);
 	Mod_LoadLeafs(mod, mod_base, &header->lumps[LUMP_LEAFS]);
+#ifdef YQ2_OPENFPGA
+	Mod_ListClusterLeafs(mod, Mod_NumClusters(mod_base, &header->lumps[LUMP_VISIBILITY]));
+#endif
 	Mod_LoadNodes(mod->name, mod->planes, mod->numplanes, mod->leafs,
 		mod->numleafs, &mod->nodes, &mod->numnodes, mod_base,
 		&header->lumps[LUMP_NODES]);
+#ifdef YQ2_OPENFPGA
+	for (i = 0; i < mod->numnodes; i++)
+	{
+		mnode_t *node = &mod->nodes[i];
+
+		for (int k = 0; k < node->numsurfaces; k++)
+		{
+			if (node->firstsurface + k >= mod->numsurfaces ||
+				mod->surfaces[node->firstsurface + k].plane != node->plane)
+			{
+				node->clip_children |= OF_NODE_MIXED;
+			}
+			if (node->firstsurface + k < mod->numsurfaces)
+			{
+				const glpoly_t *poly = mod->surfaces[node->firstsurface + k].polys;
+
+				for (int v = 0; poly && v < poly->numverts * 3; v++)
+				{
+					/* The stored bounds are cut to whole units. */
+					float at = poly->verts[v / 3][v % 3];
+
+					if (!(at >= node->minmaxs[v % 3] - 1.0f && at <= node->minmaxs[v % 3 + 3] + 1.0f))
+					{
+						node->clip_children |= OF_NODE_LOOSE;
+					}
+				}
+			}
+		}
+	}
+#endif
 	Mod_LoadSubmodels (mod, mod_base, &header->lumps[LUMP_MODELS]);
 	mod->numframes = 2; /* regular and alternate animation */
 }

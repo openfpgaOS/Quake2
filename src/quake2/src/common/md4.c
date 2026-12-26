@@ -10,8 +10,8 @@
 
 #define ROTATELEFT32(x, s) (((x) << (s)) | ((x) >> (32 - (s))))
 
-#define F(X, Y, Z) (((X)&(Y)) | ((~X) & (Z)))
-#define G(X, Y, Z) (((X)&(Y)) | ((X)&(Z)) | ((Y)&(Z)))
+#define F(X, Y, Z) ((Z) ^ ((X) & ((Y) ^ (Z))))
+#define G(X, Y, Z) (((X)&(Y)) | (((X)|(Y)) & (Z)))
 #define H(X, Y, Z) ((X) ^ (Y) ^ (Z))
 
 #define S(a, b, c, d, k, s)	\
@@ -116,7 +116,21 @@ PerformMD4(const unsigned char *buf, int length, unsigned char *digest)
 	C = 0x98BADCFE;
 	D = 0x10325476;
 
-	for (i = 0; i < len; i++)
+	i = 0;
+#ifdef YQ2_OPENFPGA
+	/* little endian, and the map file is word aligned */
+	for ( ; i < len && !((uintptr_t)ptr & 3); i++, ptr += 64)
+	{
+		for (j = 0; j < 16; j++)
+		{
+			X[j] = ((const uint32_t *)ptr)[j];
+		}
+
+		DoMD4();
+	}
+#endif
+
+	for ( ; i < len; i++)
 	{
 		for (j = 0; j < 16; j++)
 		{

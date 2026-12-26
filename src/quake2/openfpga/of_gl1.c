@@ -33,6 +33,7 @@
  * texture, and only unit 0 is rasterised.
  */
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -85,10 +86,12 @@ static int ofgl_obj_dirty = 1;		/* projection constants must be rebuilt */
 static unsigned ofgl_world_epoch = 1;
 static float ofgl_draw_center[3], ofgl_draw_extent[3];
 static int ofgl_draw_bounds_valid, ofgl_batch_inside;
+/* The batch's ofgl_box_bounds; 0 without bounds. */
+static int ofgl_batch_region;
 static int ofgl_world_draw_valid, ofgl_batch_world;
 static int ofgl_world_projection_enabled(void);
-static int ofgl_draw_bounds_inside(void);
-static cvar_t *ofgl_world_cv, *ofgl_geometry_cv, *ofgl_alias_cv, *ofgl_world_fetch_cv;
+static int ofgl_draw_bounds_region(void);
+static cvar_t *ofgl_world_cv, *ofgl_geometry_cv, *ofgl_alias_cv, *ofgl_world_fetch_cv, *ofgl_guard_cv;
 static int ofgl_gpu_pending = 0;	/* GPU 3D queued; drain before any CPU 2D blit */
 static uint8_t *ofgl_zbuf = NULL;	/* uncached z-buffer alias */
 static uint8_t *ofgl_zraw;		/* allocation to release on vid_restart */
@@ -479,15 +482,13 @@ OFGL_UpdateLightmapRect(int texnum, int x, int y, int w, int h,
 		ofgl_lm_store_stride(block, x, y, w, h, src, source_stride);
 }
 
-void
-OFGL_UpdateLightmapSamples(int texnum, const uint32_t *rgba_page,
+static int
+ofgl_lm_put_samples(int block, const uint32_t *rgba_page,
 	const uint16_t *indices, int count)
 {
-	int block = ofgl_lm_index(texnum);
-	if (block < 0 || !rgba_page || !indices || count <= 0) return;
+	if (block < 0 || !rgba_page || !indices || count <= 0) return 0;
 	uint16_t *page = ofgl_lm_page(block);
-	if (!page) return;
-	ofgl_lm_version[block] = ++ofgl_lm_serial;
+	if (!page) return 0;
 	for (int k = 0; k < count; k++)
 	{
 		unsigned index = indices[k];
@@ -499,6 +500,16 @@ OFGL_UpdateLightmapSamples(int texnum, const uint32_t *rgba_page,
 					(int)(index / OFGL_LM_DIM), 1, 1);
 		}
 	}
+	return 1;
+}
+
+void
+OFGL_UpdateLightmapSamples(int texnum, const uint32_t *rgba_page,
+	const uint16_t *indices, int count)
+{
+	int block = ofgl_lm_index(texnum);
+	if (ofgl_lm_put_samples(block, rgba_page, indices, count))
+		ofgl_lm_version[block] = ++ofgl_lm_serial;
 }
 
 static inline uint16_t
@@ -600,6 +611,8 @@ ofgl_texenv_mode(int tmu)
 }
 static float ofgl_cur_color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 static uint16_t ofgl_clear565 = 0;
+static uint16_t ofgl_polyblend_target;	/* the screen blend's colour */
+static int ofgl_polyblend_alpha;	/* of the GPU's constant tint, 0 = off */
 static uint8_t *ofgl_framebuffer;
 
 /* Only a byte-uniform GPU clear can establish this state. The pointer is
@@ -633,11 +646,37 @@ static int ofgl_draw_index = -1;	/* buffer being drawn, or -1 */
 static int ofgl_flip_index = -1;	/* buffer of the queued flip */
 static uint32_t ofgl_flip_fence;	/* its fence; 0 = a buffer is held */
 static int ofgl_flip_outstanding;	/* a queued swap may not have happened yet */
-/* Advanced only where every earlier frame's GPU work is known to have
- * retired: at a buffer acquire, or after the kernel-flip path's drain. Data
- * the GPU last read in an earlier frame can then be rewritten. */
-static uint32_t ofgl_frame_id = 1;
+/* Working ahead (ofgl_ahead): the next frame starts as soon as the GPU has
+ * finished the frame before the last. Its buffer is the one that is neither
+ * the last frame's nor that of the one before. The GPU runs its commands after
+ * the last frame's flip, and that one waits until the display has taken the
+ * flip before it: by then the third buffer is free. Whatever the CPU itself
+ * draws waits for the GPU first (ofgl_gpu_pending). */
+static cvar_t *ofgl_ahead_cv;
+static int ofgl_last_index = -1;	/* buffer of the flip before the queued one */
+static uint32_t ofgl_flip_id, ofgl_flip_mark;	/* the queued flip's frame, and its end in the queue */
+static struct
+{
+	int index;
+	uint32_t fence;		/* 0: none */
+	uint32_t id, mark;
+} ofgl_late;				/* a flip the kernel has not been told of */
+/* Counts the frames. Data that the GPU last read in frame n can be rewritten
+ * when n is not above ofgl_done_id, the last frame it is known to have
+ * finished. */
+static uint32_t ofgl_frame_id = 1, ofgl_done_id;
 static void ofgl_acquire(void);
+/* glClear before the frame has a buffer (R_Clear in RI_BeginFrame) is kept for
+ * ofgl_acquire. That one waits until the GPU has finished the frame before, so
+ * it belongs to the first draw: the work on entities, lights and visibility
+ * then overlaps that frame, as in the Half-Life port. The frame number already
+ * counts the new frame: whatever rewrites data of the GPU draws first. */
+static GLbitfield ofgl_deferred_clear;
+static uint16_t ofgl_deferred_color;
+static int ofgl_frame_begun;		/* ofgl_frame_id names the frame to come */
+static int ofgl_world_covers;		/* OFGL_WorldFrame */
+static int ofgl_next_index = -1;	/* buffer named by ofgl_poll_flip */
+static cvar_t *ofgl_clear_cv, *ofgl_order_cv;
 
 static inline uint8_t *
 ofgl_fb(void)
@@ -712,6 +751,11 @@ ofgl_clear_fb565(void)
 	}
 
 	/* CPU fallback/diagnostic fills do not establish reusable GPU state. */
+	if (ofgl_gpu_pending)
+	{
+		OFQ2_Finish();
+		ofgl_gpu_pending = 0;
+	}
 	ofgl_fb_clear.fb = NULL;
 #if OFGL_DBG_GRADIENT
 	{
@@ -744,32 +788,137 @@ ofgl_clear_fb565(void)
 	}
 }
 
+/* Clear the packed 16-bit depth buffer. Zero means "infinitely far" for the
+ * 1/z depth convention, which is what the TEST_WRITE mode wants. */
+static void
+ofgl_clear_depth(void)
+{
+	OFQ2_ClearRect(ofgl_zbuf, ofgl_z_major, ofgl_fb_width * OFGL_Z_BYTES,
+		ofgl_fb_height, OFQ2_CLEAR_GPU_ONLY);
+	ofgl_gpu_pending = 1;
+}
+
+/* The frame before may have retired already: acquire without waiting. The
+ * kernel then learns early that it is ready (variable refresh). */
+static void
+ofgl_retire_late(void)
+{
+	(void)of_video_acquire_next(ofgl_late.index, ofgl_late.fence);
+	ofgl_done_id = ofgl_late.id;
+	ofgl_late.fence = 0;
+}
+
+static void
+ofgl_poll_flip(void)
+{
+	if (ofgl_late.fence)
+	{
+		if (!OFQ2_FlipReached(ofgl_late.fence))
+		{
+			return;
+		}
+		ofgl_retire_late();
+	}
+	if (ofgl_flip_fence && ofgl_next_index < 0 && OFQ2_FlipReached(ofgl_flip_fence))
+	{
+		ofgl_next_index = of_video_acquire_next(ofgl_flip_index, ofgl_flip_fence);
+		ofgl_done_id = ofgl_flip_id;
+	}
+}
+
+/* A colour under the constant tint, with the GPU's arithmetic. */
+static uint16_t
+ofgl_tint565(uint16_t color)
+{
+	static const uint8_t shift[3] = { 11, 5, 0 }, mask[3] = { 31, 63, 31 };
+	uint32_t result = 0;
+
+	for (int i = 0; i < 3; i++)
+	{
+		uint32_t p = ((color >> shift[i]) & mask[i]) * (255u - (uint32_t)ofgl_polyblend_alpha) +
+			((ofgl_polyblend_target >> shift[i]) & mask[i]) * (uint32_t)ofgl_polyblend_alpha;
+		result |= ((p >> 8) + ((p >> 8) + (p & 255u) >= 128u)) << shift[i];
+	}
+	return (uint16_t)result;
+}
+
 static void
 ofgl_acquire(void)
 {
 	int next;
 
-	/* The kernel's fence wait does not pump the SDK software queue; this is
-	 * also the frame point where the queue may switch on or off. */
-	OFQ2_QueueFrame();
-	next = of_video_acquire_next(ofgl_flip_index, ofgl_flip_fence);
+	ofgl_poll_flip();
+	if (ofgl_late.fence)
+	{
+		/* No more than one frame in the GPU besides the new one. */
+		OFQ2_QueueDrainTo(ofgl_late.mark);
+		ofgl_retire_late();
+	}
+	if (ofgl_next_index < 0 && ofgl_last_index >= 0 && ofgl_ahead_cv->value)
+	{
+		OFQ2_QueueFrame(0);
+		next = 3 - ofgl_flip_index - ofgl_last_index;
+		ofgl_late.index = ofgl_flip_index;
+		ofgl_late.fence = ofgl_flip_fence;
+		ofgl_late.id = ofgl_flip_id;
+		ofgl_late.mark = ofgl_flip_mark;
+		ofgl_gpu_pending = 1;
+	}
+	else
+	{
+		/* The kernel's fence wait does not pump the SDK software queue; this
+		 * is also the frame point where the queue may switch on or off. */
+		OFQ2_QueueFrame(1);
+		next = ofgl_next_index >= 0 ? ofgl_next_index :
+			of_video_acquire_next(ofgl_flip_index, ofgl_flip_fence);
+		/* The flip's fence orders after every earlier command: nothing is
+		 * left in flight. */
+		ofgl_done_id = ofgl_flip_id;
+		OFQ2_NotifyFlipRetired();
+		ofgl_gpu_pending = 0;
+	}
+	ofgl_next_index = -1;
 
 	if (next < 0 || next > 2)
 	{
 		Com_Error(ERR_FATAL, "of_gl1: buffer acquire failed (%d)", next);
 	}
-	/* The flip's fence orders after every earlier command: nothing is
-	 * left in flight. */
-	OFQ2_NotifyFlipRetired();
-	ofgl_gpu_pending = 0;
 	ofgl_flip_fence = 0;
-	ofgl_frame_id++;
+	if (!ofgl_frame_begun)
+	{
+		ofgl_frame_id++;
+	}
+	ofgl_frame_begun = 0;
 	ofgl_draw_index = next;
 	ofgl_framebuffer = (uint8_t *)of_uncached(of_video_buffer_addr(next));
 	ofgl_fb_clear.fb = NULL;
+	if (ofgl_deferred_clear)
+	{
+		OFQ2_BindFramebuffer(ofgl_framebuffer, ofgl_fb_stride);
+	}
 	/* The fill the kernel-flip path queued right after presenting: 2D-only
-	 * frames never call glClear. */
-	ofgl_clear_fb565();
+	 * frames never call glClear. A world view that covers the picture does
+	 * not need it. */
+	if (!ofgl_world_covers || (ofgl_deferred_clear & GL_COLOR_BUFFER_BIT))
+	{
+		uint16_t color = ofgl_clear565;
+
+		if (ofgl_deferred_clear)
+		{
+			ofgl_clear565 = ofgl_deferred_color;
+		}
+		if (ofgl_polyblend_alpha)
+		{
+			ofgl_clear565 = ofgl_tint565(ofgl_clear565);
+		}
+		ofgl_clear_fb565();
+		ofgl_clear565 = color;
+	}
+	if ((ofgl_deferred_clear & GL_DEPTH_BUFFER_BIT) && ofgl_zbuf)
+	{
+		ofgl_clear_depth();
+	}
+	ofgl_deferred_clear = 0;
 	if (ofgl_gpu_pending)
 	{
 		OFQ2_KickNow();
@@ -1208,13 +1357,24 @@ ofgl_blit_rect(float ulx, float uly, float drx, float dry,
  * renderer's edge scan was the old always-crash-on-new-game -- so test the
  * exponent field directly and drop the triangle rather than hand the GPU a
  * garbage screen coordinate. */
+static inline uint32_t
+ofgl_float_bits(float v)
+{
+	uint32_t b;
+#if defined(__riscv) && defined(__riscv_flen) && __riscv_flen >= 32
+	/* A plain copy may go through the stack, and a load just after the store
+	 * to the same word waits about 14 cycles. */
+	__asm__("fmv.x.w %0, %1" : "=r"(b) : "f"(v));
+#else
+	memcpy(&b, &v, sizeof(b));
+#endif
+	return b;
+}
+
 static inline int
 ofgl_finite(float v)
 {
-	uint32_t b;
-
-	memcpy(&b, &v, sizeof(b));
-	return (b & 0x7F800000u) != 0x7F800000u;
+	return (ofgl_float_bits(v) & 0x7F800000u) != 0x7F800000u;
 }
 
 static GLfloat *
@@ -1693,6 +1853,8 @@ static const uint16_t *ofgl_lm_cur;
 static int ofgl_lm_active;
 /* Batch state of the lightmap unit (decided in ofgl_begin3d). */
 static ofgl_world_poly_t *ofgl_lmu_hint;	/* first surface of a world batch */
+static int ofgl_bisect_on;		/* ofgl_bisect at the start of the batch */
+static int ofgl_bisect_on;		/* ofgl_bisect at the start of the batch */
 static int ofgl_lmu_draw;		/* draws now carry OFQ2_EMIT_COLORMAP + LIGHTMAP */
 static int ofgl_lmu_batch, ofgl_lmu_shift, ofgl_lmu_block;
 static uint32_t ofgl_lmu_face = ~0u;	/* offsets the GPU holds (~0u: unknown) */
@@ -1704,7 +1866,8 @@ static uint16_t ofgl_tint_rgb;
 
 /* Screen blend folded into the material (OFGL_SetPolyBlend). */
 static int ofgl_polyblend_folded;
-static uint16_t ofgl_polyblend_target, ofgl_polyblend_weight;
+static uint16_t ofgl_polyblend_weight;
+static cvar_t *ofgl_tint_cv;
 /* A constant colour for the next draw's colour array (OFGL_SetConstantColor). */
 static int ofgl_const_hint, ofgl_vcolor_hint;
 static uint8_t ofgl_const_rgba[4];
@@ -1991,7 +2154,7 @@ void
 OFGL_SetDrawBounds(const float mins[3], const float maxs[3])
 {
 	ofgl_draw_bounds_valid = 0;
-	ofgl_batch_inside = 0;
+	ofgl_batch_inside = ofgl_batch_region = 0;
 	if (!mins || !maxs) return;
 	for (int i = 0; i < 3; i++)
 	{
@@ -2223,9 +2386,7 @@ static inline float
 ofgl_uv_floor(float v)
 {
 #if defined(__riscv) && defined(__riscv_flen) && __riscv_flen >= 32
-	uint32_t bits;
-	memcpy(&bits, &v, sizeof(bits));
-	uint32_t magnitude = bits & 0x7fffffffu;
+	uint32_t magnitude = ofgl_float_bits(v) & 0x7fffffffu;
 	if (magnitude != 0 && magnitude < 0x4b000000u)
 	{
 		int32_t integral;
@@ -2257,33 +2418,26 @@ ofgl_special_tri(float *base_s, float *base_t)
 	return 1;
 }
 
+/* The alpha of the next triangles. */
+static void
+ofgl_batch_set_alpha(int alpha)
+{
+	/* Between two translucent alphas only the 0x60 alpha changes. */
+	if (!(ofgl_fragment_blend && alpha < 255 && ofgl_batch_alpha > 0 &&
+			ofgl_batch_alpha < 255 && OFQ2_SetBlendAlpha(alpha)))
+		ofgl_setup_tri_state(ofgl_batch_tex, alpha);
+	ofgl_batch_alpha = alpha;
+}
+
 /* Emit a finite, visible triangle. Returns 1 if it reached the GPU. */
 static int
 ofgl_emit_ctri(const ofgl_cvert_t *v0, const ofgl_cvert_t *v1,
 	const ofgl_cvert_t *v2, float tw, float th)
 {
-	const ofgl_cvert_t *v[3];
-	float iw[3], rebased_s[3], rebased_t[3];
-	/* The submit owner accepts the final wire layout directly: XY, S, T,
-	 * ZI, packed RGB565, then independent depth. */
-	uint32_t words[17];
-	float base_s, base_t, mag = 0.0f, zscale;
-	int k;
+	/* A fully faded triangle must not become an opaque, depth-writing one. */
 	int alpha = ofgl_blend_on ? (v0->a + v1->a + v2->a + 1) / 3 : 255;
-
-	/* Particle batches carry a different alpha for each triangle. A fully
-	 * faded particle must not become an opaque, depth-writing triangle. */
 	if (alpha == 0)
-	{
 		return 0;
-	}
-
-	v[0] = v0; v[1] = v1; v[2] = v2;
-
-	for (k = 0; k < 3; k++)
-	{
-		iw[k] = v[k]->iw;
-	}
 
 	/* Texcoord rebase. The sampler wraps modulo the (power-of-two) texture
 	 * size, so subtracting a whole multiple of it leaves every sampled texel
@@ -2292,92 +2446,72 @@ ofgl_emit_ctri(const ofgl_cvert_t *v0, const ofgl_cvert_t *v1,
 	 * planes inside the hardware's 33-bit difference saturation, and lets the
 	 * per-triangle scale below spend its range on precision instead of
 	 * absorbing an offset nobody can see. */
-	base_s = v0->s;
-	base_t = v0->t;
-	for (k = 1; k < 3; k++)
-	{
-		if (v[k]->s < base_s) base_s = v[k]->s;
-		if (v[k]->t < base_t) base_t = v[k]->t;
-	}
-	base_s = ofgl_uv_floor(base_s * ofgl_inv_tw) * tw;
-	base_t = ofgl_uv_floor(base_t * ofgl_inv_th) * th;
+	float s0 = v0->s, s1 = v1->s, s2 = v2->s, t0 = v0->t, t1 = v1->t, t2 = v2->t;
+	float base_s = ofgl_uv_floor(fminf(fminf(s0, s1), s2) * ofgl_inv_tw) * tw;
+	float base_t = ofgl_uv_floor(fminf(fminf(t0, t1), t2) * ofgl_inv_th) * th;
 	/* Light pass (clamped falloff: keep its coordinates) or a lit surface's
 	 * CPU triangle (its luxel offsets): both rare, off the hot path. */
-	if (__builtin_expect(ofgl_lmu_tri | ofgl_dl_pass, 0) &&
-		!ofgl_special_tri(&base_s, &base_t))
+	if (__builtin_expect(ofgl_lmu_tri | ofgl_dl_pass, 0))
 	{
-		return 0;
+		float bs = base_s, bt = base_t;
+		if (!ofgl_special_tri(&bs, &bt))
+			return 0;
+		base_s = bs; base_t = bt;
 	}
 
-	for (k = 0; k < 3; k++)
-	{
-		float a;
-
-		/* Bound the three derived attribute planes: szi = (s-base)*iw,
-		 * tzi = (t-base)*iw, zi = iw. */
-		a = fabsf(iw[k]);
-		if (a > mag) mag = a;
-		rebased_s[k] = v[k]->s - base_s;
-		a = fabsf(rebased_s[k] * iw[k]);
-		if (a > mag) mag = a;
-		rebased_t[k] = v[k]->t - base_t;
-		a = fabsf(rebased_t[k] * iw[k]);
-		if (a > mag) mag = a;
-	}
-
+	/* Bound the three derived attribute planes: szi = (s-base)*iw,
+	 * tzi = (t-base)*iw, zi = iw. */
+	const float iw0 = v0->iw, iw1 = v1->iw, iw2 = v2->iw;
+	s0 = s0 - base_s; s1 = s1 - base_s; s2 = s2 - base_s;
+	t0 = t0 - base_t; t1 = t1 - base_t; t2 = t2 - base_t;
+	const float ma = fmaxf(fabsf(iw0), fabsf(iw1)), mb = fmaxf(fabsf(iw2), fabsf(s0 * iw0));
+	const float mc = fmaxf(fabsf(s1 * iw1), fabsf(s2 * iw2));
+	const float md = fmaxf(fabsf(t0 * iw0), fabsf(t1 * iw1)), me = fabsf(t2 * iw2);
+	const float mag = fmaxf(fmaxf(fmaxf(ma, mb), fmaxf(mc, md)), me);
 	if (!ofgl_finite(mag) || !ofgl_finite(base_s) || !ofgl_finite(base_t))
-	{
 		return 0;
-	}
+
+	if (__builtin_expect(ofgl_bisect_on, 0) && ofgl_dbg_big < 20)
+		ofgl_report_big_tri(v0, v1, v2, tw, th);
 
 	/* zi = iw*zscale and szi/tzi = (s-base)*iw*zscale are all <= mag*zscale =
 	 * OFGL_ZI_TARGET by construction, so the emitted Q16.16 tops out at 2^29 --
 	 * inside the derive's 33-bit difference saturation. The upper clamp only
 	 * exists so a pathological near-zero magnitude can't overflow the float
-	 * 65536*zscale product on the way there. */
-	if (ofgl_bisect_cv && ofgl_bisect_cv->value && ofgl_dbg_big < 20)
-	{
-		ofgl_report_big_tri(v0, v1, v2, tw, th);
-	}
-
-	zscale = (mag > 0.0f) ? (OFGL_ZI_TARGET / mag) : OFGL_ZI_FALLBACK;
-	if (zscale < 1.0f)
-	{
-		zscale = 1.0f;		/* never shrink below 1:1 */
-	}
-	else if (zscale > 1.0e12f)
-	{
-		zscale = 1.0e12f;
-	}
-
-	for (k = 0; k < 3; k++)
-	{
-		int32_t z;
-
-		words[k] = ((uint32_t)(uint16_t)v[k]->py << 16) | (uint16_t)v[k]->px;
-		words[3 + k] = (uint32_t)(int32_t)lrintf(rebased_s[k] * 65536.0f);
-		words[6 + k] = (uint32_t)(int32_t)lrintf(rebased_t[k] * 65536.0f);
-
-		z = (int32_t)lrintf(iw[k] * (65536.0f * zscale));
-		words[9 + k] = (uint32_t)((z < 1) ? 1 : z);
-
-		/* Depth is decoupled from zi (0x4E words 14-16): a fixed 1/z * 2^30
-		 * that the GPU float-compresses, so the per-triangle zi scale above
-		 * can't perturb z ordering between triangles. */
-		words[14 + k] = (uint32_t)v[k]->depth;
-	}
-	words[12] = ((uint32_t)v1->rgb << 16) | v0->rgb;
-	words[13] = v2->rgb;
+	 * 65536*zscale product on the way there; the lower one never shrinks. */
+	float zscale = mag > 0.0f ? OFGL_ZI_TARGET / mag : OFGL_ZI_FALLBACK;
+	zscale = 65536.0f * fmaxf(1.0f, fminf(zscale, 1.0e12f));
 
 	if (alpha != ofgl_batch_alpha)
-	{
-		/* Between two translucent alphas only the 0x60 alpha changes. */
-		if (!(ofgl_fragment_blend && alpha < 255 && ofgl_batch_alpha > 0 &&
-				ofgl_batch_alpha < 255 && OFQ2_SetBlendAlpha(alpha)))
-			ofgl_setup_tri_state(ofgl_batch_tex, alpha);
-		ofgl_batch_alpha = alpha;
-	}
-	return OFQ2_DrawVertTriRGBPacked(words);
+		ofgl_batch_set_alpha(alpha);
+	if (!OFQ2_VertTriReady())
+		return 0;
+	/* The final wire layout, in place: XY, S, T, ZI, packed RGB565, then
+	 * depth. Depth is decoupled from zi: a fixed 1/z * 2^30 that the GPU
+	 * float-compresses, so the per-triangle zi scale can't perturb z ordering
+	 * between triangles. */
+	uint32_t *restrict w = OFQ2_VertTriBegin();
+	if (!w)
+		return 0;
+	w[1] = ((uint32_t)(uint16_t)v0->py << 16) | (uint16_t)v0->px;
+	w[2] = ((uint32_t)(uint16_t)v1->py << 16) | (uint16_t)v1->px;
+	w[3] = ((uint32_t)(uint16_t)v2->py << 16) | (uint16_t)v2->px;
+	w[4] = (uint32_t)(int32_t)lrintf(s0 * 65536.0f);
+	w[5] = (uint32_t)(int32_t)lrintf(s1 * 65536.0f);
+	w[6] = (uint32_t)(int32_t)lrintf(s2 * 65536.0f);
+	w[7] = (uint32_t)(int32_t)lrintf(t0 * 65536.0f);
+	w[8] = (uint32_t)(int32_t)lrintf(t1 * 65536.0f);
+	w[9] = (uint32_t)(int32_t)lrintf(t2 * 65536.0f);
+	w[10] = (uint32_t)(int32_t)lrintf(fmaxf(1.0f, iw0 * zscale));
+	w[11] = (uint32_t)(int32_t)lrintf(fmaxf(1.0f, iw1 * zscale));
+	w[12] = (uint32_t)(int32_t)lrintf(fmaxf(1.0f, iw2 * zscale));
+	w[13] = ((uint32_t)v1->rgb << 16) | v0->rgb;
+	w[14] = v2->rgb;
+	w[15] = (uint32_t)v0->depth;
+	w[16] = (uint32_t)v1->depth;
+	w[17] = (uint32_t)v2->depth;
+	OFQ2_VertTriCommit();
+	return 1;
 }
 
 static void
@@ -2536,13 +2670,40 @@ ofgl_lmu_select(int on)
 	ofgl_select_shader();
 }
 
+/* The screen blend through the GPU's constant tint: the colour and alpha of
+ * R_PolyBlend's rectangle (ofgl_fetch_attrs), mixed over every pixel of the
+ * view as it is drawn. The arithmetic is the same, so solid surfaces come out
+ * the same; what is drawn translucently over them can differ by one step. */
+static int
+ofgl_polyblend_tint(const float rgba[4])
+{
+	int alpha = 0;
+
+	if (rgba && ofgl_gpu_ok && ofgl_fragment_blend && ofgl_tint_cv->value &&
+		rgba[3] > 0.0f && rgba[3] <= 1.0f)
+	{
+		alpha = (int)(rgba[3] * 255.0f + 0.5f);
+		ofgl_polyblend_target = ofgl_rgba_to_565(
+			((uint32_t)(rgba[0] * 255.0f) & 0xff) |
+			(((uint32_t)(rgba[1] * 255.0f) & 0xff) << 8) |
+			(((uint32_t)(rgba[2] * 255.0f) & 0xff) << 16));
+	}
+	ofgl_polyblend_alpha = alpha;
+	if (!OFQ2_SetTint(ofgl_polyblend_target, alpha) || !alpha)
+		return 0;
+	ofgl_polyblend_folded = 1;
+	return 1;
+}
+
 int
 OFGL_SetPolyBlend(const float rgba[4])
 {
 	ofgl_shader_live = ofgl_gpu_ok && ofgl_shader_enabled();
 	ofgl_polyblend_folded = 0;
 	ofgl_polyblend_weight = 0;
-	if (!rgba || !ofgl_shader_live)
+	if (!ofgl_shader_live)
+		return ofgl_polyblend_tint(rgba);
+	if (!rgba)
 		return 0;
 	float c[4];
 	for (int i = 0; i < 4; i++)
@@ -2589,7 +2750,7 @@ ofgl_begin3d(const ofq2_texture_t **out_tex, float *out_tw, float *out_th)
 	int const_hint = ofgl_const_hint, vcolor = ofgl_vcolor_hint;
 	const ofq2_texture_t *tex_hint = ofgl_tex_hint;
 	ofgl_draw_bounds_valid = ofgl_world_draw_valid = 0;
-	ofgl_batch_inside = ofgl_batch_world = 0;
+	ofgl_batch_inside = ofgl_batch_region = ofgl_batch_world = 0;
 	ofgl_lmu_hint = NULL;
 	ofgl_tex_hint = NULL;
 	ofgl_const_hint = ofgl_vcolor_hint = 0;
@@ -2697,7 +2858,8 @@ ofgl_begin3d(const ofq2_texture_t **out_tex, float *out_tw, float *out_th)
 		ofgl_world_epoch++;
 		ofgl_obj_dirty = 0;
 	}
-	ofgl_batch_inside = bounds && ofgl_draw_bounds_inside();
+	ofgl_batch_region = bounds ? ofgl_draw_bounds_region() : 0;
+	ofgl_batch_inside = ofgl_batch_region == 1;
 	ofgl_batch_world = world && ofgl_world_projection_enabled();
 	ofgl_prepare_attrs();
 	if (ofgl_shader_live)
@@ -2770,6 +2932,7 @@ ofgl_begin3d(const ofq2_texture_t **out_tex, float *out_tw, float *out_th)
 		ofgl_setup_tri_state(tex, 255);
 		ofgl_batch_alpha = 255;
 	}
+	ofgl_bisect_on = ofgl_bisect_cv && ofgl_bisect_cv->value;
 	ofgl_vmemo_new_batch();
 	ofgl_gpu_slots_valid = 0;
 	ofgl_geometry_state_ready = 0;
@@ -2911,35 +3074,43 @@ ofgl_end3d(void)
 #define OFGL_WORLD_VERTS 32
 struct ofgl_world_poly_s
 {
-	const float *verts;
+	/* What every draw reads: one cache line. words[] starts another one. */
 	float center[3], extent[3], max_st;
-	int count, raw_ok, tex_w, tex_h, lm_block;
+	uint8_t count, raw_ok;
+	int16_t lm_home;	/* its lightmap page, -1: the one that is bound */
+	uint16_t tex_w, tex_h;
+	int lm_block;		/* page of the vertex colours; -2: they are out of date */
 	uint32_t light_version;
+	uint32_t dl_frame;	/* ofgl_frame_id it is to get a dynamic-light pass */
+	uint32_t words_serial;	/* bumped whenever words[] changes */
+	/* The fan's complete command list (0x59 upload, then one 0x5B per
+	 * triangle), on its own cache lines, for 0x65 fetch: the GPU reads it
+	 * in place of the CPU streaming the same words every frame. A lit list
+	 * starts two words earlier with the surface's 0x66 luxel offsets. */
+	uint32_t *packet;
+	uint32_t packet_key;	/* 0: not built, else what it was built from */
+	uint32_t packet_frame;	/* ofgl_frame_id of its last fetch */
+	/* The rest. */
 	uint16_t light_index[OFGL_WORLD_VERTS];
+	const float *verts;
+	uint32_t exact;		/* vertices whose position words[] holds exactly */
+	int lm_shift;		/* see lm_cs */
+	uint32_t packet_face;	/* the 0x66 offsets of a lit list */
 	/* words[] texcoords are rebased by these whole-texture multiples. */
 	int32_t base_s, base_t;
 	/* Lightmap unit: (s + lm_cs) >> lm_shift is the page luxel column of
 	 * the unrebased stored-texel coordinate s (rows: + lm_ct, plus the
 	 * page's first row). lm_shift -1: lit per vertex only. */
 	int32_t lm_cs, lm_ct;
-	int lm_shift;
-	uint32_t raw_frame;	/* ofgl_frame_id when last drawn by the raw worker */
-	uint32_t dl_frame;	/* ofgl_frame_id it is to get a dynamic-light pass */
+	uint32_t raw_frame;	/* ofgl_frame_id when last drawn by the raw worker
+				 * (kept only for the dynamic-light passes) */
 	uint32_t dl_verts_frame;	/* ofgl_frame_id of dl_verts (CPU-drawn this frame) */
 	uint16_t dl_verts;	/* first of its projected vertices in ofgl_dl_pool */
 	uint8_t dl_inside;
-	/* The fan's complete command list (0x59 upload, then one 0x5B per
-	 * triangle), on its own cache lines, for 0x65 fetch: the GPU reads it
-	 * in place of the CPU streaming the same words every frame. A lit list
-	 * starts two words earlier with the surface's 0x66 luxel offsets. */
-	uint32_t *packet;
-	uint32_t words_serial;	/* bumped whenever words[] changes */
-	uint32_t packet_key;	/* words_serial and cull it was built from */
-	uint32_t packet_face;	/* the 0x66 offsets of a lit list */
-	uint32_t packet_frame;	/* ofgl_frame_id of its last fetch */
-	uint8_t packet_valid, packet_lit;
-	uint32_t words[];
+	uint32_t words[] __attribute__((aligned(64)));
 };
+_Static_assert(sizeof(void *) != 4 || offsetof(ofgl_world_poly_t, light_index) == 64,
+	"a draw reads one line of the record");
 
 static unsigned ofgl_world_packet_words(int count)
 {
@@ -2951,7 +3122,7 @@ OFGL_WorldPolyBytes(int count)
 {
 	return count >= 3 && count <= OFGL_WORLD_VERTS ?
 		sizeof(ofgl_world_poly_t) + count * 5 * sizeof(uint32_t) +
-		(2u + ofgl_world_packet_words(count)) * sizeof(uint32_t) + 64 : 0;
+		(2u + ofgl_world_packet_words(count)) * sizeof(uint32_t) + 2 * 64 : 0;
 }
 
 /* The model hunk is about to be freed: no queued fetch may still read a
@@ -2971,18 +3142,21 @@ OFGL_BuildWorldPoly(void *storage, const float *verts, int count)
 {
 	size_t bytes = OFGL_WorldPolyBytes(count);
 	if (!storage || !verts || !bytes) return NULL;
-	ofgl_world_poly_t *p = storage;
-	memset(p, 0, bytes);
+	/* On a cache line, inside the storage OFGL_WorldPolyBytes sized. */
+	ofgl_world_poly_t *p = (ofgl_world_poly_t *)(((uintptr_t)storage + 63) & ~(uintptr_t)63);
+	memset(p, 0, bytes - ((uintptr_t)p - (uintptr_t)storage));
 	p->verts = verts;
 	p->count = count;
 	p->raw_ok = 1;
 	p->lm_block = -2;
+	p->lm_home = -1;
 	float lo[3] = {verts[0], verts[1], verts[2]};
 	float hi[3] = {verts[0], verts[1], verts[2]};
 	for (int i = 0; i < count; i++)
 	{
 		const float *v = verts + 7 * i;
 		int16_t xyz[3] = {0, 0, 0};
+		int exact = 1;
 		for (int j = 0; j < 3; j++)
 		{
 			if (v[j] < lo[j]) lo[j] = v[j];
@@ -2991,13 +3165,17 @@ OFGL_BuildWorldPoly(void *storage, const float *verts, int count)
 			 * quantize a BSP seam differently on its two adjacent surfaces. */
 			float q = v[j] * 4.0f;
 			if (!ofgl_finite(q) || q < -32768.0f || q > 32767.0f)
-				p->raw_ok = 0;
+				exact = 0;
 			else
 			{
 				xyz[j] = (int16_t)lrintf(q);
-				if ((float)xyz[j] != q) p->raw_ok = 0;
+				if ((float)xyz[j] != q) exact = 0;
 			}
 		}
+		/* Per vertex: a fractional corner elsewhere in the surface must not
+		 * change the convention on a shared exact-quarter edge. */
+		if (exact) p->exact |= 1u << i;
+		else p->raw_ok = 0;
 		p->words[i * 5] = i;
 		p->words[i * 5 + 1] = (uint16_t)xyz[0] | ((uint32_t)(uint16_t)xyz[1] << 16);
 		p->words[i * 5 + 2] = (uint16_t)xyz[2];
@@ -3019,12 +3197,44 @@ OFGL_BuildWorldPoly(void *storage, const float *verts, int count)
 	return p;
 }
 
+const uint16_t *
+OFGL_WorldPolyLuxels(const ofgl_world_poly_t *poly, int *count)
+{
+	*count = poly->count;
+	return poly->light_index;
+}
+
 /* Projected vertices of this frame's CPU-drawn, dynamically lit surfaces,
  * reused by their light passes (same positions, so the same depth). */
 #define OFGL_DL_POOL 2048
 static ofgl_cvert_t ofgl_dl_pool[OFGL_DL_POOL];
 static unsigned ofgl_dl_pool_used;
 static uint32_t ofgl_dl_pool_frame;
+
+void
+OFGL_SetWorldPolyPage(ofgl_world_poly_t *poly, int texnum)
+{
+	if (poly)
+		poly->lm_home = (int16_t)ofgl_lm_index(texnum);
+}
+
+/* The lightmap unit lights a whole batch from the page that is bound. */
+int
+OFGL_WorldPagesApart(void)
+{
+	return ofgl_shader_live && ofgl_lmu_sync;
+}
+
+void
+OFGL_UpdateWorldPolyLight(ofgl_world_poly_t *poly, int texnum,
+	const uint32_t *rgba_page, const uint16_t *indices, int count)
+{
+	int block = ofgl_lm_index(texnum);
+	if (!poly || poly->lm_home != block)
+		OFGL_UpdateLightmapSamples(texnum, rgba_page, indices, count);
+	else if (ofgl_lm_put_samples(block, rgba_page, indices, count))
+		poly->lm_block = -2;
+}
 
 void
 OFGL_WorldPolyLit(ofgl_world_poly_t *poly)
@@ -3041,6 +3251,7 @@ OFGL_WorldPolysEnabled(void)
 
 static ofgl_plane_t ofgl_world_planes[5];
 static float ofgl_world_abs[5][3];
+static float ofgl_world_guard[2];	/* pixels between the view and the guard band */
 static unsigned ofgl_world_prepared;
 static ofq2_object_state_t ofgl_world_object;
 static int ofgl_world_raw_matrix;
@@ -3050,13 +3261,15 @@ ofgl_world_prepare(void)
 {
 	if (ofgl_world_prepared == ofgl_world_epoch) return;
 	ofgl_world_prepared = ofgl_world_epoch;
+	const int guard = ofgl_guard_cv && ofgl_guard_cv->value;
+	ofgl_world_guard[0] = guard ? OFGL_GUARD_X - 1.0f : -1.0f;
+	ofgl_world_guard[1] = guard ? OFGL_GUARD_Y - 1.0f : -1.0f;
 	const float *mv = OFGL_MV;
 	for (int i = 0; i < 5; i++)
 	{
 		ofgl_plane_t p = ofgl_cplane[i];
 		/* The four viewport planes are used for conservative surface culling.
-		 * Full containment also prevents wholly offscreen fan triangles from
-		 * reaching the hardware walker. Retain the CPU's one-pixel margin. */
+		 * Retain the CPU's one-pixel margin. */
 		if (i > 0) p.c -= (i < 3 ? OFGL_GUARD_X : OFGL_GUARD_Y) - 1.0f;
 		ofgl_plane_t *out = &ofgl_world_planes[i];
 		out->a = p.a * mv[0] - p.b * mv[1] - p.c * mv[2];
@@ -3075,6 +3288,7 @@ ofgl_world_prepare(void)
 	 * matrix. A 1/32-pixel bias makes the worker's floor approximate the
 	 * CPU's nearest Q12.4 rounding. Y's final subtraction rounds upwards. */
 	memset(&ofgl_world_object, 0, sizeof(ofgl_world_object));
+	ofgl_world_object.serial = ofgl_world_epoch;
 	ofgl_world_object.xscale = 128;
 	ofgl_world_object.yscale = 2048;
 	ofgl_world_object.xcenter = (int)floorf(ofgl_pc_xc);
@@ -3186,116 +3400,53 @@ ofgl_geometry_tri(int i0, int i1, int i2, ofgl_cvert_t *a,
 	return 1;
 }
 
-/* -1 = wholly outside, 0 = intersects a plane, 1 = wholly inside. */
-static int
-ofgl_box_bounds(const float center[3], const float extent[3], float *min_z, float *max_z)
+/* -1 = wholly outside, 1 = wholly inside, 2 = crosses a side of the view but
+ * stays in front of the near plane and inside the guard band: the walker clips
+ * it, and the few triangles beyond the side cost it their setup only.
+ * 0 = the CPU has to clip. */
+static inline int
+ofgl_box_bounds(const float center[3], const float extent[3], unsigned known,
+	float *min_z, float *max_z)
 {
+	/* The sides of OFGL_DrawWorldPolys in the order of the planes. */
+	static const uint8_t side[5] = {0, 1, 2, 8, 4};
 	int inside = 1;
 	for (int i = 0; i < 5; i++)
 	{
+		if (known & side[i]) continue;
 		const ofgl_plane_t *p = &ofgl_world_planes[i];
 		float d = p->a * center[0] + p->b * center[1] +
 			p->c * center[2] + p->e;
 		float r = ofgl_world_abs[i][0] * extent[0] +
 			ofgl_world_abs[i][1] * extent[1] + ofgl_world_abs[i][2] * extent[2];
 		if (d + r < 0.0f) return -1;
-		if (d - r < 0.0f) inside = 0;
 		if (i == 0)
 		{
 			*min_z = d - r + ofgl_pc_near;
 			*max_z = d + r + ofgl_pc_near;
+			if (d - r < 0.0f) inside = 0;
 		}
+		else if (d - r < 0.0f && inside)
+			inside = d - r + ofgl_world_guard[i > 2] * *min_z < 0.0f ? 0 : 2;
 	}
 	return inside;
 }
 
 static int
-ofgl_world_bounds(const ofgl_world_poly_t *poly, float *min_z, float *max_z)
+ofgl_world_bounds(const ofgl_world_poly_t *poly, unsigned known, float *min_z, float *max_z)
 {
-	return ofgl_box_bounds(poly->center, poly->extent, min_z, max_z);
+	return ofgl_box_bounds(poly->center, poly->extent, known, min_z, max_z);
 }
 
 static int
-ofgl_draw_bounds_inside(void)
+ofgl_draw_bounds_region(void)
 {
 	float min_z, max_z;
 	ofgl_world_prepare();
-	return ofgl_box_bounds(ofgl_draw_center, ofgl_draw_extent, &min_z, &max_z) == 1;
+	return ofgl_box_bounds(ofgl_draw_center, ofgl_draw_extent, 0, &min_z, &max_z);
 }
 
-/* cw is the bounded positive 24.8 depth accepted by the raw worker. Start
- * with the hardware floating-point divider, then correct to the exact integer
- * quotient. This avoids the RV32 software 64-bit division without changing a
- * bit of the worker's depth or screen-coordinate convention. */
-static uint32_t
-ofgl_world_depth(uint32_t cw)
-{
-	const uint64_t numerator = UINT64_C(1) << 38;
-	uint32_t q = (uint32_t)(0x1p38f / (float)cw);
-	uint64_t product = (uint64_t)q * cw;
-	while (product > numerator)
-	{
-		--q;
-		product -= cw;
-	}
-	while (numerator - product >= cw)
-	{
-		++q;
-		product += cw;
-	}
-	return q;
-}
-
-/* Original BSP vertices on a GPU/CPU shared edge need identical screen
- * coordinates and independent depth. Match the worker's fixed matrix and
- * reciprocal here, while retaining float camera coordinates for CPU clipping.
- * A fully contained raw polygon's shared edge cannot itself be clipped; newly
- * generated intersections remain on the established CPU clip/projection path.
- * Test each vertex independently: a fractional corner elsewhere in its surface
- * must not change the convention on an otherwise shared exact-quarter edge. */
-static int
-ofgl_world_project_original(const float xyz[3], ofgl_cvert_t *v)
-{
-	int32_t q[3], cam[3];
-	if (!(v->z >= 16.0f && v->z <= 4096.0f)) return 0;
-	for (int j = 0; j < 3; j++)
-	{
-		float f = xyz[j] * 4.0f;
-		if (!ofgl_finite(f) || f < -32768.0f || f > 32767.0f) return 0;
-		q[j] = (int32_t)f;
-		if ((float)q[j] != f) return 0;
-	}
-	for (int row = 0; row < 3; row++)
-	{
-		int64_t sum = 0;
-		for (int j = 0; j < 3; j++)
-			sum += (int64_t)ofgl_world_object.matrix[row][j] * q[j];
-		/* Unsigned addition reproduces RTL wrapping without C overflow. */
-		cam[row] = (int32_t)((uint32_t)(sum >> 16) +
-			(uint32_t)ofgl_world_object.matrix[row][3]);
-	}
-	if (cam[2] < 4096 || cam[2] > 1048576 ||
-		cam[2] < ofgl_world_object.near_clip) return 0;
-	uint32_t depth = ofgl_world_depth((uint32_t)cam[2]);
-	uint32_t zi = depth >> 6;
-	int32_t rx = (int32_t)(((int64_t)cam[0] * zi) >> 16);
-	int32_t ry = (int32_t)(((int64_t)cam[1] * zi) >> 16);
-	int64_t px = (int64_t)ofgl_world_object.xcenter * 16 +
-		(((int64_t)ofgl_world_object.xscale * rx) >> 12);
-	int64_t py = (int64_t)ofgl_world_object.ycenter -
-		(((int64_t)ofgl_world_object.yscale * ry) >> 16);
-	/* Every GPU-eligible polygon is inside the viewport margin. Outside this
-	 * representable CPU guard, preserve the established CPU clipping path. */
-	if (px < -32752 || px > 32752 || py < -32752 || py > 32752) return 0;
-	v->px = (int16_t)px;
-	v->py = (int16_t)py;
-	v->sx = (float)px * (1.0f / 16.0f);
-	v->sy = (float)py * (1.0f / 16.0f);
-	v->iw = 1.0f / v->z;
-	v->depth = (int32_t)depth;
-	v->projected_valid = 1;
-	return 1;
-}
+#include "of_world_edge.h"
 
 /* Luxel offsets of a surface for the lightmap unit (see "per-pixel
  * lightmaps"). The lightmap coordinate L (verts 5, 6, page units) and the
@@ -3364,7 +3515,7 @@ static void
 ofgl_world_retexture(ofgl_world_poly_t *p, float tw, float th)
 {
 	{
-		p->tex_w = (int)tw; p->tex_h = (int)th;
+		p->tex_w = (uint16_t)tw; p->tex_h = (uint16_t)th;
 		float bs = p->verts[3], bt = p->verts[4];
 		for (int i = 1; i < p->count; i++)
 		{
@@ -3406,9 +3557,18 @@ ofgl_world_colours(ofgl_world_poly_t *p)
 {
 	/* Lit by the unit: white vertices, whatever the page holds (-3 is that
 	 * mode's own key, so leaving it recolours from the page again). */
-	int block = ofgl_lmu_draw ? -3 :
-		ofgl_lm_active ? ofgl_lm_index(ofgl_tex_bound[1]) : -1;
+	int block = ofgl_lmu_draw ? -3 : -1;
+	const uint16_t *page = NULL;
 	uint16_t colour = 0xffff;
+	if (ofgl_lm_active && !ofgl_lmu_draw)
+	{
+		block = p->lm_home;
+		if (block < 0 || !(page = ofgl_lm[block]))
+		{
+			block = ofgl_lm_index(ofgl_tex_bound[1]);
+			page = ofgl_lm_cur;
+		}
+	}
 	if (block == -1 && !ofgl_tint_active &&
 		!(ofgl_tex2d_enabled && ofgl_texenv_mode(0) == GL_REPLACE))
 	{
@@ -3423,7 +3583,7 @@ ofgl_world_colours(ofgl_world_poly_t *p)
 		uint32_t changed = 0;
 		for (int i = 0; i < p->count; i++)
 		{
-			uint16_t rgb = block >= 0 ? ofgl_lm_cur[p->light_index[i]] : colour;
+			uint16_t rgb = block >= 0 ? page[p->light_index[i]] : colour;
 			uint32_t word = (p->words[i * 5 + 2] & 65535u) | ((uint32_t)rgb << 16);
 			changed |= word ^ p->words[i * 5 + 2];
 			p->words[i * 5 + 2] = word;
@@ -3442,7 +3602,7 @@ ofgl_world_colours(ofgl_world_poly_t *p)
 static int
 ofgl_world_fetch(ofgl_world_poly_t *p, unsigned cull, int lit, uint32_t face)
 {
-	uint32_t key = (p->words_serial << 2) | cull;
+	uint32_t key = (p->words_serial << 4) | (lit ? 8u : 0u) | 4u | cull;
 	unsigned n = (unsigned)p->count, words = ofgl_world_packet_words(p->count);
 
 	if (!p->packet || !OFQ2_Supports(OFQ2_CAP_INDEXED_FETCH) ||
@@ -3450,12 +3610,11 @@ ofgl_world_fetch(ofgl_world_poly_t *p, unsigned cull, int lit, uint32_t face)
 	{
 		return 0;
 	}
-	if (!p->packet_valid || p->packet_key != key || p->packet_lit != lit ||
-		(lit && p->packet_face != face))
+	if (p->packet_key != key || (lit && p->packet_face != face))
 	{
-		if (p->packet_valid && p->packet_frame == ofgl_frame_id)
+		if (p->packet_key && (int32_t)(p->packet_frame - ofgl_done_id) > 0)
 		{
-			return 0;	/* fetched earlier this frame: may be in flight */
+			return 0;	/* an earlier fetch may be in flight */
 		}
 		p->packet[0] = 0x66000001u;
 		p->packet[1] = face;
@@ -3471,8 +3630,6 @@ ofgl_world_fetch(ofgl_world_poly_t *p, unsigned cull, int lit, uint32_t face)
 		OFQ2_CacheClean(p->packet, (2u + words) * sizeof(uint32_t));
 		p->packet_key = key;
 		p->packet_face = face;
-		p->packet_lit = (uint8_t)lit;
-		p->packet_valid = 1;
 	}
 	if (!OFQ2_DrawCommandList(lit ? p->packet : p->packet + 2, lit ? 2u + words : words))
 	{
@@ -3488,10 +3645,12 @@ ofgl_world_fetch(ofgl_world_poly_t *p, unsigned cull, int lit, uint32_t face)
  * common attribute normalization and plane setup. Large texture spans or
  * steep depth ratios keep the adaptive CPU attribute path. */
 static int
-ofgl_world_precision(float max_st, float min_z, float max_z)
+ofgl_world_precision(int region, float max_st, float min_z, float max_z)
 {
 	float span = max_st + 1.0f;
-	return span * span * max_z <= 262144.0f * min_z;
+	/* The error of the rounded gradients grows with the distance from the
+	 * anchor corner, which can be twice as far away in the guard band. */
+	return span * span * max_z <= (region == 1 ? 262144.0f : 131072.0f) * min_z;
 }
 
 void
@@ -3501,22 +3660,21 @@ OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count)
 	float tw, th;
 	if (count < 1 || !ofgl_draw_enabled(OFGL_DRAW_INDEXED)) return;
 	OFGL_SetWorldDraw(1);
-	ofgl_lmu_hint = polys[0];
+	ofgl_lmu_hint = (ofgl_world_poly_t *)((uintptr_t)polys[0] & ~(uintptr_t)15);
 	if (!ofgl_begin3d(&tex, &tw, &th)) return;
 	ofgl_world_prepare();
 	ofgl_indexed_geometry = 0;
 	int geometry = ofgl_batch_world && !ofgl_blend_on;
 	unsigned cull = ofgl_cull_on ?
 		((ofgl_cull_face == GL_FRONT) == (ofgl_front_face == GL_CCW) ? 1u : 2u) : 0u;
-	ofgl_array_t saved = ofgl_va_vertex;
 	/* Luxels sent since the last lit batch must reach these draws. */
 	if (ofgl_lmu_batch)
 		ofgl_lmu_flush();
 	for (int n = 0; n < count; n++)
 	{
-		ofgl_world_poly_t *p = polys[n];
+		ofgl_world_poly_t *p = (ofgl_world_poly_t *)((uintptr_t)polys[n] & ~(uintptr_t)15);
 		float min_z = 0.0f, max_z = 0.0f;
-		int inside = ofgl_world_bounds(p, &min_z, &max_z);
+		int inside = ofgl_world_bounds(p, (uintptr_t)polys[n] & 15, &min_z, &max_z);
 		if (inside < 0) continue;
 		ofgl_world_texcoords(p, tw, th);
 		if (ofgl_lmu_batch)
@@ -3534,7 +3692,7 @@ OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count)
 		 * surfaces on the CPU clipper. */
 		if (geometry && inside && p->raw_ok && min_z >= 16.0f && max_z <= 4096.0f &&
 			min_z >= p->max_st / 32.0f &&
-			ofgl_world_precision(p->max_st, min_z, max_z) &&
+			ofgl_world_precision(inside, p->max_st, min_z, max_z) &&
 			(ofgl_geometry_state_ready || OFQ2_SetObjectState(&ofgl_world_object)) &&
 			((ofgl_world_fetch_cv && ofgl_world_fetch_cv->value &&
 				ofgl_world_fetch(p, cull, ofgl_lmu_draw, face)) ||
@@ -3546,7 +3704,8 @@ OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count)
 			/* Matrix state survives both fan and CPU triangle commands.
 			 * All surfaces in this batch share it; compare/arm only once. */
 			ofgl_geometry_state_ready = 1;
-			p->raw_frame = ofgl_frame_id;
+			if (ofgl_gpudlights_live)
+				p->raw_frame = ofgl_frame_id;
 			continue;
 		}
 		if (ofgl_lmu_draw)
@@ -3557,48 +3716,9 @@ OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count)
 			ofgl_lmu_ct = p->lm_ct + (int32_t)((uint32_t)ofgl_lmu_block * OFGL_LM_DIM << p->lm_shift);
 		}
 
-		ofgl_va_vertex.ptr = (const uint8_t *)p->verts;
-		ofgl_va_vertex.size = 3; ofgl_va_vertex.stride = 7 * sizeof(float);
-		ofgl_cvert_t verts[OFGL_WORLD_VERTS];
-		for (int i = 0; i < p->count; i++)
-		{
-			const float *v = ofgl_fetch_position(i, &verts[i]);
-			if (ofgl_batch_world) ofgl_world_project_original(v, &verts[i]);
-			/* The inflated surface bounds already prove every vertex lies
-			 * inside all clip planes. Reuse that result on CPU-only cores. */
-			if (inside) verts[i].clipcode = verts[i].viewcode = 0;
-			else ofgl_classify_cvert(&verts[i]);
-			verts[i].s = p->verts[i * 7 + 3] * tw;
-			verts[i].t = p->verts[i * 7 + 4] * th;
-			verts[i].rgb = p->words[i * 5 + 2] >> 16;
-			verts[i].a = (ofgl_lm_active ||
-				(ofgl_tex2d_enabled && ofgl_texenv_mode(0) == GL_REPLACE)) ? 255 :
-				(uint8_t)(ofgl_cur_color[3] * 255.0f + 0.5f);
-			verts[i].attrs_valid = 1;
-		}
-		for (int i = 1; i + 1 < p->count; i++)
-			ofgl_cached_tri(0, i, i + 1, &verts[0], &verts[i], &verts[i + 1], tw, th);
+		ofgl_world_edge(p, inside == 1, tw, th);
 		ofgl_lmu_tri = 0;
-		if (p->dl_frame == ofgl_frame_id)
-		{
-			/* Its dynamic-light pass reuses these projections. */
-			if (ofgl_dl_pool_frame != ofgl_frame_id)
-			{
-				ofgl_dl_pool_frame = ofgl_frame_id;
-				ofgl_dl_pool_used = 0;
-			}
-			if (ofgl_dl_pool_used + (unsigned)p->count <= OFGL_DL_POOL)
-			{
-				memcpy(ofgl_dl_pool + ofgl_dl_pool_used, verts,
-					(size_t)p->count * sizeof(verts[0]));
-				p->dl_verts = (uint16_t)ofgl_dl_pool_used;
-				p->dl_inside = (uint8_t)inside;
-				p->dl_verts_frame = ofgl_frame_id;
-				ofgl_dl_pool_used += (unsigned)p->count;
-			}
-		}
 	}
-	ofgl_va_vertex = saved;
 	ofgl_lmu_draw = ofgl_lmu_batch = ofgl_lmu_tri = 0;
 	ofgl_end3d();
 }
@@ -3957,12 +4077,12 @@ static int
 ofgl_alias_gpu(const byte *map, int map_stride, const unsigned short *indices,
 	int count, float tw, float th)
 {
-	if (!ofgl_alias_cv || !ofgl_alias_cv->value || !ofgl_batch_inside ||
+	if (!ofgl_alias_cv || !ofgl_alias_cv->value || ofgl_batch_region < 1 ||
 		!OFQ2_Supports(OFQ2_CAP_WIDE) || ofgl_depth_scale != 1.0f ||
 		!ofgl_world_raw_matrix)
 		return 0;
 	float min_z, max_z;
-	if (ofgl_box_bounds(ofgl_draw_center, ofgl_draw_extent, &min_z, &max_z) != 1 ||
+	if (ofgl_box_bounds(ofgl_draw_center, ofgl_draw_extent, 0, &min_z, &max_z) < 1 ||
 		!(min_z >= 16.0f && max_z <= 4096.0f))
 		return 0;
 	const ofgl_alias_plan_t *plan = ofgl_alias_plan(indices, count);
@@ -4000,7 +4120,7 @@ ofgl_alias_gpu(const byte *map, int map_stride, const unsigned short *indices,
 	}
 	/* Same limits as raw world surfaces: the worker's fixed zi = 256/z must
 	 * keep s*zi and t*zi inside the plane derive. */
-	if (min_z < max_st / 32.0f || !ofgl_world_precision(max_st, min_z, max_z))
+	if (min_z < max_st / 32.0f || !ofgl_world_precision(ofgl_batch_region, max_st, min_z, max_z))
 		return 0;
 	if (alpha == 0)
 		return 1;	/* fully faded: the CPU path draws nothing either */
@@ -4062,66 +4182,9 @@ OFGL_DrawAliasElements(const int *source_indices, int index_stride,
 	ofgl_va_vertex = saved;
 }
 
-int
-OFGL_DrawParticleBillboards(const float *origins, const int *colours,
-	const float *alphas, size_t stride, int count, const float up[3],
-	const float right[3], const float view_origin[3], const float forward[3],
-	const uint32_t palette[256], const uint8_t gamma[256])
-{
-	if (!origins || !colours || !alphas || !up || !right ||
-		!view_origin || !forward || !palette || !gamma || count < 1 ||
-		!ofgl_draw_enabled(OFGL_DRAW_ARRAYS) || !ofgl_tex2d_enabled ||
-		ofgl_tex2d_on[1] || ofgl_texenv_mode(0) != GL_MODULATE) return 0;
-	ofgl_array_t saved = ofgl_va_vertex;
-	float positions[3][3];
-	ofgl_va_vertex.ptr = (const byte *)positions;
-	ofgl_va_vertex.size = 3;
-	ofgl_va_vertex.stride = sizeof(positions[0]);
-	const ofq2_texture_t *tex;
-	float tw, th;
-	ofgl_vcolor_hint = 1;	/* each billboard carries its own colour */
-	if (!ofgl_begin3d(&tex, &tw, &th))
-	{
-		ofgl_va_vertex = saved;
-		return 0;
-	}
-	const float s[3] = {0.0625f * tw, 1.0625f * tw, 0.0625f * tw};
-	const float t[3] = {0.0625f * th, 0.0625f * th, 1.0625f * th};
-	for (int i = 0; i < count; ++i)
-	{
-		const float *origin = (const float *)((const byte *)origins + (size_t)i * stride);
-		int colour = *(const int *)((const byte *)colours + (size_t)i * stride);
-		float alpha = *(const float *)((const byte *)alphas + (size_t)i * stride);
-		float scale = (origin[0] - view_origin[0]) * forward[0] +
-			(origin[1] - view_origin[1]) * forward[1] +
-			(origin[2] - view_origin[2]) * forward[2];
-		scale = scale < 20.0f ? 1.0f : 1.0f + scale * 0.004f;
-		for (int k = 0; k < 3; ++k)
-		{
-			positions[0][k] = origin[k];
-			positions[1][k] = origin[k] + up[k] * scale;
-			positions[2][k] = origin[k] + right[k] * scale;
-		}
-		uint32_t c = palette[colour];
-		uint16_t rgb = ofgl_rgba_to_565(gamma[c & 255u] |
-			((uint32_t)gamma[(c >> 8) & 255u] << 8) |
-			((uint32_t)gamma[(c >> 16) & 255u] << 16));
-		uint8_t a = (uint8_t)(alpha * 255.0f);
-		ofgl_cvert_t vertices[3];
-		for (int k = 0; k < 3; ++k)
-		{
-			ofgl_fetch_position(k, &vertices[k]);
-			ofgl_classify_cvert(&vertices[k]);
-			vertices[k].s = s[k]; vertices[k].t = t[k];
-			vertices[k].rgb = rgb; vertices[k].a = a;
-			vertices[k].attrs_valid = 1;
-		}
-		ofgl_cached_tri(0, 1, 2, vertices, vertices + 1, vertices + 2, tw, th);
-	}
-	ofgl_va_vertex = saved;
-	ofgl_end3d();
-	return 1;
-}
+#include "of_alias.h"
+
+#include "of_particles.h"
 
 /* Non-indexed 3D draw (glDrawArrays with a 3-component vertex array): sky box
  * faces, particles, beams and the null-model box all arrive this way. The old
@@ -4352,9 +4415,48 @@ ofgl_ClearColor(GLclampf r, GLclampf g, GLclampf b, GLclampf a)
 		(((uint32_t)(b * 255.0f) & 0xff) << 16));
 }
 
+void
+OFGL_WorldFrame(int covers)
+{
+	/* The diagnostic masks leave surfaces out: keep a clean background. */
+	ofgl_world_covers = covers && !(ofgl_clear_cv && ofgl_clear_cv->value) &&
+		ofgl_draw_enabled(OFGL_DRAW_INDEXED) && ofgl_draw_enabled(OFGL_DRAW_ARRAYS) &&
+		ofgl_draw_enabled(OFGL_DRAW_CLIPPED);
+	ofgl_poll_flip();
+}
+
+int
+OFGL_StrictDepth(int strict)
+{
+	if (!ofgl_gpu_ok || !OFQ2_Supports(OFQ2_CAP_FRAGMENT) ||
+		(ofgl_order_cv && !ofgl_order_cv->value))
+		return 0;
+	/* Depth function 1 (nearer) or 3 (as near or nearer) of 0x60; the rest
+	 * is the state of a solid draw (OFQ2_SetBlendAlpha). */
+	OFQ2_SetFragmentControl(0x80u | (strict ? 1u << 3 : 3u << 3) | 5u | (255u << 8));
+	return 1;
+}
+
 static void
 ofgl_Clear(GLbitfield mask)
 {
+	if (ofgl_gpu_ok && !ofgl_framebuffer && ofgl_flip_fence)
+	{
+		if (!ofgl_deferred_clear || (mask & GL_COLOR_BUFFER_BIT))
+		{
+			ofgl_deferred_color = ofgl_clear565;
+		}
+		ofgl_deferred_clear |= mask;
+		ofgl_obj_dirty = 1;
+		if (!ofgl_frame_begun)
+		{
+			ofgl_frame_begun = 1;
+			ofgl_frame_id++;
+		}
+		ofgl_poll_flip();
+		return;
+	}
+
 	/* gl1 calls glClear at the start of every 3D frame (R_Clear). Use it as the
 	 * frame-start hook: bind the GPU to this frame's draw buffer, re-arm the
 	 * sticky object state, and force a matrix rebuild. */
@@ -4372,12 +4474,7 @@ ofgl_Clear(GLbitfield mask)
 	{
 		if (ofgl_gpu_ok)
 		{
-			/* Clear the packed 16-bit depth buffer. Zero means
-			 * "infinitely far" for the 1/z depth convention, which is what the
-			 * TEST_WRITE mode wants. */
-			OFQ2_ClearRect(ofgl_zbuf, ofgl_z_major, ofgl_fb_width * OFGL_Z_BYTES,
-				ofgl_fb_height, 0);
-			ofgl_gpu_pending = 1;
+			ofgl_clear_depth();
 		}
 		else
 		{
@@ -4639,6 +4736,143 @@ ofgl_resample_565(uint16_t *dst, int dw, int dh,
 	}
 }
 
+/* Palette indices of the next upload (OFGL_TexImage8); its pixels argument then
+ * holds the 256 colours. */
+static const uint8_t *ofgl_upload_index;
+
+/* One texel of an 8-bit picture as R_Upload8 expands it: a transparent one
+ * takes the colour of a neighbour, so that averages get no dark fringe. */
+static uint32_t
+ofgl_index_color(const uint8_t *index, int i, int width, int texels,
+	const uint32_t *colors)
+{
+	unsigned p = index[i];
+
+	if (p != 255)
+	{
+		return colors[p];
+	}
+	if (i > width && index[i - width] != 255) p = index[i - width];
+	else if (i < texels - width && index[i + width] != 255) p = index[i + width];
+	else if (i > 0 && index[i - 1] != 255) p = index[i - 1];
+	else if (i < texels - 1 && index[i + 1] != 255) p = index[i + 1];
+	else p = 0;
+	return (colors[255] & 0xff000000u) | (colors[p] & 0x00ffffffu);
+}
+
+/* ofgl_resample_565 for palette indices: the same texels. Most of them are one
+ * source texel or the average of two; a row that reads the same source rows as
+ * the one before is a copy of it. */
+static void
+ofgl_resample_index(uint16_t *dst, int dw, int dh, const uint8_t *index,
+	const uint32_t *colors, int sw, int sh)
+{
+	static uint16_t xlo[2049], xhi[2049];
+	uint16_t texel[256];
+	uint32_t lane[256];	/* r << 20 | g << 10 | b, bit 31: transparent */
+	int x, y, last_y0 = -1, last_y1 = -1;
+
+	for (x = 0; x < 256; x++)
+	{
+		uint32_t c = colors[x];
+
+		texel[x] = ofgl_texel565(c);
+		lane[x] = ((c & 0xffu) << 20) | ((c & 0xff00u) << 2) |
+			((c >> 16) & 0xffu) | ((c >> 24) < 0x80 ? 0x80000000u : 0);
+	}
+	for (x = 0; x < dw; x++)
+	{
+		int a = (x * sw) / dw;
+		int b = ((x + 1) * sw) / dw;
+
+		if (b <= a)
+		{
+			b = a + 1;
+		}
+		if (b > sw)
+		{
+			b = sw;
+		}
+		xlo[x] = (uint16_t)a;
+		xhi[x] = (uint16_t)b;
+	}
+
+	for (y = 0; y < dh; y++)
+	{
+		int y0 = (y * sh) / dh;
+		int y1 = ((y + 1) * sh) / dh;
+		uint16_t *drow = dst + (size_t)y * dw;
+		const uint8_t *row = index + (size_t)y0 * sw;
+
+		if (y1 <= y0)
+		{
+			y1 = y0 + 1;
+		}
+		if (y1 > sh)
+		{
+			y1 = sh;
+		}
+		if (y0 == last_y0 && y1 == last_y1)
+		{
+			memcpy(drow, drow - dw, (size_t)dw * 2);
+			continue;
+		}
+		last_y0 = y0;
+		last_y1 = y1;
+
+		for (x = 0; x < dw; x++)
+		{
+			int a = xlo[x], b = xhi[x];
+			unsigned n = (unsigned)(b - a) * (unsigned)(y1 - y0);
+
+			if (n == 1)
+			{
+				drow[x] = texel[row[a]];
+			}
+			else if (n == 2)
+			{
+				uint32_t p = lane[row[a]], q = lane[row[b - a == 2 ? a + 1 : a + sw]];
+				uint32_t s = p + q;	/* both halves of every bit field are kept */
+
+				if ((int32_t)(p | q) < 0)
+				{
+					drow[x] = OFGL_TEX_TRANSPARENT;	/* average alpha 127 or 0 */
+					continue;
+				}
+				s = ((s >> 13) & 0xf800u) | ((s >> 8) & 0x07e0u) | ((s >> 4) & 0x001fu);
+				drow[x] = (s == OFGL_TEX_TRANSPARENT) ? OFGL_TEX_BLACK : (uint16_t)s;
+			}
+			else
+			{
+				uint32_t sa = 0, sr = 0, sg = 0, sb = 0;
+
+				for (int sy = y0; sy < y1; sy++)
+				{
+					for (int sx = a; sx < b; sx++)
+					{
+						uint32_t c = ofgl_index_color(index, sy * sw + sx,
+							sw, sw * sh, colors);
+
+						sr += c & 0xff;
+						sg += (c >> 8) & 0xff;
+						sb += (c >> 16) & 0xff;
+						sa += (c >> 24) & 0xff;
+					}
+				}
+				if (n == 4)
+				{
+					sr >>= 2; sg >>= 2; sb >>= 2; sa >>= 2;
+				}
+				else
+				{
+					sr /= n; sg /= n; sb /= n; sa /= n;
+				}
+				drow[x] = ofgl_texel565(sr | (sg << 8) | (sb << 16) | (sa << 24));
+			}
+		}
+	}
+}
+
 static void
 ofgl_TexImage2D(GLenum target, GLint level, GLint internalformat,
 	GLsizei width, GLsizei height, GLint border, GLenum format,
@@ -4657,6 +4891,9 @@ ofgl_TexImage2D(GLenum target, GLint level, GLint internalformat,
 	(void)border;
 	(void)format;
 	(void)type;
+
+	const uint8_t *index = ofgl_upload_index;	/* belongs to this upload only */
+	ofgl_upload_index = NULL;
 
 	if (target != GL_TEXTURE_2D || level != 0)
 	{
@@ -4748,6 +4985,23 @@ ofgl_TexImage2D(GLenum target, GLint level, GLint internalformat,
 				buf[i] = OFGL_TEX_TRANSPARENT;
 			}
 		}
+		else if (index && (sw != width || sh != height))
+		{
+			ofgl_resample_index(buf, sw, sh, index, src, width, height);
+		}
+		else if (index)
+		{
+			uint16_t texel[256];
+
+			for (i = 0; i < 256; i++)
+			{
+				texel[i] = ofgl_texel565(src[i]);
+			}
+			for (i = 0; i < n; i++)
+			{
+				buf[i] = texel[index[i]];
+			}
+		}
 		else if (sw == width && sh == height)
 		{
 			for (i = 0; i < n; i++)
@@ -4814,6 +5068,20 @@ ofgl_TexImage2D(GLenum target, GLint level, GLint internalformat,
 			ofgl_3d_tex_bytes += t->heap_bytes;
 		}
 	}
+}
+
+int
+OFGL_TexImage8(int width, int height, const uint8_t *index,
+	const uint32_t *colors)
+{
+	if (ofgl_tex_skip(ofgl_tex_bound[ofgl_active_tmu]))
+	{
+		return 0;
+	}
+	ofgl_upload_index = index;
+	ofgl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA,
+		GL_UNSIGNED_BYTE, colors);
+	return 1;
 }
 
 static void
@@ -5147,6 +5415,7 @@ RI_InitContext(void *win)
 	ofgl_fragment_cv = Cvar_Get("ofgl_fragment", "1", 0);
 	ofgl_hud_gpu_cv = Cvar_Get("ofgl_hud_gpu", "1", 0);
 	ofgl_world_fetch_cv = Cvar_Get("ofgl_world_fetch", "1", 0);
+	ofgl_guard_cv = Cvar_Get("ofgl_guard", "1", 0);	/* 0: the CPU clips at the sides of the view */
 	/* 1: per-pixel lightmaps, screen blend and constant colours through the
 	 * GPU material shader when the core has it; 0: per-vertex, as before. */
 	ofgl_shader_cv = Cvar_Get("ofgl_shader", "1", 0);
@@ -5202,13 +5471,16 @@ RI_InitContext(void *win)
 		if (OFQ2_Supports(OFQ2_CAP_VERT_TRI_RGB))
 		{
 			size_t zbytes = (size_t)ofgl_fb_width * (size_t)ofgl_fb_height * OFGL_Z_BYTES;
-			uint8_t *zraw = (uint8_t *)malloc(zbytes);
+			uint8_t *zraw = (uint8_t *)malloc(zbytes + 63);
 
 			if (zraw)
 			{
+				/* Whole lines of the GPU's render cache. */
+				uint8_t *aligned = (uint8_t *)(((uintptr_t)zraw + 63) & ~(uintptr_t)63);
+
 				ofgl_zraw = zraw;
-				OFQ2_CacheClean(zraw, zbytes);
-				ofgl_zbuf = (uint8_t *)of_uncached(zraw);
+				OFQ2_CacheClean(aligned, zbytes);
+				ofgl_zbuf = (uint8_t *)of_uncached(aligned);
 				ofgl_z_base = (uint32_t)(uintptr_t)ofgl_zbuf;
 				ofgl_z_major = ofgl_fb_width * OFGL_Z_BYTES;
 				ofgl_gpu_ok = 1;
@@ -5226,7 +5498,12 @@ RI_InitContext(void *win)
 	Com_Printf("of_gl1: framebuffer %dx%d RGB565 truecolor; 2D HUD + GPU-raster 3D\n",
 		ofgl_fb_width, ofgl_fb_height);
 	ofgl_async_flip_cv = Cvar_Get("ofgl_async_flip", "1", 0);
-	ofgl_flip_fence = 0;
+	ofgl_clear_cv = Cvar_Get("ofgl_clear", "0", 0);	/* 1: clear every frame's colours */
+	ofgl_tint_cv = Cvar_Get("ofgl_tint", "1", 0);	/* 0: the flash as a pass of its own */
+	ofgl_order_cv = Cvar_Get("ofgl_order", "1", 0);	/* 0: world, then models */
+	ofgl_ahead_cv = Cvar_Get("ofgl_ahead", "1", 0);	/* 0: a frame waits for the one before */
+	ofgl_flip_fence = ofgl_late.fence = 0;
+	ofgl_last_index = -1;
 	ofgl_flip_outstanding = 0;
 	ofgl_draw_index = -1;
 	if (ofgl_async_flip_cv->value && OFQ2_Supports(OFQ2_CAP_FLIP))
@@ -5256,6 +5533,12 @@ RI_EndFrame(void)
 	 * this draw buffer before the flip, just as the SDL backend does. */
 	extern void R_ApplyGLBuffer(void);
 	R_ApplyGLBuffer();
+	/* A frame without any draw still shows its cleared buffer. */
+	if (ofgl_deferred_clear)
+	{
+		(void)ofgl_fb();
+	}
+	ofgl_world_covers = 0;
 
 	/* Present this frame, then clear the new draw buffer (RGB565) so the next
 	 * frame starts clean (2D-only frames never call glClear). */
@@ -5276,18 +5559,22 @@ RI_EndFrame(void)
 		}
 		/* One swap in flight: the previous one must have happened before
 		 * a buffer is queued behind it. Its flip retired at this frame's
-		 * acquire, so this waits at most for that vertical blank. */
-		if (ofgl_flip_outstanding)
+		 * acquire, so this waits at most for that vertical blank. Working
+		 * ahead, the GPU itself waits for it, at the new flip. */
+		if (ofgl_flip_outstanding && !ofgl_ahead_cv->value)
 		{
 			of_video_wait_flip();
 		}
+		ofgl_last_index = ofgl_flip_outstanding ? ofgl_flip_index : -1;
 		ofgl_flip_index = ofgl_draw_index;
+		ofgl_flip_id = ofgl_frame_id;
 		ofgl_flip_fence = OFQ2_FlipTo(ofgl_draw_index);
 		if (!ofgl_flip_fence)
 		{
 			Com_Error(ERR_FATAL, "of_gl1: flip submission failed");
 		}
 		OFQ2_KickNow();
+		ofgl_flip_mark = OFQ2_QueueMark();
 		ofgl_gpu_pending = 1;
 		ofgl_flip_outstanding = 1;
 		ofgl_framebuffer = NULL;
@@ -5302,7 +5589,7 @@ RI_EndFrame(void)
 		OFQ2_Finish();
 		ofgl_gpu_pending = 0;
 	}
-	ofgl_frame_id++;
+	ofgl_done_id = ofgl_frame_id++;
 
 	of_video_flip();
 	ofgl_refresh_fb();
@@ -5326,8 +5613,12 @@ RI_ShutdownContext(void)
 	ofgl_gpu_pending = 0;
 	ofgl_gpu_ok = 0;
 	ofgl_draw_index = -1;
-	ofgl_flip_fence = 0;
+	ofgl_flip_fence = ofgl_late.fence = 0;
+	ofgl_last_index = -1;
 	ofgl_flip_outstanding = 0;
+	ofgl_deferred_clear = 0;
+	ofgl_frame_begun = ofgl_world_covers = 0;
+	ofgl_next_index = -1;
 	OFGL_SetDrawBounds(NULL, NULL);
 	OFGL_SetWorldDraw(0);
 	ofgl_batch_world = 0;

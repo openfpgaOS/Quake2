@@ -163,8 +163,17 @@ typedef struct mnode_s
 	unsigned short	numsurfaces;
 #ifdef YQ2_OPENFPGA
 	byte clip_children; /* contained child bounds: safe inherited frustum planes */
+#define OF_NODE_MIXED 4 /* a surface of the node lies on another plane */
+#define OF_NODE_LOOSE 8 /* a surface of the node leaves its bounds */
+	byte of_planetype; /* of the plane; with PLANE_X to PLANE_Z also its distance */
+	float of_planedist;
+	unsigned short of_childvis[2]; /* visframe of the children, low half */
+}
+__attribute__((aligned(64)))	/* one cache line each */
+#else
+}
 #endif
-} mnode_t;
+mnode_t;
 
 typedef struct mleaf_s
 {
@@ -183,7 +192,11 @@ typedef struct mleaf_s
 	struct msurface_s	**firstmarksurface;
 	unsigned int nummarksurfaces;
 	int		key;	/* BSP sequence number for leaf's contents */
-} mleaf_t;
+}
+#ifdef YQ2_OPENFPGA
+__attribute__((aligned(64)))
+#endif
+mleaf_t;
 
 /* screen size info */
 extern refdef_t r_newrefdef;

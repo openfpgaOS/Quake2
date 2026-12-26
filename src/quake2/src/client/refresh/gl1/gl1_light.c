@@ -157,6 +157,11 @@ R_PushDlights(void)
 	/* because the count hasn't advanced yet for this frame */
 	r_dlightframecount = r_framecount + 1;
 
+#ifdef YQ2_OPENFPGA
+	/* R_RecursiveWorldNode marks the world for the visible nodes */
+	(void)l;
+	(void)i;
+#else
 	l = r_newrefdef.dlights;
 
 	for (i = 0; i < r_newrefdef.num_dlights; i++, l++)
@@ -164,7 +169,48 @@ R_PushDlights(void)
 		R_MarkLights(l, 1 << i, r_worldmodel->nodes, r_dlightframecount,
 			R_MarkSurfaceLights);
 	}
+#endif
 }
+
+#ifdef YQ2_OPENFPGA
+/* The dynamic lights R_RecursiveWorldNode has to follow, one bit each */
+unsigned
+R_WorldLights(void)
+{
+	int n = r_newrefdef.num_dlights;
+
+	if (gl1_flashblend->value || n <= 0)
+	{
+		return 0;
+	}
+	return n >= 32 ? ~0u : (1u << n) - 1;
+}
+
+/* The ones that light the drawn side of a surface. Only for the few surfaces
+ * whose plane is not exactly the one of their node. */
+unsigned
+R_SurfaceLights(const msurface_t *surf, unsigned lights)
+{
+	unsigned bits = 0;
+
+	for (int i = 0; lights >> i; i++)
+	{
+		const dlight_t *light = &r_newrefdef.dlights[i];
+
+		if ((lights & (1u << i)) &&
+			((DotProduct(light->origin, surf->plane->normal) - surf->plane->dist >= 0) ==
+				!(surf->flags & SURF_PLANEBACK)))
+		{
+			bits |= 1u << i;
+		}
+		if (i == 31)
+		{
+			break;
+		}
+	}
+	return bits;
+}
+#endif
 
 int
 R_RecursiveLightPoint(mnode_t *node, vec3_t start, vec3_t end)
@@ -724,6 +770,19 @@ R_LightTablesCheck(void)
 	s_lut_valid = true;
 }
 
+/* The tables for of_alias.h, checked once per picture. */
+const uint16_t (*
+R_LightTables565(void))[256]
+{
+	static int checked = -1;
+	if (checked != r_framecount)
+	{
+		checked = r_framecount;
+		R_LightTablesCheck();
+	}
+	return s_lut565;
+}
+
 static inline uint16_t
 R_LightToRGB565(int r, int g, int b)
 {
@@ -964,7 +1023,28 @@ R_BuildVertexLightMap(msurface_t *surf, byte *dest, int stride, uint16_t *indice
 		size > (sizeof(s_blocklights) >> 4) ||
 		(surf->texinfo->flags & (SURF_SKY | SURF_TRANS33 | SURF_TRANS66 | SURF_WARP)))
 		return false;
-	for (glpoly_t *p = surf->polys; p; p = p->next)
+	glpoly_t *p = surf->polys;
+	if (surf->of_world && !p->next)
+	{
+		/* The backend's record has the luxels of the only polygon. */
+		int corners;
+		const uint16_t *luxel = OFGL_WorldPolyLuxels(surf->of_world, &corners);
+		uint16_t seen[64];
+		if (corners > 64) return false;
+		for (int v = 0; v < corners; v++)
+		{
+			unsigned at = luxel[v];
+			int x = (int)(at % BLOCK_WIDTH) - surf->light_s;
+			int y = (int)(at / BLOCK_WIDTH) - surf->light_t;
+			if (x < 0 || x >= smax || y < 0 || y >= tmax) return false;
+			int k;
+			for (k = 0; k < count; k++) if (seen[k] == at) break;
+			if (k < count) continue;
+			seen[count] = (uint16_t)at; sx[count] = x; sy[count] = y; count++;
+		}
+		p = NULL;
+	}
+	for (; p; p = p->next)
 	{
 		if (p->numverts <= 0 || p->numverts > 256 - visits) return false;
 		visits += p->numverts;
@@ -972,15 +1052,13 @@ R_BuildVertexLightMap(msurface_t *surf, byte *dest, int stride, uint16_t *indice
 		{
 			float u = p->verts[v][5] * BLOCK_WIDTH;
 			float vcoord = p->verts[v][6] * BLOCK_HEIGHT;
-			/* Bit tests retain the nonfinite guard under -ffast-math. */
-			uint32_t ubits, vbits;
-			memcpy(&ubits, &u, sizeof(ubits));
-			memcpy(&vbits, &vcoord, sizeof(vbits));
-			if ((ubits & 0x7f800000u) == 0x7f800000u ||
-				(vbits & 0x7f800000u) == 0x7f800000u ||
-				!(u >= 0 && u < BLOCK_WIDTH && vcoord >= 0 && vcoord < BLOCK_HEIGHT))
+			/* The conversion turns NaN and infinity into INT_MAX: the integer
+			 * range test guards against them too under -ffast-math. */
+			int x = (int)u, y = (int)vcoord;
+			if (!(u >= 0 && vcoord >= 0) || (unsigned)x >= BLOCK_WIDTH ||
+				(unsigned)y >= BLOCK_HEIGHT)
 				return false;
-			int x = (int)u - surf->light_s, y = (int)vcoord - surf->light_t;
+			x -= surf->light_s; y -= surf->light_t;
 			if (x < 0 || x >= smax || y < 0 || y >= tmax) return false;
 			int k;
 			for (k = 0; k < count; k++) if (sx[k] == x && sy[k] == y) break;

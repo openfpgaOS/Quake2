@@ -168,6 +168,67 @@ CL_ParticleEffect3(vec3_t org, vec3_t dir, int color, int count)
 	}
 }
 
+#ifdef YQ2_OPENFPGA
+/* The same particles with the same expressions. The position is computed and
+ * written before it is known whether the particle has faded out, so nothing
+ * waits for that test; the next particle then takes the place in the list. */
+void
+CL_AddParticles(void)
+{
+	typedef int __attribute__((may_alias)) bits_t;
+	const union { float f; int i; } instant = {INSTANT_PARTICLE};
+	const float now = cl.time;
+	cparticle_t *p, *next, **link = &active_particles;
+	particle_t spill;
+	int room;
+	particle_t *const first = V_ParticleList(&room), *const end = first + room, *out = first;
+
+	for (p = active_particles; p; p = next)
+	{
+		/* All loads before the first store, so that they can overlap. The
+		 * first one is the word that the cache line arrives with. */
+		const int once = *(const bits_t *)&p->alphavel == instant.i;
+		particle_t *const o = out < end ? out : &spill;
+		const float px = p->org[0], py = p->org[1], pz = p->org[2];
+		const float vx = p->vel[0], vy = p->vel[1], vz = p->vel[2];
+		const float ax = p->accel[0], ay = p->accel[1], az = p->accel[2];
+		const float color = p->color;
+		float time = (now - p->time) * 0.001;
+		float alpha = p->alpha + time * p->alphavel;
+
+		next = p->next;
+		if (__builtin_expect(once, 0))
+		{
+			/* Drawn once as it is. */
+			time = 0.0f;
+			alpha = p->alpha;
+			p->alphavel = 0.0;
+			p->alpha = 0.0;
+		}
+		const float time2 = time * time;
+		const float x = px + vx * time + ax * time2;
+		const float y = py + vy * time + ay * time2;
+		const float z = pz + vz * time + az * time2;
+		o->origin[0] = x; o->origin[1] = y; o->origin[2] = z;
+		o->color = (int)color;
+		o->alpha = alpha > 1.0f ? 1.0f : alpha;
+
+		if (alpha <= 0 && !once)
+		{
+			/* faded out */
+			p->next = free_particles;
+			free_particles = p;
+			*link = next;
+			continue;
+		}
+		/* The list is only written when a particle leaves it: a write here
+		 * would send every particle back to memory each frame. */
+		link = &p->next;
+		if (o != &spill) out++;
+	}
+	V_ParticlesAdded((int)(out - first));
+}
+#else
 void
 CL_AddParticles(void)
 {
@@ -176,10 +237,9 @@ CL_AddParticles(void)
 	float time, time2;
 	vec3_t org;
 	int color;
-	cparticle_t *active, *tail;
+	cparticle_t **link;
 
-	active = NULL;
-	tail = NULL;
+	link = &active_particles;
 
 	for (p = active_particles; p; p = next)
 	{
@@ -195,6 +255,7 @@ CL_AddParticles(void)
 				/* faded out */
 				p->next = free_particles;
 				free_particles = p;
+				*link = next;
 				continue;
 			}
 		}
@@ -204,18 +265,9 @@ CL_AddParticles(void)
 			alpha = p->alpha;
 		}
 
-		p->next = NULL;
-
-		if (!tail)
-		{
-			active = tail = p;
-		}
-
-		else
-		{
-			tail->next = p;
-			tail = p;
-		}
+		/* The list is only written when a particle leaves it: a write here
+		 * would send every particle back to memory each frame. */
+		link = &p->next;
 
 		if (alpha > 1.0f)
 		{
@@ -237,9 +289,9 @@ CL_AddParticles(void)
 			p->alpha = 0.0;
 		}
 	}
-
-	active_particles = active;
 }
+
+#endif
 
 void
 CL_GenericParticleEffect(vec3_t org, vec3_t dir, int color,

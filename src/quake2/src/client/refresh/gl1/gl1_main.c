@@ -313,8 +313,34 @@ R_DrawNullModel(entity_t *currententity)
 	glEnable(GL_TEXTURE_2D);
 }
 
+#ifdef YQ2_OPENFPGA
+static qboolean solid_entities_drawn;	/* by R_DrawWorld, before the world */
+
+/* Can the solid entities be drawn before the world? Not those that need
+ * what lies behind them: beams (blended, without depth) and shadows. */
+qboolean
+R_SolidEntitiesFirst(void)
+{
+	int i;
+
+	if (gl_shadows->value)
+	{
+		return false;
+	}
+	for (i = 0; r_drawentities->value && i < r_newrefdef.num_entities; i++)
+	{
+		if ((r_newrefdef.entities[i].flags & (RF_BEAM | RF_TRANSLUCENT)) == RF_BEAM)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+#else
+#define R_DrawSolidEntities R_DrawEntitiesOnList
+#endif
 void
-R_DrawEntitiesOnList(void)
+R_DrawSolidEntities(void)
 {
 	int i;
 
@@ -322,6 +348,9 @@ R_DrawEntitiesOnList(void)
 	{
 		return;
 	}
+#ifdef YQ2_OPENFPGA
+	solid_entities_drawn = true;
+#endif
 
 	/* draw non-transparent first */
 	for (i = 0; i < r_newrefdef.num_entities; i++)
@@ -364,6 +393,26 @@ R_DrawEntitiesOnList(void)
 			}
 		}
 	}
+
+#ifdef YQ2_OPENFPGA
+}
+
+void
+R_DrawEntitiesOnList(void)
+{
+	int i;
+
+	if (!r_drawentities->value)
+	{
+		return;
+	}
+
+	if (!solid_entities_drawn)
+	{
+		R_DrawSolidEntities();
+	}
+	solid_entities_drawn = false;
+#endif
 
 	/* draw transparent entities
 	   we could sort these if it ever
@@ -972,10 +1021,12 @@ R_Clear(void)
 	switch ((int)gl1_discardfb->value)
 	{
 		case 1:
+#ifndef YQ2_OPENFPGA /* only a hint for the driver; of_gl1.c clears a new buffer itself */
 			if (gl_state.stereo_mode == STEREO_MODE_NONE)
 			{
 				clearFlags |= GL_COLOR_BUFFER_BIT;
 			}
+#endif
 			/* fall through */
 		case 2:
 			clearFlags |= GL_STENCIL_BUFFER_BIT;
@@ -1207,6 +1258,15 @@ R_RenderView(refdef_t *fd)
 	R_SetupGL();
 
 	R_MarkLeaves(); /* done here so we know if we're in water */
+
+#ifdef YQ2_OPENFPGA
+	/* The world hides whatever the colour buffer held, unless the eye is
+	 * inside a wall or outside the map. */
+	OFGL_WorldFrame(!(r_newrefdef.rdflags & RDF_NOWORLDMODEL) && r_drawworld->value &&
+		r_viewcluster != -1 && !r_clear->value && gl_state.stereo_mode == STEREO_MODE_NONE &&
+		r_newrefdef.x == 0 && r_newrefdef.y == 0 &&
+		r_newrefdef.width == vid.width && r_newrefdef.height == vid.height);
+#endif
 
 	R_DrawWorld();
 

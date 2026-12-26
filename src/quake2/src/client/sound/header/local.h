@@ -62,6 +62,10 @@ typedef struct
 	int fade;
 	/* effect volume */
 	short volume;
+#ifdef YQ2_OPENFPGA
+	/* data starts where a plain WAV file has its samples (SDL_Cache) */
+	short reserved[3];
+#endif
 	byte data[1];
 } sfxcache_t;
 

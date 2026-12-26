@@ -169,10 +169,14 @@ static void test_bounds_and_clipping(void)
 
 static void test_texture_precision_gate(void)
 {
-    assert(ofgl_world_precision(511, 32, 32));
-    assert(!ofgl_world_precision(nextafterf(512, INFINITY) - 1, 32, 32));
-    assert(ofgl_world_precision(255, 32, 128));
-    assert(!ofgl_world_precision(nextafterf(256, INFINITY) - 1, 32, 128));
+    assert(ofgl_world_precision(1, 511, 32, 32));
+    assert(!ofgl_world_precision(1, nextafterf(512, INFINITY) - 1, 32, 32));
+    assert(ofgl_world_precision(1, 255, 32, 128));
+    assert(!ofgl_world_precision(1, nextafterf(256, INFINITY) - 1, 32, 128));
+    /* Half of it for a polygon that reaches into the guard band. */
+    assert(ofgl_world_precision(2, 255, 32, 64));
+    assert(!ofgl_world_precision(2, nextafterf(256, INFINITY) - 1, 32, 64));
+    assert(!ofgl_world_precision(2, 511, 32, 32));
     struct { float span, far_z; int gpu; } cases[] = {
         {8, 32, 1}, {500, 32, 1}, {512, 32, 0},
         {200, 128, 1}, {300, 128, 0}, {4096, 32, 0}

@@ -104,8 +104,8 @@ Z_FreeTags(unsigned short tag)
 	}
 }
 
-void *
-Z_TagMalloc(size_t size, unsigned short tag)
+static void *
+Z_NewBlock(size_t size, unsigned short tag, qboolean clear)
 {
 	zhead_t *z;
 
@@ -117,7 +117,7 @@ Z_TagMalloc(size_t size, unsigned short tag)
 	}
 
 	size = size + sizeof(zhead_t);
-	z = calloc(1, size);
+	z = clear ? calloc(1, size) : malloc(size);
 
 	if (!z)
 	{
@@ -141,9 +141,21 @@ Z_TagMalloc(size_t size, unsigned short tag)
 }
 
 void *
+Z_TagMalloc(size_t size, unsigned short tag)
+{
+	return Z_NewBlock(size, tag, true);
+}
+
+void *
 Z_Malloc(size_t size)
 {
-	return Z_TagMalloc(size, 0);
+	return Z_NewBlock(size, 0, true);
+}
+
+void *
+Z_MallocUncleared(size_t size)
+{
+	return Z_NewBlock(size, 0, false);
 }
 
 void *

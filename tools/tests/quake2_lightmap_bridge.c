@@ -3,9 +3,11 @@
 #include <assert.h>
 #define OFGL_UpdateLightmapRect TestRendererUpdateLightmapRect
 #define OFGL_UpdateLightmapSamples TestRendererUpdateLightmapSamples
+#define OFGL_UpdateWorldPolyLight TestRendererUpdateWorldPolyLight
 #include "../../src/quake2/openfpga/of_gl1.c"
 #undef OFGL_UpdateLightmapRect
 #undef OFGL_UpdateLightmapSamples
+#undef OFGL_UpdateWorldPolyLight
 
 /* The GPU lightmap copy needs the material shader and lightmap unit, which
  * this harness does not have: lighting stays per vertex. */

@@ -27,6 +27,7 @@ R_BuildAliasMesh(const dmdl_t *model)
 	int *heads = links, *next = links + model->num_xyz;
 	for (int i = 0; i < model->num_xyz; i++) heads[i] = -1;
 	mesh->numverts = mesh->numindices = 0;
+	mesh->plan = NULL;
 	unsigned short *indices = (unsigned short *)(mesh->vertices + capacity);
 	const int *cmd = (const int *)((const byte *)model + model->ofs_glcmds);
 	const int *end = cmd + model->num_glcmds;
@@ -100,6 +101,7 @@ R_FreeAliasMesh(of_alias_mesh_t *mesh)
 {
 	if (!mesh) return;
 	alias_mesh_bytes -= mesh->bytes;
+	OFGL_FreeAliasPlan(mesh->plan);
 	free(mesh);
 }
 #endif

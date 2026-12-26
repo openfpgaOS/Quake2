@@ -199,6 +199,10 @@ SDL_Cache(sfx_t *sfx, wavinfo_t *info, byte *data, short volume,
 	int samples = info->samples;
 	int i;
 	int16_t *out;
+	/* A plain 16-bit mono file: the fields go over its header, the samples
+	 * are where they belong. The caller then leaves the buffer to us. */
+	int in_place = info->width == 2 && info->channels == 1 &&
+		info->dataofs == (int)offsetof(sfxcache_t, data);
 
 	if (samples <= 0 || info->channels < 1)
 	{
@@ -206,8 +210,10 @@ SDL_Cache(sfx_t *sfx, wavinfo_t *info, byte *data, short volume,
 	}
 
 	/* stereo source (rare) is downmixed; the mixer voices are mono */
-	sc = sfx->cache = Z_Malloc(sizeof(sfxcache_t) +
-		(size_t)samples * sizeof(int16_t) - sizeof(sc->data));
+	/* every field and sample is written below */
+	sc = sfx->cache = in_place ? (sfxcache_t *)(data - info->dataofs) :
+		Z_MallocUncleared(sizeof(sfxcache_t) +
+			(size_t)samples * sizeof(int16_t) - sizeof(sc->data));
 
 	if (!sc)
 	{
@@ -226,6 +232,11 @@ SDL_Cache(sfx_t *sfx, wavinfo_t *info, byte *data, short volume,
 	sc->fade = fade_length * 1000 / info->rate;
 
 	out = (int16_t *)sc->data;
+
+	if (in_place)
+	{
+		return true;
+	}
 
 	if (info->width == 2)
 	{
@@ -262,7 +273,20 @@ SDL_Cache(sfx_t *sfx, wavinfo_t *info, byte *data, short volume,
 		}
 		else
 		{
-			for (i = 0; i < samples; i++)
+			i = 0;
+			if (!(((uintptr_t)in | (uintptr_t)out) & 3))
+			{
+				uint32_t *pair = (uint32_t *)out;
+
+				for (; i + 4 <= samples; i += 4, pair += 2)
+				{
+					uint32_t v = *(const uint32_t *)(in + i) ^ 0x80808080u;
+
+					pair[0] = ((v & 0xffu) << 8) | ((v & 0xff00u) << 16);
+					pair[1] = ((v >> 8) & 0xff00u) | (v & 0xff000000u);
+				}
+			}
+			for (; i < samples; i++)
 			{
 				out[i] = (int16_t)(((int)in[i] - 128) << 8);
 			}

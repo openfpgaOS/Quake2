@@ -852,7 +852,7 @@ dynamic_surf:
 			else
 				count = R_BuildVertexLightMap(surf, base, BLOCK_WIDTH * LIGHTMAP_BYTES, indices);
 			if (count > 0)
-				OFGL_UpdateLightmapSamples(gl_state.lightmap_textures + i + lmtex,
+				OFGL_UpdateWorldPolyLight(surf->of_world, gl_state.lightmap_textures + i + lmtex,
 					(const uint32_t *)gl_lms.lightmap_buffer[i], indices, count);
 			else if (count < 0)
 				;
@@ -987,64 +987,231 @@ dynamic_surf:
 }
 
 #ifdef YQ2_OPENFPGA
-/* Preserve the original image-index draw order without touching every image's
- * cold registration/chain cache line on each pass.  Bits are cleared only when
- * the corresponding chain is consumed; an unregistered image retains its chain
- * exactly as in the original scan.  Image-slot reuse can leave a harmless bit. */
-static unsigned of_world_texture_bits[(MAX_GLTEXTURES + 31) / 32];
-
-static int
-R_WorldTextureChainNext(int previous)
+/* The world surfaces of a picture in the order of the walk, from near to far,
+ * chained per image. The list is small and stays in the cache; the surfaces
+ * themselves are read again only where the backend has no cached polygon. */
+static of_draw_t *of_draws;
+static unsigned of_draw_count;
+static qboolean of_draw_cached;	/* draw from the cached polygons */
+static struct
 {
-	unsigned i = (unsigned)(previous + 1);
-	unsigned word = i >> 5;
-	unsigned bits;
+	unsigned short first, last;	/* places in of_draws + 1 */
+} of_draw_chain[MAX_GLTEXTURES];
 
-	if (i >= (unsigned)numgltextures)
+/* The images with surfaces in the list: [0] of the usual kind, [1] water. */
+#define IMAGE_WORDS ((MAX_GLTEXTURES + 31) / 32)
+static unsigned of_draw_images[2][IMAGE_WORDS];
+
+static void
+R_WorldDrawBegin(void)
+{
+	of_draws = r_worldmodel->of_draws;
+	of_draw_count = 0;
+	of_draw_cached = gl_config.multitexture && OFGL_WorldPolysEnabled();
+	memset(of_draw_images, 0, sizeof(of_draw_images));
+}
+
+static inline void
+R_WorldDrawAdd(int image, const msurface_t *surf, unsigned inside)
+{
+	const unsigned word = (unsigned)image >> 5, bit = 1u << (image & 31);
+	of_draw_t *draw = &of_draws[of_draw_count++];
+
+	draw->world = of_draw_cached && surf->of_world ?
+		(struct ofgl_world_poly_s *)((uintptr_t)surf->of_world | inside) : NULL;
+	draw->surf = surf - r_worldmodel->surfaces;
+	draw->next = 0;
+
+	if ((of_draw_images[0][word] | of_draw_images[1][word]) & bit)
 	{
-		return numgltextures;
+		of_draws[of_draw_chain[image].last - 1].next = of_draw_count;
+	}
+	else
+	{
+		of_draw_chain[image].first = of_draw_count;
+	}
+	of_draw_chain[image].last = of_draw_count;
+	of_draw_images[(surf->flags & SURF_DRAWTURB) != 0][word] |= bit;
+}
+
+/* Does the lightmap of this surface change in this picture? The others need
+ * not go through R_RegenAllLightmaps. */
+static inline qboolean
+R_LightmapChanges(const msurface_t *surf)
+{
+	int map;
+
+	if (surf->dlightframe == r_framecount || surf->dirty_lightmap)
+	{
+		return true;
+	}
+	for (map = 0; map < MAXLIGHTMAPS && surf->styles[map] != 255; map++)
+	{
+		if (r_newrefdef.lightstyles[surf->styles[map]].white != surf->cached_light[map])
+		{
+			return true;
+		}
+	}
+	return gl_showtris->value != 0;	/* its outlines follow the lightmap chains */
+}
+
+/* Draw the surfaces of an image, either its water or the others. */
+static void
+R_DrawImageSurfaces(int number, qboolean water, qboolean pages_apart)
+{
+	const image_t *image = &gltextures[number];
+	int k, page = -1;
+
+	if (!image->registration_sequence)
+	{
+		return;
 	}
 
-	bits = of_world_texture_bits[word] & (~0u << (i & 31));
-	for (;;)
+	for (k = of_draw_chain[number].first; k; )
 	{
-		if (bits)
+		const of_draw_t *draw = &of_draws[k - 1];
+		msurface_t *s;
+
+		k = draw->next;
+		if (draw->world)
 		{
-			i = (word << 5) + (unsigned)__builtin_ctz(bits);
-			return i < (unsigned)numgltextures ? (int)i : numgltextures;
+			if (water)
+			{
+				continue;
+			}
+			if (page < 0 || pages_apart)
+			{
+				page = r_worldmodel->surfaces[draw->surf].lightmaptexturenum;
+			}
+			c_brush_polys++;
+			R_BufferWorld(image->texnum, page, draw->world);
+			continue;
 		}
 
-		if (++word >= ((unsigned)numgltextures + 31) / 32)
+		s = &r_worldmodel->surfaces[draw->surf];
+		if (!gl_config.multitexture)	// classic path
 		{
-			return numgltextures;
+			R_UpdateGLBuffer(buf_singletex, image->texnum, 0, s->flags, 1);
+			R_RenderBrushPoly(s);
 		}
-		bits = of_world_texture_bits[word];
+		else if (((s->flags & SURF_DRAWTURB) != 0) != water)
+		{
+			continue;
+		}
+		else if (water)
+		{
+			R_UpdateGLBuffer(buf_singletex, image->texnum, 0, s->flags, 1);
+			R_RenderBrushPoly(s);
+		}
+		else
+		{
+			R_UpdateGLBuffer(buf_mtex, image->texnum, s->lightmaptexturenum, 0, 1);
+			R_RenderLightmappedPoly(s);
+		}
 	}
 }
 
-static void
-R_WorldTextureChainAdd(image_t *image, msurface_t *surf)
+/* The world from near to far, after the solid entities: the GPU then skips
+ * the writes of what they hide. It is the exact reverse of the original
+ * order with the strict depth test, so that the same surface wins every
+ * pixel, also between surfaces of equal depth: there the last one of those
+ * as near or nearer, here the first one of the nearest. */
+static qboolean
+R_DrawWorldNearToFar(void)
 {
-	if (!image->texturechain)
+	int kind, word;
+	qboolean pages_apart;
+
+	if (!gl_config.multitexture || gl_showtris->value || !R_SolidEntitiesFirst() ||
+		!OFGL_StrictDepth(false))
 	{
-		unsigned i = (unsigned)(image - gltextures);
-		of_world_texture_bits[i >> 5] |= 1u << (i & 31);
+		return false;
 	}
-	surf->texturechain = image->texturechain;
-	image->texturechain = surf;
+
+	R_DrawSolidEntities();
+	glColor4f(1, 1, 1, 1);
+	OFGL_StrictDepth(true);
+	pages_apart = OFGL_WorldPagesApart();
+
+	for (kind = 1; kind >= 0; kind--)
+	{
+		for (word = IMAGE_WORDS - 1; word >= 0; word--)
+		{
+			unsigned bits = of_draw_images[kind][word];
+
+			while (bits)
+			{
+				int bit = 31 - __builtin_clz(bits);
+
+				bits ^= 1u << bit;
+				R_DrawImageSurfaces(word * 32 + bit, kind, pages_apart);
+				c_visible_textures += !kind;
+			}
+		}
+	}
+	R_ApplyGLBuffer();
+	R_EnableMultitexture(false);
+	OFGL_StrictDepth(false);
+	return true;
 }
 
+/* The original order: images by number, each chain from far to near, water
+ * after the rest. */
 static void
-R_WorldTextureChainClear(image_t *image, int i)
+R_DrawTextureChains(void)
 {
-	image->texturechain = NULL;
-	of_world_texture_bits[(unsigned)i >> 5] &= ~(1u << (i & 31));
+	int kind, word;
+	qboolean pages_apart;
+
+	c_visible_textures = 0;
+	if (R_DrawWorldNearToFar())
+	{
+		return;
+	}
+	pages_apart = OFGL_WorldPagesApart();
+
+	for (word = 0; word < IMAGE_WORDS; word++)
+	{
+		unsigned bits = of_draw_images[0][word] | of_draw_images[1][word];
+
+		for (; bits; bits &= bits - 1)
+		{
+			int number = word * 32 + __builtin_ctz(bits);
+			unsigned k = of_draw_chain[number].first, done = 0;
+
+			while (k)
+			{
+				unsigned next = of_draws[k - 1].next;
+
+				of_draws[k - 1].next = done;
+				done = k;
+				k = next;
+			}
+			of_draw_chain[number].first = done;
+		}
+	}
+
+	for (kind = 0; kind < 2; kind++)
+	{
+		for (word = 0; word < IMAGE_WORDS; word++)
+		{
+			unsigned bits = of_draw_images[kind][word];
+
+			if (!gl_config.multitexture)	// classic path: all kinds at once
+			{
+				bits = kind ? 0 : bits | of_draw_images[1][word];
+			}
+			for (; bits; bits &= bits - 1)
+			{
+				R_DrawImageSurfaces(word * 32 + __builtin_ctz(bits), kind, pages_apart);
+				c_visible_textures += !kind;
+			}
+		}
+		R_ApplyGLBuffer();
+		R_EnableMultitexture(false);	// force disabling, SURF_DRAWTURB surfaces may not exist
+	}
 }
 #else
-#define R_WorldTextureChainNext(previous) ((previous) + 1)
-#define R_WorldTextureChainClear(image, i) ((image)->texturechain = NULL)
-#endif
-
 static void
 R_DrawTextureChains(void)
 {
@@ -1056,8 +1223,8 @@ R_DrawTextureChains(void)
 
 	if (!gl_config.multitexture)	// classic path
 	{
-		for (i = R_WorldTextureChainNext(-1); i < numgltextures;
-			i = R_WorldTextureChainNext(i))
+		for (i = 0; i < numgltextures;
+			i++)
 		{
 			image = &gltextures[i];
 			if (!image->registration_sequence)
@@ -1080,14 +1247,14 @@ R_DrawTextureChains(void)
 				R_RenderBrushPoly(s);
 			}
 
-			R_WorldTextureChainClear(image, i);
+			image->texturechain = NULL;
 		}
 		R_ApplyGLBuffer();	// Flush the last batched array
 	}
 	else	// multitexture
 	{
-		for (i = R_WorldTextureChainNext(-1); i < numgltextures;
-			i = R_WorldTextureChainNext(i))
+		for (i = 0; i < numgltextures;
+			i++)
 		{
 			image = &gltextures[i];
 			if (!image->registration_sequence || !image->texturechain)
@@ -1110,8 +1277,8 @@ R_DrawTextureChains(void)
 
 		R_EnableMultitexture(false);	// force disabling, SURF_DRAWTURB surfaces may not exist
 
-		for (i = R_WorldTextureChainNext(-1); i < numgltextures;
-			i = R_WorldTextureChainNext(i))
+		for (i = 0; i < numgltextures;
+			i++)
 		{
 			image = &gltextures[i];
 			if (!image->registration_sequence || !image->texturechain)
@@ -1128,11 +1295,12 @@ R_DrawTextureChains(void)
 				}
 			}
 
-			R_WorldTextureChainClear(image, i);
+			image->texturechain = NULL;
 		}
 		R_ApplyGLBuffer();
 	}
 }
+#endif
 
 static void
 R_DrawInlineBModel(entity_t *currententity, const model_t *currentmodel)
@@ -1188,6 +1356,14 @@ R_DrawInlineBModel(entity_t *currententity, const model_t *currentmodel)
 			{
 				image = R_TextureAnimation(currententity, psurf->texinfo);
 
+#ifdef YQ2_OPENFPGA
+				if (psurf->of_world && gl_config.multitexture && OFGL_WorldPolysEnabled())
+				{
+					c_brush_polys++;
+					R_BufferWorld(image->texnum, psurf->lightmaptexturenum, psurf->of_world);
+				}
+				else
+#endif
 				if (gl_config.multitexture && !(psurf->flags & SURF_DRAWTURB))
 				{
 					// Dynamic lighting already generated in R_GetBrushesLighting()
@@ -1331,8 +1507,269 @@ R_WorldPlaneMask(void)
 #define R_WorldPlaneMask() (-1)
 #endif
 
+#ifdef YQ2_OPENFPGA
+/* The mark of the surfaces in the visible leafs of this picture */
+static unsigned short of_surfmark;
+#endif
+
+#ifdef YQ2_OPENFPGA
+static void R_WalkWorldDeep(entity_t *currententity, mnode_t *node, unsigned planes,
+	unsigned lights);
+#endif
+
+#ifdef YQ2_OPENFPGA
+/* The box of a node against one side of the view: products with both bounds
+ * per axis, the larger ones belong to the corner farthest inside. */
+#define WALK_SIDE(f) \
+	if (planes & (1u << (f))) \
+	{ \
+		const cplane_t *side_plane = &frustum[f]; \
+		const float ax = side_plane->normal[0] * x0, bx = side_plane->normal[0] * x1; \
+		const float ay = side_plane->normal[1] * y0, by = side_plane->normal[1] * y1; \
+		const float az = side_plane->normal[2] * z0, bz = side_plane->normal[2] * z1; \
+		if ((ax > bx ? ax : bx) + (ay > by ? ay : by) + (az > bz ? az : bz) < \
+			side_plane->dist) goto next; \
+		if ((ax < bx ? ax : bx) + (ay < by ? ay : by) + (az < bz ? az : bz) >= \
+			side_plane->dist + WALK_MARGIN) planes &= ~(1u << (f)); \
+	}
+
+/* A side is done with only when the box is that far inside it. The surfaces
+ * of the node then are too, although its bounds are cut to whole units: the
+ * backend need not test them (R_WorldDrawAdd). */
+#define WALK_MARGIN 2.0f
+
+/* Marks the surfaces of the visible leafs and lists those that face the viewer
+ * from near to far. Only children in the view's PVS (R_MarkLeaves) are read. */
 static void
-R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int plane_mask)
+R_WalkWorld(entity_t *currententity, mnode_t *node, int plane_mask,
+	unsigned lights /* dynamic lights that reach this node */)
+{
+	/* Nodes whose own surfaces and far child are still to come. */
+	struct
+	{
+		mnode_t *node;
+		unsigned planes, lights, far_lights, side;
+	} later[48];
+	int depth = 0;
+	/* 2: unexpected frustum planes, test all of them at every node */
+	const int cull = !r_cull->value ? 0 : plane_mask < 0 ? 2 : 1;
+	unsigned planes = 15;
+	const unsigned short visible = (unsigned short)r_visframecount;
+	const unsigned short mark = of_surfmark;
+	unsigned short *const marks = r_worldmodel->of_surfmarks;
+
+	if (node->visframe != r_visframecount)
+	{
+		return;
+	}
+
+	for (;;)
+	{
+		unsigned far_lights, side;
+
+		if (cull == 1)
+		{
+			const float x0 = node->minmaxs[0], y0 = node->minmaxs[1], z0 = node->minmaxs[2];
+			const float x1 = node->minmaxs[3], y1 = node->minmaxs[4], z1 = node->minmaxs[5];
+
+			WALK_SIDE(0)
+			WALK_SIDE(1)
+			WALK_SIDE(2)
+			WALK_SIDE(3)
+		}
+		else if (cull && R_CullBox(node->minmaxs, node->minmaxs + 3, frustum))
+		{
+			goto next;
+		}
+
+		/* if a leaf node, draw stuff */
+		if (node->contents != CONTENTS_NODE)
+		{
+			mleaf_t *pleaf = (mleaf_t *)node;
+
+			/* check for door connected areas */
+			if (node->contents != CONTENTS_SOLID && R_AreaVisible(r_newrefdef.areabits, pleaf))
+			{
+				/* 2 bytes per surface instead of a write into each surface */
+				const unsigned short *number = r_worldmodel->of_marksurfs +
+					(pleaf->firstmarksurface - r_worldmodel->marksurfaces);
+
+				for (int c = pleaf->nummarksurfaces; c > 0; c--)
+				{
+					marks[*number++] = mark;
+				}
+			}
+			goto next;
+		}
+
+		/* node is just a decision point, so go down the apropriate
+		   sides find which side of the node we are on */
+		{
+			float dot;
+
+			if (node->of_planetype < 3)
+			{
+				dot = modelorg[node->of_planetype] - node->of_planedist;
+			}
+			else
+			{
+				dot = DotProduct(modelorg, node->plane->normal) - node->plane->dist;
+			}
+			side = !(dot >= 0);
+		}
+
+		/* R_MarkLights and R_MarkSurfaceLights for this node. Its surfaces lie on
+		 * its plane, and the ones drawn below face the viewer. */
+		unsigned near_lights = far_lights = lights;
+
+		if (lights)
+		{
+			const cplane_t *plane = node->plane;
+			unsigned rest = lights, back = 0, front = 0;
+
+			lights = 0;
+			do
+			{
+				unsigned bit = rest & -rest;
+				const dlight_t *light = &r_newrefdef.dlights[__builtin_ctz(rest)];
+				float dist = DotProduct(light->origin, plane->normal) - plane->dist;
+				int intensity = light->intensity;
+
+				rest ^= bit;
+				if (dist > intensity - DLIGHT_CUTOFF)
+				{
+					back |= bit;	/* does not reach the back child */
+				}
+				else if (dist < -intensity + DLIGHT_CUTOFF)
+				{
+					front |= bit;
+				}
+				else if ((dist >= 0) == !side || (node->clip_children & OF_NODE_MIXED))
+				{
+					lights |= bit;
+				}
+			}
+			while (rest);
+			near_lights ^= side ? back : front;
+			far_lights ^= side ? front : back;
+		}
+
+		/* recurse down the children, front side first */
+		if (node->of_childvis[side] == visible)
+		{
+			const unsigned child_planes = planes | ((node->clip_children >> side) & 1 ? 0 : 15);
+
+			if (depth < (int)(sizeof(later) / sizeof(later[0])))
+			{
+				later[depth].node = node;
+				later[depth].planes = planes;
+				later[depth].lights = lights;
+				later[depth].far_lights = far_lights;
+				later[depth].side = side;
+				depth++;
+				node = node->children[side];
+				planes = child_planes;
+				lights = near_lights;
+				continue;
+			}
+			R_WalkWorldDeep(currententity, node->children[side], child_planes, near_lights);
+		}
+
+surfaces:	/* draw stuff */
+		{
+			const unsigned sidebit = side ? SURF_PLANEBACK : 0;
+			const unsigned inside = node->clip_children & OF_NODE_LOOSE ? 0 : ~planes & 15;
+			const unsigned short *mark_of = marks + node->firstsurface;
+			msurface_t *surf = r_worldmodel->surfaces + node->firstsurface;
+
+			for (int c = node->numsurfaces; c; c--, surf++)
+			{
+				if (*mark_of++ != mark)
+				{
+					continue;
+				}
+
+				if ((surf->flags & SURF_PLANEBACK) != sidebit)
+				{
+					continue; /* wrong side */
+				}
+				if (lights)
+				{
+					unsigned bits = (node->clip_children & OF_NODE_MIXED) ?
+						R_SurfaceLights(surf, lights) : lights;
+
+					if (bits)
+					{
+						surf->dlightframe = r_framecount;
+						surf->dlightbits = bits;
+					}
+				}
+
+				const int texflags = surf->of_texflags;
+
+				if (texflags & SURF_SKY)
+				{
+					/* just adds to visible sky bounds */
+					R_AddSkySurface(surf);
+				}
+				else if (texflags & (SURF_TRANS33 | SURF_TRANS66))
+				{
+					/* add to the translucent chain */
+					surf->texturechain = r_alpha_surfaces;
+					r_alpha_surfaces = surf;
+					r_alpha_surfaces->texinfo->image = R_TextureAnimation(currententity, surf->texinfo);
+				}
+				else
+				{
+					/* the polygon is visible, so add it to the texture sorted chain */
+					R_WorldDrawAdd(surf->of_image >= 0 ? surf->of_image :
+						(int)(R_TextureAnimation(currententity, surf->texinfo) - gltextures),
+						surf, inside);
+
+					if (gl_config.multitexture && !(texflags & SURF_WARP) && R_LightmapChanges(surf))
+					{
+						surf->lightmapchain = gl_lms.lightmap_surfaces[surf->lightmaptexturenum];
+						gl_lms.lightmap_surfaces[surf->lightmaptexturenum] = surf;
+					}
+				}
+			}
+		}
+
+		/* recurse down the back side */
+		if (node->of_childvis[side ^ 1] == visible)
+		{
+			planes |= (node->clip_children >> (side ^ 1)) & 1 ? 0 : 15;
+			lights = far_lights;
+			node = node->children[side ^ 1];
+			continue;
+		}
+
+next:
+		if (!depth)
+		{
+			return;
+		}
+		depth--;
+		node = later[depth].node;
+		planes = later[depth].planes;
+		lights = later[depth].lights;
+		far_lights = later[depth].far_lights;
+		side = later[depth].side;
+		goto surfaces;
+	}
+}
+
+/* A map deeper than the list of nodes to come back to */
+static void __attribute__((noinline))
+R_WalkWorldDeep(entity_t *currententity, mnode_t *node, unsigned planes, unsigned lights)
+{
+	(void)planes;	/* all sides are tested again */
+	R_WalkWorld(currententity, node, R_WorldPlaneMask(), lights);
+}
+#else
+static void
+R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int plane_mask
+	)
 {
 	int c, side, sidebit;
 	cplane_t *plane;
@@ -1353,20 +1790,6 @@ R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int plane_mask)
 
 	if (r_cull->value)
 	{
-#ifdef YQ2_OPENFPGA
-		if (plane_mask >= 0)
-		{
-			for (int f = 0; f < 4; f++)
-				if (plane_mask & (1u << f))
-				{
-					int side = BOX_ON_PLANE_SIDE(node->minmaxs,
-						node->minmaxs + 3, frustum + f);
-					if (side == 2) return;
-					if (side == 1) plane_mask &= ~(1u << f);
-				}
-		}
-		else
-#endif
 		if (R_CullBox(node->minmaxs, node->minmaxs + 3, frustum))
 			return;
 	}
@@ -1427,13 +1850,10 @@ R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int plane_mask)
 		sidebit = SURF_PLANEBACK;
 	}
 
+
 	/* recurse down the children, front side first */
 	R_RecursiveWorldNode(currententity, node->children[side],
-#ifdef YQ2_OPENFPGA
-		plane_mask | ((node->clip_children & (1u << (side))) ? 0 : 15)
-#else
 		-1
-#endif
 	);
 
 	/* draw stuff */
@@ -1451,12 +1871,14 @@ R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int plane_mask)
 			continue; /* wrong side */
 		}
 
-		if (surf->texinfo->flags & SURF_SKY)
+		const int texflags = surf->texinfo->flags;
+
+		if (texflags & SURF_SKY)
 		{
 			/* just adds to visible sky bounds */
 			R_AddSkySurface(surf);
 		}
-		else if (surf->texinfo->flags & (SURF_TRANS33 | SURF_TRANS66))
+		else if (texflags & (SURF_TRANS33 | SURF_TRANS66))
 		{
 			/* add to the translucent chain */
 			surf->texturechain = r_alpha_surfaces;
@@ -1467,14 +1889,10 @@ R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int plane_mask)
 		{
 			/* the polygon is visible, so add it to the texture sorted chain */
 			image = R_TextureAnimation(currententity, surf->texinfo);
-#ifdef YQ2_OPENFPGA
-			R_WorldTextureChainAdd(image, surf);
-#else
 			surf->texturechain = image->texturechain;
 			image->texturechain = surf;
-#endif
 
-			if (gl_config.multitexture && !(surf->texinfo->flags & SURF_WARP))	// needed for R_RegenAllLightmaps()
+			if (gl_config.multitexture && !(texflags & SURF_WARP))	// needed for R_RegenAllLightmaps()
 			{
 				surf->lightmapchain = gl_lms.lightmap_surfaces[surf->lightmaptexturenum];
 				gl_lms.lightmap_surfaces[surf->lightmaptexturenum] = surf;
@@ -1484,13 +1902,10 @@ R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int plane_mask)
 
 	/* recurse down the back side */
 	R_RecursiveWorldNode(currententity, node->children[!side],
-#ifdef YQ2_OPENFPGA
-		plane_mask | ((node->clip_children & (1u << (!side))) ? 0 : 15)
-#else
 		-1
-#endif
 	);
 }
+#endif
 
 /*
  * This is for the RegenAllLightmaps() function to be able to regenerate
@@ -1562,6 +1977,12 @@ R_GetBrushesLighting(void)
 
 		for (k = 0; k < currentmodel->nummodelsurfaces; k++, surf++)
 		{
+#ifdef YQ2_OPENFPGA
+			if (!R_LightmapChanges(surf))
+			{
+				continue;
+			}
+#endif
 			if (surf->texinfo->flags & (SURF_TRANS33 | SURF_TRANS66 | SURF_WARP)
 				|| surf->flags & SURF_DRAWTURB || surf->lmchain_frame == r_framecount)
 			{
@@ -1610,7 +2031,19 @@ R_DrawWorld(void)
 	memset(gl_lms.lightmap_surfaces, 0, sizeof(gl_lms.lightmap_surfaces));
 
 	R_ClearSkyBox();
+#ifdef YQ2_OPENFPGA
+	if (++of_surfmark == 0)
+	{
+		memset(r_worldmodel->of_surfmarks, 0, r_worldmodel->numsurfaces * sizeof(short));
+		of_surfmark = 1;
+	}
+	R_WorldDrawBegin();
+#endif
+#ifdef YQ2_OPENFPGA
+	R_WalkWorld(&ent, r_worldmodel->nodes, R_WorldPlaneMask(), R_WorldLights());
+#else
 	R_RecursiveWorldNode(&ent, r_worldmodel->nodes, R_WorldPlaneMask());
+#endif
 	R_GetBrushesLighting();
 	R_RegenAllLightmaps();
 	R_DrawTextureChains();
@@ -1655,6 +2088,18 @@ R_MarkLeaves(void)
 	r_oldviewcluster = r_viewcluster;
 	r_oldviewcluster2 = r_viewcluster2;
 
+#ifdef YQ2_OPENFPGA
+	/* The parents keep the low half of their children's visframe. */
+	if (!(r_visframecount & 0xffff))
+	{
+		r_visframecount++;
+		for (i = 0; i < r_worldmodel->numnodes; i++)
+		{
+			r_worldmodel->nodes[i].of_childvis[0] = r_worldmodel->nodes[i].of_childvis[1] = 0;
+		}
+	}
+#endif
+
 	if (r_novis->value || (r_viewcluster == -1) || !r_worldmodel->vis)
 	{
 		/* mark everything */
@@ -1666,6 +2111,10 @@ R_MarkLeaves(void)
 		for (i = 0; i < r_worldmodel->numnodes; i++)
 		{
 			r_worldmodel->nodes[i].visframe = r_visframecount;
+#ifdef YQ2_OPENFPGA
+			r_worldmodel->nodes[i].of_childvis[0] = r_visframecount;
+			r_worldmodel->nodes[i].of_childvis[1] = r_visframecount;
+#endif
 		}
 
 		return;
@@ -1688,6 +2137,42 @@ R_MarkLeaves(void)
 		vis = fatvis;
 	}
 
+#ifdef YQ2_OPENFPGA
+	/* Only the leafs of the visible clusters: most of a PVS row is zero */
+	const int *first = r_worldmodel->of_clusterfirst;
+
+	for (cluster = 0; cluster < r_worldmodel->of_numclusters; cluster += 8)
+	{
+		unsigned visible = vis[cluster >> 3];
+
+		for (c = cluster; visible; c++, visible >>= 1)
+		{
+			if (!(visible & 1))
+			{
+				continue;
+			}
+
+			for (i = first[c]; i < first[c + 1]; i++)
+			{
+				leaf = r_worldmodel->leafs + r_worldmodel->of_clusterleafs[i];
+				node = (mnode_t *)leaf;
+
+				while (node->visframe != r_visframecount)
+				{
+					mnode_t *parent = node->parent;
+
+					node->visframe = r_visframecount;
+					if (!parent)
+					{
+						break;
+					}
+					parent->of_childvis[parent->children[1] == node] = r_visframecount;
+					node = parent;
+				}
+			}
+		}
+	}
+#else
 	for (i = 0, leaf = r_worldmodel->leafs;
 		 i < r_worldmodel->numleafs;
 		 i++, leaf++)
@@ -1716,4 +2201,5 @@ R_MarkLeaves(void)
 			while (node);
 		}
 	}
+#endif
 }

@@ -935,6 +935,25 @@ R_Upload8(byte *data, int width, int height, qboolean mipmap, qboolean is_sky)
 	}
 	else
 	{
+#ifdef YQ2_OPENFPGA
+		/* What happens to a texel below and in R_Upload32 depends on its
+		 * palette index alone (and on its neighbours if it is transparent):
+		 * scale the 256 colours once and let the GL layer write the texture
+		 * from the indices. */
+		if (gl_config.npottextures)
+		{
+			unsigned colors[256];
+
+			memcpy(colors, d_8to24table, sizeof(colors));
+			R_LightScaleTexture(colors, 256, 1, !mipmap);
+			if (OFGL_TexImage8(width, height, data, colors))
+			{
+				upload_width = width;
+				upload_height = height;
+				return s > 0 && memchr(data, 255, s) != NULL;
+			}
+		}
+#endif
 		unsigned *trans = malloc(s * sizeof(unsigned));
 
 		for (int i = 0; i < s; i++)
@@ -1289,6 +1308,9 @@ R_FindImage(const char *originname, imagetype_t type)
 	return image;
 }
 
+/* Counts the times images may have been freed: a found one stays until then. */
+unsigned r_images_freed = 1;
+
 struct image_s *
 RI_RegisterSkin(const char *name)
 {
@@ -1331,6 +1353,7 @@ R_FreeUnusedImages(void)
 		glDeleteTextures(1, (GLuint *)&image->texnum);
 		memset(image, 0, sizeof(*image));
 	}
+	r_images_freed++;
 }
 
 qboolean
@@ -1464,6 +1487,8 @@ R_ShutdownImages(void)
 {
 	int i;
 	image_t *image;
+
+	r_images_freed++;
 
 	for (i = 0, image = gltextures; i < numgltextures; i++, image++)
 	{

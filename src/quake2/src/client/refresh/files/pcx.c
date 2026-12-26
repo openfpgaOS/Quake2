@@ -120,9 +120,37 @@ static const byte *
 PCX_RLE_Decode(byte *pix, byte *pix_max, const byte *raw, const byte *raw_max,
 	int bytes_per_line, qboolean *image_issues)
 {
-	int x;
+	int x = 0;
 
-	for (x = 0; x < bytes_per_line; )
+	/* A line has at most bytes_per_line codes of two bytes, and pix has room
+	 * for the line: with that much input left only a run can go too far. */
+	if (raw_max - raw >= 2 * bytes_per_line && pix_max - pix >= bytes_per_line)
+	{
+		const int room = pix_max - pix;
+
+		while (x < bytes_per_line)
+		{
+			unsigned code = *raw++;
+
+			if (code < 0xC0)
+			{
+				pix[x++] = code;
+				continue;
+			}
+			code &= 0x3F;
+			if ((int)code > room - x)
+			{
+				raw--;	/* the loop below reports it */
+				break;
+			}
+			for (byte value = *raw++; code; code--)
+			{
+				pix[x++] = value;
+			}
+		}
+	}
+
+	for (; x < bytes_per_line; )
 	{
 		int runLength;
 		byte dataByte;

@@ -11,16 +11,44 @@ typedef struct ofgl_world_poly_s ofgl_world_poly_t;
  * polygons return zero and continue through the ordinary GL array path. */
 size_t OFGL_WorldPolyBytes(int numverts);
 ofgl_world_poly_t *OFGL_BuildWorldPoly(void *storage, const float *verts, int numverts);
+/* The lightmap page (texture) that lights the polygon. Polygons with one take
+ * their light from it, whatever page is bound: surfaces of several pages can
+ * share a draw, unless OFGL_WorldPagesApart(). */
+void OFGL_SetWorldPolyPage(ofgl_world_poly_t *poly, int texnum);
+int OFGL_WorldPagesApart(void);
+/* The luxel each of its corners shows, y * 128 + x on the lightmap page. */
+const uint16_t *OFGL_WorldPolyLuxels(const ofgl_world_poly_t *poly, int *count);
 /* Call before freeing a model hunk that holds world polygons. */
 void OFGL_WorldStorageRelease(void);
 int OFGL_WorldPolysEnabled(void);
+/* Before the first draw of a 3D view: nonzero if the world hides every pixel
+ * of the picture, so that its buffer needs no colour clear. */
+void OFGL_WorldFrame(int covers);
+/* The low bits of a pointer name sides of the view that the polygon is known
+ * to be inside of: 1 left, 2 right, 4 bottom, 8 top. */
 void OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count);
+/* The depth test of the next solid draws: nonzero = only nearer than what is
+ * there, 0 = as near or nearer (GL_LEQUAL, the test of all other draws).
+ * Returns 0 and changes nothing if the GPU has only the normal one or
+ * ofgl_order is 0. */
+int OFGL_StrictDepth(int strict);
+
+/* An 8-bit picture for the bound texture: palette indices and the 256 final
+ * RGBA colours, alpha 255 except for index 255 (0). Gives the texels that
+ * glTexImage2D makes of the picture R_Upload8 expands. Returns 0 if the bound
+ * texture does not take it (lightmap pages). */
+int OFGL_TexImage8(int width, int height, const uint8_t *index,
+	const uint32_t *colors);
 
 /* Lightmap copy IDs share one CPU page. Strides are in RGBA pixels. */
 void OFGL_UpdateLightmapRect(int texnum, int x, int y, int w, int h,
     const uint32_t *src, int source_stride);
 void OFGL_UpdateLightmapSamples(int texnum, const uint32_t *rgba_page,
     const uint16_t *indices, int count);
+/* The same for luxels that no other polygon shows: only this one gets new
+ * vertex colours, not everything on the page. */
+void OFGL_UpdateWorldPolyLight(ofgl_world_poly_t *poly, int texnum,
+    const uint32_t *rgba_page, const uint16_t *indices, int count);
 
 /* Per-pixel lightmaps (GPU lightmap unit + material shader, cvar ofgl_shader).
  * Call once per frame before updating lightmaps. 0: lighting stays per vertex
@@ -85,6 +113,24 @@ void OFGL_SetDrawBounds(const float mins[3], const float maxs[3]);
  * color arrays keep their seam indices. Only standalone immediate alias draws
  * may borrow this storage. Raw world offload leaves this CPU alias path active. */
 int OFGL_AliasPositionsEnabled(void);
+/* A model drawn straight from its two packed frames (of_alias.h). A vertex is
+ * four bytes: x, y, z and the number of its normal. */
+typedef struct of_alias_pose_s
+{
+	const uint8_t *front, *back;	/* the frame of now and the one before */
+	float move[3], frontv[3], backv[3];	/* move + back * backv + front * frontv */
+	const float *shadedots;	/* light per normal */
+	float shadelight[3];
+	const uint8_t *minlight, *gamma;	/* 256 entries; minlight may be NULL */
+	const uint16_t (*rgb565)[256];	/* gamma[minlight[v]] as bits of rgb565: red, green, blue */
+	int num_xyz, alpha;
+	/* Fills the position and colour arrays of the general path. */
+	const float *(*expand)(const struct of_alias_pose_s *pose);
+	const void *mesh;
+} of_alias_pose_t;
+void OFGL_DrawAliasPose(const of_alias_pose_t *pose, void **slot, const void *vertices,
+	int numverts, const unsigned short *indices, int count);
+void OFGL_FreeAliasPlan(void *plan);
 void OFGL_DrawAliasElements(const int *source_indices, int index_stride,
     const float *positions, const unsigned short *indices, int count);
 

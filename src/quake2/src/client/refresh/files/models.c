@@ -25,6 +25,7 @@
  */
 
 #include "../ref_shared.h"
+#include <stdint.h>
 
 /*
 =================
@@ -350,7 +351,11 @@ Mod_LoadNodes(const char *name, cplane_t *planes, int numplanes, mleaf_t *leafs,
 	}
 
 	count = l->filelen / sizeof(*in);
+#ifdef YQ2_OPENFPGA
+	out = (void *)(((uintptr_t)Hunk_Alloc(count * sizeof(*out) + 32) + 63) & ~(uintptr_t)63);
+#else
 	out = Hunk_Alloc(count * sizeof(*out));
+#endif
 
 	*nodes = out;
 	*numnodes = count;
@@ -413,6 +418,9 @@ Mod_LoadNodes(const char *name, cplane_t *planes, int numplanes, mleaf_t *leafs,
 	for (i = 0, out = *nodes; i < count; i++, out++)
 	{
 		out->clip_children = 0;
+		out->of_planetype = out->plane->type;
+		out->of_planedist = out->plane->dist;
+		out->of_childvis[0] = out->of_childvis[1] = 0;
 		for (int child = 0; child < 2; child++)
 		{
 			const float *bounds = out->children[child]->minmaxs;

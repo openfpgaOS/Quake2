@@ -883,11 +883,13 @@ BigShort(short l)
 	return _BigShort(l);
 }
 
+#ifndef YQ2_OPENFPGA
 short
 LittleShort(short l)
 {
 	return _LittleShort(l);
 }
+#endif
 
 int
 BigLong(int l)
@@ -895,11 +897,13 @@ BigLong(int l)
 	return _BigLong(l);
 }
 
+#ifndef YQ2_OPENFPGA
 int
 LittleLong(int l)
 {
 	return _LittleLong(l);
 }
+#endif
 
 float
 BigFloat(float l)
@@ -907,11 +911,13 @@ BigFloat(float l)
 	return _BigFloat(l);
 }
 
+#ifndef YQ2_OPENFPGA
 float
 LittleFloat(float l)
 {
 	return _LittleFloat(l);
 }
+#endif
 
 static short
 ShortSwap(short l)

@@ -34,6 +34,7 @@ void Z_FreeTags(unsigned short tag);
 
 void *Z_Malloc(size_t size);           /* returns 0 filled memory */
 void *Z_TagMalloc(size_t size, unsigned short tag);
+void *Z_MallocUncleared(size_t size);  /* for a caller that fills all of it */
 void *Z_Realloc(void *ptr, size_t size);
 void *Z_TagRealloc(void *ptr, size_t size, unsigned short tag);
 

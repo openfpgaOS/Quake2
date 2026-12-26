@@ -26,20 +26,20 @@
 
 #include "header/client.h"
 
-typedef struct
-{
-	int length;
-	float value[3];
-	float map[MAX_QPATH];
-} clightstyle_t;
-
-clightstyle_t cl_lightstyle[MAX_LIGHTSTYLES];
+/* Dense arrays: the two walks over all styles read 2 KB per frame, not 256
+ * records of 272 bytes. All three colours of a style are the same. */
+static int cl_stylelength[MAX_LIGHTSTYLES];
+static float cl_stylevalue[MAX_LIGHTSTYLES];
+static float cl_stylesent[MAX_LIGHTSTYLES]; /* what the renderer has */
+static float cl_stylemap[MAX_LIGHTSTYLES][MAX_QPATH];
 int lastofs;
 
 void
 CL_ClearLightStyles(void)
 {
-	memset(cl_lightstyle, 0, sizeof(cl_lightstyle));
+	memset(cl_stylelength, 0, sizeof(cl_stylelength));
+	memset(cl_stylevalue, 0, sizeof(cl_stylevalue));
+	memset(cl_stylemap, 0, sizeof(cl_stylemap));
 	lastofs = -1;
 }
 
@@ -48,7 +48,6 @@ CL_RunLightStyles(void)
 {
 	int ofs;
 	int i;
-	clightstyle_t *ls;
 
 	ofs = cl.time / 100;
 
@@ -59,22 +58,17 @@ CL_RunLightStyles(void)
 
 	lastofs = ofs;
 
-	for (i = 0, ls = cl_lightstyle; i < MAX_LIGHTSTYLES; i++, ls++)
+	for (i = 0; i < MAX_LIGHTSTYLES; i++)
 	{
-		if (!ls->length)
-		{
-			ls->value[0] = ls->value[1] = ls->value[2] = 1.0;
-			continue;
-		}
+		int length = cl_stylelength[i];
 
-		if (ls->length == 1)
+		if (!length)
 		{
-			ls->value[0] = ls->value[1] = ls->value[2] = ls->map[0];
+			cl_stylevalue[i] = 1.0f;
 		}
-
 		else
 		{
-			ls->value[0] = ls->value[1] = ls->value[2] = ls->map[ofs % ls->length];
+			cl_stylevalue[i] = cl_stylemap[i][length == 1 ? 0 : ofs % length];
 		}
 	}
 }
@@ -88,11 +82,11 @@ CL_SetLightstyle(int i)
 	s = cl.configstrings[i + CS_LIGHTS];
 
 	j = (int)strlen(s);
-	cl_lightstyle[i].length = j;
+	cl_stylelength[i] = j;
 
 	for (k = 0; k < j; k++)
 	{
-		cl_lightstyle[i].map[k] = (float)(s[k] - 'a') / (float)('m' - 'a');
+		cl_stylemap[i][k] = (float)(s[k] - 'a') / (float)('m' - 'a');
 	}
 }
 
@@ -100,11 +94,16 @@ void
 CL_AddLightStyles(void)
 {
 	int i;
-	clightstyle_t *ls;
 
-	for (i = 0, ls = cl_lightstyle; i < MAX_LIGHTSTYLES; i++, ls++)
+	for (i = 0; i < MAX_LIGHTSTYLES; i++)
 	{
-		V_AddLightStyle(i, ls->value[0], ls->value[1], ls->value[2]);
+		float value = cl_stylevalue[i];
+
+		if (value != cl_stylesent[i])
+		{
+			cl_stylesent[i] = value;
+			V_AddLightStyle(i, value, value, value);
+		}
 	}
 }
 

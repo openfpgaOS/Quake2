@@ -35,6 +35,10 @@
 #define OF_GPU_QUEUE_MODE OF_GPU_QUEUE_AUTO
 #endif
 #endif
+#ifndef OF_PC
+static void ofq2_wait_hook(void);
+#define OF_GPU_WAIT_HOOK() ofq2_wait_hook()
+#endif
 #include "of_gpu.h"
 /* 0x60 fragment state, 0x66 lightmap unit and 0x69 material shader. Their
  * state caches live in this TU with the rest of of_gpu.h's. */
@@ -170,6 +174,36 @@ ofq2_texture_route_sdram(void)
 	}
 }
 
+#ifndef OF_PC
+static uint32_t
+ofq2_vblanks(void)
+{
+	of_video_timing_t timing;
+
+	of_video_get_timing(&timing);
+	return timing.vblank_count;
+}
+
+/* Every wait of of_gpu.h calls this, and ends in a trap after some seconds
+ * without progress. While the system menu is open that is no error: the
+ * display takes no new buffer, and the GPU holds at a flip for as long as it
+ * takes. The kernel counts no vertical blanks then: wait for the next one. */
+static void __attribute__((noinline))
+ofq2_wait_hook(void)
+{
+	static unsigned calls;
+	uint32_t mstatus, count;
+
+	if (++calls & 0xffffu)
+		return;
+	__asm__ volatile("csrr %0, mstatus" : "=r"(mstatus));
+	if (!(mstatus & 8u) || !(count = ofq2_vblanks()))
+		return;	/* nothing is counted */
+	while (ofq2_vblanks() == count)
+		;
+}
+#endif
+
 /* Software-queue timer pump (1 kHz kernel timer; nothing else in the port
  * uses the timer callback).  Registered only while the queue is on. */
 static int ofq2_queue_timer_on;
@@ -199,9 +233,10 @@ ofq2_queue_timer_stop(void)
 
 /* Frame boundary, before of_video_acquire_next(): puts every staged command
  * in the GPU ring (the kernel's flip-fence wait does not pump the queue) and
- * lets AUTO switch the queue on or off for the next frame. */
+ * lets AUTO switch the queue on or off for the next frame. Without drain the
+ * commands may stay in the queue. */
 void
-OFQ2_QueueFrame(void)
+OFQ2_QueueFrame(int drain)
 {
 	if (ofq2_ready)
 	{
@@ -222,10 +257,27 @@ OFQ2_QueueFrame(void)
 			}
 		}
 #endif
-		if (of_gpu_queue_frame())
+		if (drain ? of_gpu_queue_frame() : of_gpu_queue_frame_async())
 			ofq2_queue_timer_start();
 		else
 			ofq2_queue_timer_stop();
+	}
+}
+
+/* The end of what is staged, and: move everything up to there to the GPU
+ * ring, where a wait of the kernel's finds it. */
+uint32_t
+OFQ2_QueueMark(void)
+{
+	return ofq2_ready ? of_gpu_queue_mark() : 0;
+}
+
+void
+OFQ2_QueueDrainTo(uint32_t mark)
+{
+	if (ofq2_ready)
+	{
+		of_gpu_queue_drain_to(mark);
 	}
 }
 
@@ -391,6 +443,9 @@ OFQ2_Init(int fb_stride)
 	/* Bit 21: the OS30_SHADER material program. */
 	if ((ofq2_caps & OFQ2_CAP_FRAGMENT) && (geometry_status & (1u << 21)))
 		ofq2_caps |= OFQ2_CAP_SHADER;
+	/* Bit 22: the constant tint in the place of the fog. */
+	if ((ofq2_caps & OFQ2_CAP_FRAGMENT) && (geometry_status & (1u << 22)))
+		ofq2_caps |= OFQ2_CAP_TINT;
 	/* full texel*C+D colour combiner (22-word 0x4E + control bit 30) */
 	if ((ofq2_caps & OFQ2_CAP_VCOLOR) && (hw & OF_HW_GPU_COMBINE))
 	{
@@ -675,6 +730,17 @@ OFQ2_FlipTo(int idx)
 	}
 
 	return of_gpu_flip_to(idx);
+}
+
+int
+OFQ2_FlipReached(uint32_t token)
+{
+#ifdef OF_PC
+	(void)token;
+	return 0;
+#else
+	return ofq2_ready && (int32_t)(GPU_FENCE_REACHED - token) >= 0;
+#endif
 }
 
 void
@@ -1140,9 +1206,16 @@ OFQ2_SetObjectState(const ofq2_object_state_t *st)
 	 * actually changed (callers memset the struct, so the trailing pad byte
 	 * compares clean).  Runs of same-distance surfaces share one shift =>
 	 * one 0x50, fewer command-stream words. */
-	if (ofq2_objstate_valid &&
-		memcmp(&ofq2_objstate_cur, st, sizeof(*st)) == 0)
-		return 1;
+	if (ofq2_objstate_valid)
+	{
+		if (st->serial && st->serial == ofq2_objstate_cur.serial)
+			return 1;
+		if (memcmp(&ofq2_objstate_cur, st, offsetof(ofq2_object_state_t, serial)) == 0)
+		{
+			ofq2_objstate_cur.serial = st->serial;
+			return 1;
+		}
+	}
 	ofq2_objstate_cur = *st;
 	ofq2_objstate_valid = true;
 	memset(&hw, 0, sizeof(hw));	/* future-proof: every SDK byte is live */
@@ -1230,11 +1303,41 @@ OFQ2_DrawCommandList(const uint32_t *words, unsigned count)
 static uint32_t ofq2_fragment_saved;
 static qboolean ofq2_fragment_saved_valid, ofq2_fragment_plain;
 
-/* Every 0x60 of this port goes through the SDK's cached emitter. */
+/* The tint of the 3D draws: words 1 and 2 of 0x60 while control bit 6 is on
+ * (source * alpha per channel, 255 - alpha). */
+static uint32_t ofq2_tint[2];
+static qboolean ofq2_tint_on, ofq2_tint_sent;
+
+/* Every 0x60 of this port goes through the SDK's cached emitter, except the
+ * tinted ones: the SDK sends no words for bit 6. Its cache then holds a
+ * control with that bit, which no request of its own ever equals. */
 static void
 ofq2_fragment_emit(uint32_t control)
 {
-	if (of_gpu_set_fragment_state(control))
+	if (ofq2_tint_on && !ofq2_fragment_plain)
+	{
+		/* Control 0 is the plain pipeline: the extended one in the same
+		 * setting, as in OFQ2_SetBlendAlpha. */
+		uint32_t tinted = 0x40u | (control ? control :
+			0x80u | (3u << 3) | 5u | (255u << 8));
+
+		if (!ofq2_tint_sent || !(_gpu_state_valid & OF_GPU_STATE_FRAGMENT) ||
+			_gpu_frag_control != tinted)
+		{
+			_gpu_stream_reserve_words(4u);
+			uint32_t *w = _gpu_ring_claim();
+			w[0] = 0x60000003u;
+			w[1] = tinted;
+			w[2] = ofq2_tint[0];
+			w[3] = ofq2_tint[1];
+			_gpu_ring_commit(4u);
+			_gpu_frag_control = tinted;
+			_gpu_state_valid |= OF_GPU_STATE_FRAGMENT;
+			ofq2_tint_sent = true;
+			ofq2_pending = true;
+		}
+	}
+	else if (of_gpu_set_fragment_state(control))
 		ofq2_pending = true;
 	ofq2_fragment_control = control;
 	ofq2_fragment_valid = true;
@@ -1253,6 +1356,31 @@ OFQ2_SetBlendAlpha(int alpha)
 	OFQ2_RestoreFragment();
 	ofq2_fragment_emit(control);
 	return 1;
+}
+
+void
+OFQ2_BlendAlphaWords(uint32_t w[4])
+{
+	w[0] = 0x60000003u;
+	w[1] = 0x80u | (3u << 3) | 5u;
+	w[2] = w[3] = 0;
+	if (ofq2_tint_on)
+	{
+		w[1] |= 0x40u;
+		w[2] = ofq2_tint[0];
+		w[3] = ofq2_tint[1];
+	}
+}
+
+void
+OFQ2_BlendAlphaSent(int alpha)
+{
+	ofq2_fragment_control = 0x80u | (3u << 3) | 5u | ((uint32_t)alpha << 8);
+	ofq2_fragment_valid = true;
+	_gpu_frag_control = ofq2_fragment_control | (ofq2_tint_on ? 0x40u : 0u);
+	_gpu_state_valid |= OF_GPU_STATE_FRAGMENT;
+	if (ofq2_tint_on)
+		ofq2_tint_sent = true;
 }
 
 /* 2D blits draw opaque with depth function ALWAYS, whatever a translucent
@@ -1290,6 +1418,26 @@ OFQ2_RestoreFragment(void)
 	uint32_t control = ofq2_fragment_saved_valid ? ofq2_fragment_saved : 0;
 	if (control != ofq2_fragment_control)
 		ofq2_fragment_emit(control);
+}
+
+int
+OFQ2_SetTint(uint16_t rgb, int alpha)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_TINT))
+		return 0;
+	if (alpha <= 0 && !ofq2_tint_on)
+		return 1;
+	if (alpha < 0) alpha = 0;
+	else if (alpha > 255) alpha = 255;
+	OFQ2_RestoreFragment();
+	ofq2_tint[0] = (uint32_t)(rgb >> 11) * (uint32_t)alpha |
+		((uint32_t)((rgb >> 5) & 63) * (uint32_t)alpha) << 16;
+	ofq2_tint[1] = (uint32_t)(rgb & 31) * (uint32_t)alpha |
+		(uint32_t)(255 - alpha) << 16;
+	ofq2_tint_on = alpha > 0;
+	ofq2_tint_sent = false;
+	ofq2_fragment_emit(ofq2_fragment_valid ? ofq2_fragment_control : 0);
+	return 1;
 }
 
 uint32_t
@@ -1519,6 +1667,59 @@ OFQ2_WideBatchCommit(void)
 	ofq2_pending = true;
 }
 
+uint32_t *
+OFQ2_WideListBegin(unsigned count)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_WIDE | OFQ2_CAP_INDEXED_FETCH) || !ofq2_tristate_valid ||
+		ofq2_tristate_dirty || !ofq2_objstate_valid || ofq2_wide_claimed ||
+		count < 3 || count > 32)
+		return NULL;
+	unsigned words = 1 + 6 * count + 3;
+	_gpu_stream_reserve_words(words);
+	uint32_t *w = _gpu_ring_claim();
+	w[0] = 0x5d000000u | (6 * count);
+	ofq2_wide_claimed = words;
+	return w + 1;
+}
+
+void
+OFQ2_WideListCommit(const uint32_t *list, unsigned words)
+{
+	if (!ofq2_wide_claimed)
+		return;
+	uint32_t *w = _gpu_ring_claim() + ofq2_wide_claimed - 3;
+	w[0] = 0x65000002u;
+	w[1] = (uint32_t)(uintptr_t)list & 0x03ffffffu;
+	w[2] = words;
+	OFQ2_WideBatchCommit();
+}
+
+uint32_t *
+OFQ2_WideVerticesBegin(unsigned max_count, unsigned max_words)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_WIDE) || !ofq2_tristate_valid ||
+		ofq2_tristate_dirty || !ofq2_objstate_valid || ofq2_wide_claimed ||
+		max_count > 32)
+		return NULL;
+	unsigned words = 1 + 6 * max_count + max_words;
+	_gpu_stream_reserve_words(words);
+	ofq2_wide_claimed = words;
+	return _gpu_ring_claim() + 1;
+}
+
+void
+OFQ2_WideVerticesCommit(unsigned count, unsigned words)
+{
+	if (!ofq2_wide_claimed)
+		return;
+	ofq2_wide_claimed = 0;
+	if (!count)
+		return;
+	_gpu_ring_claim()[0] = 0x5d000000u | (6 * count);
+	_gpu_ring_commit(1 + 6 * count + words);
+	ofq2_pending = true;
+}
+
 int
 OFQ2_DrawClipIndexed(const uint32_t *vertices, unsigned count, uint32_t triangle)
 {
@@ -1609,6 +1810,42 @@ OFQ2_DrawVertTriRGBPacked(const uint32_t words[17])
 	return 1;
 }
 
+/* The same command, written in place by the caller: Ready says whether it may
+ * be used with the present state, Begin returns its 18 words with the first
+ * one set, Commit ends it. */
+int
+OFQ2_VertTriReady(void)
+{
+#ifndef OF_PC
+	return OFQ2_Supports(OFQ2_CAP_VERT_TRI_RGB) && ofq2_tristate_valid && !ofq2_tristate_dirty &&
+		of_has_feature(OF_HW_GPU_VERT_TRI) && of_has_feature(OF_HW_GPU_VCOLOR);
+#else
+	return 0;
+#endif
+}
+
+uint32_t *
+OFQ2_VertTriBegin(void)
+{
+#ifndef OF_PC
+	_gpu_stream_reserve_words(18u);
+	uint32_t *w = _gpu_ring_claim();
+	w[0] = ((uint32_t)GPU_CMD_DRAW_VERT_TRI_RGB << 24) | 17u;
+	return w;
+#else
+	return NULL;
+#endif
+}
+
+void
+OFQ2_VertTriCommit(void)
+{
+#ifndef OF_PC
+	_gpu_ring_commit(18u);
+#endif
+	ofq2_pending = true;
+}
+
 int
 OFQ2_DrawVertTriRGB(const int16_t x[3], const int16_t y[3],
 		const int32_t s[3], const int32_t t[3], const int32_t zi[3],
@@ -1696,15 +1933,17 @@ OFQ2_Blit(uint8_t *dst, int dst_stride, int w, int h,
 }
 
 void
-OFQ2_ClearRect(uint8_t *dst, int stride, int w, int h, uint8_t color)
+OFQ2_ClearRect(uint8_t *dst, int stride, int w, int h, uint32_t color)
 {
+	_Static_assert(OFQ2_CLEAR_GPU_ONLY == OF_GPU_CLEAR_GPU_ONLY, "clear flag");
+
 	if (!ofq2_ready || !dst || w <= 0 || h <= 0)
 	{
 		return;
 	}
 
 	/* clear_rect carries an absolute address — no SET_FB rebind. */
-	of_gpu_clear_rect_strided((uint32_t)(uintptr_t)dst,
+	of_gpu_clear_rect_flags((uint32_t)(uintptr_t)dst,
 		(uint16_t)w, (uint16_t)h, (uint16_t)stride, color);
 	ofq2_tristate_dirty = true;
 	ofq2_pending = true;

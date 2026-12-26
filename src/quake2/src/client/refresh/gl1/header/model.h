@@ -53,11 +53,52 @@ typedef struct
 typedef struct
 {
 	size_t bytes;
+	void *plan; /* the backend's (OFGL_DrawAliasPose) */
 	int numverts, numindices;
 	of_alias_vertex_t vertices[]; /* followed by numindices unsigned shorts */
 } of_alias_mesh_t;
 #endif
 
+#ifdef YQ2_OPENFPGA
+/* A world surface of this picture (R_WorldDrawAdd). */
+typedef struct
+{
+	struct ofgl_world_poly_s *world;	/* msurface_t.of_world, tagged for the backend */
+	unsigned short surf;	/* number of the surface */
+	unsigned short next;	/* place of the next one with this image + 1 */
+} of_draw_t;
+
+/* The fields of every drawn surface fill the first cache line, in the order
+ * in which the walk through the world reads them. */
+typedef struct msurface_s
+{
+	int flags;
+	byte of_texflags;		/* the SURF_ flags of texinfo */
+	byte dirty_lightmap;	// lightmap has dynamic lights from previous frame (mtex only)
+	short of_image;			/* gltextures[] number, -1: animated, see texinfo */
+	struct ofgl_world_poly_s *of_world;	/* set if lit, not flowing and in one piece */
+	int dlightframe;
+	byte styles[MAXLIGHTMAPS];
+	float cached_light[MAXLIGHTMAPS];       /* values currently used in lightmap */
+	short lightmaptexturenum;
+	mtexinfo_t *texinfo;
+	glpoly_t *polys;                /* multiple if warped */
+	struct  msurface_s *lightmapchain;
+	int dlightbits;
+	cplane_t *plane;
+	byte *samples;                          /* [numstyles*surfsize] */
+
+	short texturemins[2];
+	short extents[2];
+	int light_s, light_t;           /* gl lightmap coordinates */
+	int dlight_s, dlight_t;         /* gl lightmap coordinates for dynamic lightmaps */
+	int firstedge;          /* look up in model->surfedges[], negative numbers */
+	int numedges;           /* are backwards edges */
+	int lmchain_frame;	// avoids adding this surface twice to the lightmap chain
+	int visframe; /* should be drawn when node is crossed */
+	struct  msurface_s *texturechain;	/* translucent surfaces only */
+} __attribute__((aligned(64))) msurface_t;
+#else
 typedef struct msurface_s
 {
 	int visframe; /* should be drawn when node is crossed */
@@ -91,6 +132,7 @@ typedef struct msurface_s
 	float cached_light[MAXLIGHTMAPS];       /* values currently used in lightmap */
 	byte *samples;                          /* [numstyles*surfsize] */
 } msurface_t;
+#endif
 
 /* Whole model */
 
@@ -150,6 +192,14 @@ typedef struct model_s
 
 	int nummarksurfaces;
 	msurface_t **marksurfaces;
+#ifdef YQ2_OPENFPGA
+	int of_numclusters;				/* rounded up to whole bytes of a PVS row */
+	int *of_clusterfirst;			/* cluster c has the leafs */
+	unsigned short *of_clusterleafs;	/* [first[c]] to [first[c + 1] - 1] */
+	unsigned short *of_marksurfs;	/* marksurfaces as surface numbers */
+	unsigned short *of_surfmarks;	/* world: drawn in the picture with this mark */
+	of_draw_t *of_draws;			/* world: the surfaces of this picture */
+#endif
 
 	dvis_t *vis;
 

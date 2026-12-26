@@ -12,18 +12,19 @@ static uint16_t other_framebuffers[2][320 * 240];
 static int draw_buffer, surface_calls;
 static ofq2_tri_state_t state;
 static int draws, finishes, fast_textures;
-static unsigned alpha_seen[64];
-static int16_t triangle_x[64][3], triangle_y[64][3];
-static int32_t triangle_s[64][3], triangle_t[64][3], triangle_zi[64][3], triangle_depth[64][3];
-static uint16_t triangle_rgb[64][3];
+enum { MAX_DRAWS = 256 };
+static unsigned alpha_seen[MAX_DRAWS];
+static int16_t triangle_x[MAX_DRAWS][3], triangle_y[MAX_DRAWS][3];
+static int32_t triangle_s[MAX_DRAWS][3], triangle_t[MAX_DRAWS][3], triangle_zi[MAX_DRAWS][3], triangle_depth[MAX_DRAWS][3];
+static uint16_t triangle_rgb[MAX_DRAWS][3];
 static unsigned now_ms;
-static cvar_t vars[14];
+static cvar_t vars[19];
 static struct of_capabilities caps;
 static of_video_mode_t reported_mode = {320, 240, 640, OF_VIDEO_MODE_RGB565, 0};
 static int display_mode, check_mode_error, set_mode_error, missing_surface;
 static int reject_color_mode, color_mode_calls;
 static int gpu_init_ok = 1, gpu_rgb = 1;
-static int gpu_geometry, gpu_wide, gpu_fragment;
+static int gpu_geometry, gpu_wide, gpu_fragment, gpu_lists;
 static int pending_menu_quad;
 
 void R_ApplyGLBuffer(void)
@@ -52,6 +53,11 @@ cvar_t *Cvar_Get(const char *name, const char *value, int flags)
 	if (!strcmp(name, "ofgl_gpudlights")) i = 11;
 	if (!strcmp(name, "ofgl_shader_intensity")) i = 12;
 	if (!strcmp(name, "gl1_intensity")) i = 13;
+	if (!strcmp(name, "ofgl_clear")) i = 14;
+	if (!strcmp(name, "ofgl_tint")) i = 15;
+	if (!strcmp(name, "ofgl_order")) i = 16;
+	if (!strcmp(name, "ofgl_ahead")) i = 17;
+	if (!strcmp(name, "ofgl_guard")) i = 18;
 	vars[i].value = strtof(value, NULL);
 	(void)flags;
 	return &vars[i];
@@ -99,15 +105,25 @@ int OFQ2_Supports(uint32_t cap)
 	if (cap == OFQ2_CAP_GEOMETRY) return gpu_geometry;
 	if (cap == OFQ2_CAP_WIDE) return gpu_wide;
 	if (cap == OFQ2_CAP_FRAGMENT) return gpu_fragment;
-	/* GPU-queued flips and command-list fetch have no host model here: the
-	 * renderer keeps the kernel flip and streamed fans these tests check. */
-	if (cap == OFQ2_CAP_FLIP || cap == OFQ2_CAP_INDEXED_FETCH) return 0;
+	/* GPU-queued flips have no host model here: the renderer keeps the kernel
+	 * flip these tests check. Command lists: only those of models have one. */
+	if (cap == OFQ2_CAP_FLIP) return 0;
+	if (cap == OFQ2_CAP_INDEXED_FETCH) return gpu_lists;
 	/* No material shader or lightmap unit: per-vertex lighting, as on the
 	 * release core. */
 	if (cap & (OFQ2_CAP_SHADER | OFQ2_CAP_LIGHTMAP)) return 0;
 	return cap == OFQ2_CAP_VERT_TRI_RGB ? gpu_rgb : 1;
 }
-void OFQ2_QueueFrame(void) { }
+void OFQ2_QueueFrame(int drain) { (void)drain; }
+uint32_t OFQ2_QueueMark(void) { abort(); }
+void OFQ2_QueueDrainTo(uint32_t mark) { (void)mark; abort(); }
+static int gpu_tint, tint_calls, tint_alpha;
+static uint16_t tint_rgb;
+int OFQ2_SetTint(uint16_t rgb, int alpha)
+{
+	tint_calls++; tint_rgb = rgb; tint_alpha = alpha;
+	return gpu_tint;
+}
 int OFQ2_SetShader(const ofq2_shader_t *s) { (void)s; abort(); }
 uint32_t OFQ2_FastAlloc(uint32_t n, uint16_t fill) { (void)n; (void)fill; abort(); }
 int OFQ2_FastUpload(uint32_t a, const void *p, uint32_t n, int f) { (void)a; (void)p; (void)n; (void)f; abort(); }
@@ -120,6 +136,7 @@ uint32_t OFQ2_SetFragmentControl(uint32_t c) { (void)c; abort(); }
 int of_video_acquire_next(int idx, uint32_t fence) { (void)idx; (void)fence; abort(); }
 uint8_t *of_video_buffer_addr(int idx) { (void)idx; abort(); }
 uint32_t OFQ2_FlipTo(int idx) { (void)idx; abort(); }
+int OFQ2_FlipReached(uint32_t token) { (void)token; return 0; }
 void OFQ2_NotifyFlipRetired(void) { }
 void OFQ2_SetFragment2D(void) { }
 void OFQ2_RestoreFragment(void) { }
@@ -132,7 +149,14 @@ void OFQ2_Shutdown(void) { OFQ2_Finish(); }
 void OFQ2_Kick(void) { }
 void OFQ2_KickNow(void) { }
 void OFQ2_BindFramebuffer(uint8_t *fb, int stride) { (void)fb; (void)stride; }
-void OFQ2_CacheClean(const void *p, uint32_t n) { (void)p; (void)n; }
+/* What was written back last: a list that the GPU reads must be among it. */
+static struct { const char *first, *end; } cleaned[256];
+static unsigned cleans;
+void OFQ2_CacheClean(const void *p, uint32_t n)
+{
+	cleaned[cleans % 256].first = p;
+	cleaned[cleans++ % 256].end = (const char *)p + n;
+}
 void OFQ2_TexCreate(ofq2_texture_t *t, const void *p, uint16_t w, uint16_t h, uint32_t n)
 {
 	memset(t, 0, sizeof(*t)); t->width = w; t->height = h;
@@ -140,22 +164,46 @@ void OFQ2_TexCreate(ofq2_texture_t *t, const void *p, uint16_t w, uint16_t h, ui
 	(void)p; (void)n;
 }
 void OFQ2_TexBindDomain(const ofq2_texture_t *t) { (void)t; }
-void OFQ2_ClearRect(uint8_t *p, int stride, int w, int h, uint8_t c)
+void OFQ2_ClearRect(uint8_t *p, int stride, int w, int h, uint32_t c)
 {
-	for (int y = 0; y < h; y++) memset(p + y * stride, c, w);
+	for (int y = 0; y < h; y++) memset(p + y * stride, (int)(c & 0xffu), w);
 }
-static int tri_states, blend_alphas, blend_alpha = -1;
+static int tri_states, blend_alphas;
+static int blend_alpha = -1, blend_known = -1;	/* the GPU's, and what the emitter takes it for */
 int OFQ2_SetTriState(const ofq2_tri_state_t *s) { state = *s; tri_states++; return 1; }
 int OFQ2_SetBlendAlpha(int alpha)
 {
 	if (!gpu_fragment) return 0;
 	assert(alpha > 0 && alpha < 255);
-	blend_alpha = alpha; blend_alphas++;
+	if (blend_known != alpha) blend_alpha = blend_known = alpha;
+	blend_alphas++;
 	return 1;
 }
 /* Recorded 0x5D packets: vertex words, then {0x5B000001, slot word} pairs. */
 static struct { unsigned nverts, ntris; uint32_t words[6 * 32 + 2 * OFQ2_WIDE_BATCH_TRIANGLES]; } packets[64];
-static int npackets, packet_open;
+static int npackets, packet_open, list_packets;
+/* The same with the triangles from a list in memory. */
+uint32_t *OFQ2_WideListBegin(unsigned count)
+{
+	if (!gpu_wide || !gpu_lists) return NULL;
+	assert(!packet_open && npackets < 64 && count >= 3 && count <= 32);
+	packets[npackets].nverts = count; packets[npackets].ntris = 0;
+	memset(packets[npackets].words, 0xcd, sizeof(packets[npackets].words));
+	packet_open = 2;
+	return packets[npackets].words;
+}
+void OFQ2_WideListCommit(const uint32_t *list, unsigned words)
+{
+	int in_memory = 0;
+	assert(packet_open == 2 && !((uintptr_t)list & 63));
+	assert(words && !(words & 1) && words <= 2 * OFQ2_WIDE_BATCH_TRIANGLES);
+	for (int i = 0; i < 256; i++)
+		in_memory |= (const char *)list >= cleaned[i].first && (const char *)(list + words) <= cleaned[i].end;
+	assert(in_memory);
+	packets[npackets].ntris = words / 2;
+	memcpy(packets[npackets].words + 6 * packets[npackets].nverts, list, words * sizeof(*list));
+	packet_open = 0; npackets++; list_packets++;
+}
 uint32_t *OFQ2_WideBatchBegin(unsigned count, unsigned triangle_count)
 {
 	if (!gpu_wide) return NULL;
@@ -166,7 +214,54 @@ uint32_t *OFQ2_WideBatchBegin(unsigned count, unsigned triangle_count)
 	packet_open = 1;
 	return packets[npackets].words;
 }
-void OFQ2_WideBatchCommit(void) { assert(packet_open); packet_open = 0; npackets++; }
+void OFQ2_WideBatchCommit(void) { assert(packet_open == 1); packet_open = 0; npackets++; }
+/* 0x5D vertices in the worker's slots, and behind them the 0x5B triangles that
+ * name them and the 0x60 states between those. */
+static uint32_t wide_claim[6 * 32 + 64], wide_slot[32][6], wide_triangle[64][3][6];
+static int wide_open, wide_triangles;
+static unsigned wide_alpha[64], wide_room;
+uint32_t *OFQ2_WideVerticesBegin(unsigned max_count, unsigned max_words)
+{
+	assert(gpu_wide && !wide_open && max_count >= 3 && max_count <= 32 && max_words <= 64);
+	wide_open = max_count; wide_room = max_words;
+	memset(wide_claim, 0xcd, sizeof(wide_claim));
+	return wide_claim;
+}
+void OFQ2_BlendAlphaWords(uint32_t w[4])
+{
+	w[0] = 0x60000003u; w[1] = 0x80u | 3u << 3 | 5u; w[2] = 0; w[3] = 0;
+}
+void OFQ2_BlendAlphaSent(int alpha) { assert(alpha == blend_alpha); blend_known = alpha; }
+void OFQ2_WideVerticesCommit(unsigned count, unsigned words)
+{
+	assert(wide_open && count && count <= (unsigned)wide_open && words && words <= wide_room);
+	for (unsigned i = 0; i < count; i++)
+	{
+		assert((wide_claim[6 * i] & 0xffffu) == i);
+		memcpy(wide_slot[i], wide_claim + 6 * i, sizeof(wide_slot[i]));
+	}
+	for (const uint32_t *w = wide_claim + 6 * count, *end = w + words; w < end;)
+	{
+		if (w[0] == 0x60000003u)
+		{
+			assert(gpu_fragment && (w[1] & ~0xff00u) == (0x80u | 3u << 3 | 5u) && !w[2] && !w[3]);
+			blend_alpha = (int)(w[1] >> 8);
+			assert(blend_alpha > 0 && blend_alpha < 255);
+			w += 4;
+			continue;
+		}
+		assert(w[0] == 0x5b000001u && wide_triangles < 64);
+		for (int i = 0; i < 3; i++)
+		{
+			assert(((w[1] >> (5 * i)) & 31) < count);
+			memcpy(wide_triangle[wide_triangles][i], wide_slot[(w[1] >> (5 * i)) & 31], sizeof(wide_slot[0]));
+		}
+		wide_alpha[wide_triangles++] = !(state.flags & OFQ2_EMIT_BLEND) ? 255 :
+			gpu_fragment ? (unsigned)blend_alpha : state.const_alpha;
+		w += 2;
+	}
+	wide_open = 0;
+}
 static int geometry_draws;
 static int geometry_uploads;
 static int geometry_clip_draws, geometry_attempts, geometry_fail_at;
@@ -212,7 +307,7 @@ int OFQ2_DrawVertTriRGB(const int16_t x[3], const int16_t y[3],
 	const int32_t s[3], const int32_t t[3], const int32_t zi[3],
 	const uint16_t rgb[3], const int32_t depth[3])
 {
-	assert(draws < 64);
+	assert(draws < MAX_DRAWS);
 	memcpy(triangle_x[draws], x, sizeof(triangle_x[draws]));
 	memcpy(triangle_y[draws], y, sizeof(triangle_y[draws]));
 	memcpy(triangle_s[draws], s, sizeof(triangle_s[draws]));
@@ -238,6 +333,22 @@ int OFQ2_DrawVertTriRGBPacked(const uint32_t words[17])
 	}
 	rgb[0] = (uint16_t)words[12]; rgb[1] = (uint16_t)(words[12] >> 16); rgb[2] = (uint16_t)words[13];
 	return OFQ2_DrawVertTriRGB(x,y,s,t,zi,rgb,depth);
+}
+
+/* The 18 words of a triangle written in place. */
+static uint32_t tri_words[18];
+static int tri_open;
+int OFQ2_VertTriReady(void) { return 1; }
+uint32_t *OFQ2_VertTriBegin(void)
+{
+	assert(!tri_open); tri_open = 1;
+	memset(tri_words, 0xcd, sizeof(tri_words)); tri_words[0] = 0;
+	return tri_words;
+}
+void OFQ2_VertTriCommit(void)
+{
+	assert(tri_open && tri_words[0] == 0); tri_open = 0;
+	OFQ2_DrawVertTriRGBPacked(tri_words + 1);
 }
 
 static void test_video_modes(void)
@@ -511,7 +622,7 @@ static void project_geometry(int32_t cx, int32_t cy, int32_t cw, int *x, int *y)
 
 static void reset_geometry_recording(void)
 {
-	draws = geometry_draws = geometry_uploads = geometry_clip_draws = 0;
+	draws = geometry_draws = geometry_uploads = geometry_clip_draws = wide_triangles = 0;
 	geometry_attempts = geometry_fail_at = object_attempts = object_fail_at = 0;
 	memset(geometry_clip, 0, sizeof(geometry_clip));
 }
@@ -1244,6 +1355,58 @@ static void test_fragment_blend(void)
 	assert(blend_alphas == 0);
 }
 
+/* The full-screen colour flash as the GPU's constant tint: the colour and
+ * the alpha of the rectangle that it replaces. */
+static void test_screen_tint(void)
+{
+	unsigned r = 0x1234567;
+
+	gpu_fragment = 1; gpu_tint = 1;
+	RI_ShutdownContext();
+	assert(RI_InitContext(NULL) && ofgl_fragment_blend && ofgl_tint_cv->value);
+	for (int k = 0; k < 20000; k++)
+	{
+		float c[4];
+		ofgl_cvert_t v;
+
+		for (int i = 0; i < 4; i++)
+		{
+			r = r * 1664525u + 1013904223u;
+			c[i] = (r >> 28) == 0 ? 0.0f : (r >> 28) == 1 ? 1.0f : (float)(r >> 12) / 1048576.0f;
+		}
+		if (c[3] < 0.002f) c[3] = 0.002f;
+		memcpy(ofgl_cur_color, c, sizeof(c));
+		memset(&ofgl_attrs, 0, sizeof(ofgl_attrs));
+		ofgl_attrs.mode = OFGL_ATTR_CONSTANT_PENDING;
+		ofgl_fetch_attrs(0, 0, 0, &v);
+		tint_calls = 0;
+		assert(OFGL_SetPolyBlend(c) == (v.a != 0) && tint_calls == 1);
+		assert(tint_alpha == v.a && (!v.a || tint_rgb == v.rgb));
+	}
+	/* None, nonsense, switched off or no such GPU: the tint goes off and the
+	 * caller draws its rectangle. */
+	static const float bad[][4] = {{1, 1, 1, 0}, {1, 1, 1, -1}, {1, 1, 1, 2}, {1, 1, 1, NAN}};
+	for (unsigned k = 0; k < sizeof(bad) / sizeof(bad[0]); k++)
+	{
+		tint_alpha = 99;
+		assert(!OFGL_SetPolyBlend(bad[k]) && !tint_alpha);
+	}
+	static const float half[4] = {1, 0, 0, 0.5f};
+	tint_alpha = 99;
+	assert(!OFGL_SetPolyBlend(NULL) && !tint_alpha);
+	ofgl_tint_cv->value = 0; tint_alpha = 99;
+	assert(!OFGL_SetPolyBlend(half) && !tint_alpha);
+	ofgl_tint_cv->value = 1;
+	assert(OFGL_SetPolyBlend(half) && tint_alpha == 128);
+	gpu_tint = 0;
+	assert(!OFGL_SetPolyBlend(half));
+	gpu_fragment = 0;
+	RI_ShutdownContext();
+	assert(RI_InitContext(NULL));
+	tint_alpha = 99;
+	assert(!OFGL_SetPolyBlend(half) && !tint_alpha);
+}
+
 int main(int argc, char **argv)
 {
 	test_video_modes();
@@ -1274,6 +1437,7 @@ int main(int argc, char **argv)
 		test_draw_bounds();
 		test_alias_worker();
 		test_fragment_blend();
+		test_screen_tint();
 		test_hud_compositing();
 	}
 	ofgl_lm_page(0);

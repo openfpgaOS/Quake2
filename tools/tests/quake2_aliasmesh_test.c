@@ -9,8 +9,10 @@ glbuffer_t gl_buf;
 glstate_t gl_state;
 cplane_t frustum[4];
 unsigned char gammatable[256], minlight[256];
-static cvar_t showbbox;
-cvar_t *gl_showbbox = &showbbox;
+static uint16_t light565[3][256];
+const uint16_t (*R_LightTables565(void))[256] { return light565; }
+static cvar_t showbbox, shadows;
+cvar_t *gl_showbbox = &showbbox, *gl_shadows = &shadows;
 static int vertices, indices;
 static int direct_enabled, source_positions_enabled;
 static const float *direct_positions;
@@ -62,6 +64,20 @@ void R_BufferAliasIndices(const of_alias_mesh_t *mesh)
 	const unsigned short *source = (const unsigned short *)(mesh->vertices + mesh->numverts);
 	for (int i = 0; i < mesh->numindices; i++) gl_buf.idx[indices++] = vertices + source[i];
 	vertices += mesh->numverts;
+}
+
+void OFGL_FreeAliasPlan(void *plan) { assert(!plan); }
+/* The model is handed over as its two frames. Expanded, they must be the
+ * arrays of the ordinary path. */
+static int pose_enabled, poses;
+int R_BufferAliasPose(const of_alias_mesh_t *mesh, const of_alias_pose_t *pose)
+{
+	if (!pose_enabled) return 0;
+	assert(direct_enabled && source_positions_enabled && pose->mesh == mesh);
+	assert(R_BufferAliasDirect(mesh) && R_BufferAliasPositions(pose->expand(pose)));
+	gl_buf.vt = 3 * mesh->numverts; gl_buf.cl = 4 * mesh->numverts;
+	poses++;
+	return 1;
 }
 
 static uint32_t random_state = 0x12540bac;
@@ -161,6 +177,7 @@ static void check_submission(dmdl_t *h)
 		reset_buffer(); model.of_alias = mesh;
 		direct_enabled = iteration & 1;
 		source_positions_enabled = iteration & 2;
+		pose_enabled = (iteration & 7) == 7;
 		R_DrawAliasFrameLerp(&e, &model, h, backlerp);
 		check_buffer_bounds();
 		assert(indices == 9 && vertices == 5);
@@ -177,6 +194,7 @@ static void check_submission(dmdl_t *h)
 			assert(!memcmp(colours + 4 * k, gl_buf.clr + 4 * index, 4));
 		}
 	}
+	assert(poses > 1000);
 	R_FreeAliasMesh(mesh);
 }
 

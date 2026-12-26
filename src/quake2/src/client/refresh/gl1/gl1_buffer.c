@@ -40,6 +40,7 @@ static ofgl_world_poly_t *world_polys[128];
 static int world_count;
 static const of_alias_mesh_t *alias_direct;
 static const float *alias_positions;
+static const of_alias_pose_t *alias_pose;
 
 int
 R_BufferWorldPoly(glpoly_t *poly)
@@ -50,6 +51,25 @@ R_BufferWorldPoly(glpoly_t *poly)
 		R_ApplyGLBuffer();
 	world_polys[world_count++] = poly->of_world;
 	return 1;
+}
+
+/* The same for a surface whose polygon knows its lightmap page
+ * (msurface_t.of_world), without a draw per page. */
+void
+R_BufferWorld(int texnum, int lightmap, struct ofgl_world_poly_s *poly)
+{
+	if (gl_buf.type != buf_mtex || gl_buf.texture[0] != texnum || idx_ptr ||
+		world_count == 128 ||
+		(gl_buf.texture[1] != lightmap && OFGL_WorldPagesApart()))
+	{
+		R_ApplyGLBuffer();
+		gl_buf.type = buf_mtex;
+		gl_buf.texture[0] = texnum;
+		gl_buf.texture[1] = lightmap;
+		gl_buf.flags = 0;
+		gl_buf.alpha = 1;
+	}
+	world_polys[world_count++] = poly;
 }
 
 /* Cached alias draws are flushed by R_DrawAliasModel before their model
@@ -65,6 +85,15 @@ R_BufferAliasDirect(const of_alias_mesh_t *mesh)
 	alias_direct = mesh;
 	vtx_ptr = mesh->numverts;
 	idx_ptr = mesh->numindices;
+	return 1;
+}
+
+/* The backend takes the model from its frames: no arrays. */
+int
+R_BufferAliasPose(const of_alias_mesh_t *mesh, const of_alias_pose_t *pose)
+{
+	if (!OFGL_AliasPositionsEnabled() || !R_BufferAliasDirect(mesh)) return 0;
+	alias_pose = pose;
 	return 1;
 }
 
@@ -99,6 +128,7 @@ R_ResetGLBuffer(void)
 	world_count = 0;
 	alias_direct = NULL;
 	alias_positions = NULL;
+	alias_pose = NULL;
 #endif
 }
 
@@ -309,6 +339,12 @@ R_ApplyGLBuffer(void)
 		OFGL_DrawWorldPolys(world_polys, world_count);
 		world_count = 0;
 	}
+	else if (alias_direct && alias_pose)
+	{
+		OFGL_DrawAliasPose(alias_pose, &((of_alias_mesh_t *)alias_direct)->plan,
+			alias_direct->vertices, alias_direct->numverts,
+			(const unsigned short *)(alias_direct->vertices + alias_direct->numverts), idx_ptr);
+	}
 	else if (alias_direct && alias_positions)
 	{
 		OFGL_DrawAliasElements(&alias_direct->vertices[0].xyz,
@@ -382,6 +418,7 @@ R_ApplyGLBuffer(void)
 #ifdef YQ2_OPENFPGA
 	alias_direct = NULL;
 	alias_positions = NULL;
+	alias_pose = NULL;
 #endif
 }
 

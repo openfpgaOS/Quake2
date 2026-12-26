@@ -381,6 +381,22 @@ void CL_ParticleEffect2 (vec3_t org, vec3_t dir, int color, int count);
 void CL_ParticleEffect3 (vec3_t org, vec3_t dir, int color, int count);
 
 
+#ifdef YQ2_OPENFPGA
+/* One cache line, and the fields in the order in which CL_AddParticles needs
+ * them: the line arrives from the word that is read first. */
+typedef struct particle_s
+{
+	float		alphavel;
+	float		alpha;
+	struct particle_s	*next;
+	float		time;
+	vec3_t		org;
+	vec3_t		vel;
+	vec3_t		accel;
+	float		color;
+	float		colorvel;
+} __attribute__((aligned(64)))
+#else
 typedef struct particle_s
 {
 
@@ -395,7 +411,12 @@ typedef struct particle_s
 	float		colorvel;
 	float		alpha;
 	float		alphavel;
-} cparticle_t;
+}
+#endif
+#ifdef YQ2_OPENFPGA
+__attribute__((aligned(64)))	/* one cache line each */
+#endif
+cparticle_t;
 
 void CL_ClearEffects (void);
 void CL_ClearTEnts (void);
@@ -512,6 +533,10 @@ void V_Init (void);
 void V_RenderView( float stereo_separation );
 void V_AddEntity (entity_t *ent);
 void V_AddParticle (vec3_t org, unsigned int color, float alpha);
+#ifdef YQ2_OPENFPGA
+particle_t *V_ParticleList(int *room);
+void V_ParticlesAdded(int count);
+#endif
 void V_AddLight (vec3_t org, float intensity, float r, float g, float b);
 void V_AddLightStyle (int style, float r, float g, float b);
 

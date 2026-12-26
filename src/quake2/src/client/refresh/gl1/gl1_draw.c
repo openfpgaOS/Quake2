@@ -83,10 +83,49 @@ RDraw_CharScaled(int x, int y, int num, float scale)
 		fcol, frow, fcol + size, frow + size);
 }
 
+/* The HUD asks for the same few pictures in every frame, by their names. */
+static image_t *
+RDraw_LookupPic(const char *name)
+{
+	extern unsigned r_images_freed;
+	static struct
+	{
+		char name[20];
+		image_t *image;
+		unsigned freed;		/* r_images_freed when it was found */
+	} found[64];
+	unsigned hash = 0;
+	int n;
+
+	for (n = 0; name[n]; n++)
+	{
+		if (n == (int)sizeof(found[0].name) - 1)
+		{
+			return R_FindPic(name, (findimage_t)R_FindImage);
+		}
+		hash = hash * 33 + (unsigned char)name[n];
+	}
+	hash = (hash ^ (hash >> 6)) & 63;
+	if (found[hash].freed != r_images_freed || strcmp(found[hash].name, name))
+	{
+		image_t *image = R_FindPic(name, (findimage_t)R_FindImage);
+
+		if (!image)
+		{
+			return NULL;
+		}
+		memcpy(found[hash].name, name, n + 1);
+		found[hash].image = image;
+		found[hash].freed = r_images_freed;
+	}
+	found[hash].image->registration_sequence = registration_sequence;
+	return found[hash].image;
+}
+
 image_t *
 RDraw_FindPic(const char *name)
 {
-	return R_FindPic(name, (findimage_t)R_FindImage);
+	return RDraw_LookupPic(name);
 }
 
 void
@@ -94,7 +133,7 @@ RDraw_GetPicSize(int *w, int *h, const char *pic)
 {
 	const image_t *gl;
 
-	gl = R_FindPic(pic, (findimage_t)R_FindImage);
+	gl = RDraw_LookupPic(pic);
 
 	if (!gl)
 	{
@@ -111,7 +150,7 @@ RDraw_StretchPic(int x, int y, int w, int h, const char *pic)
 {
 	image_t *gl;
 
-	gl = R_FindPic(pic, (findimage_t)R_FindImage);
+	gl = RDraw_LookupPic(pic);
 
 	if (!gl)
 	{
@@ -135,7 +174,7 @@ RDraw_PicScaled(int x, int y, const char *pic, float factor)
 {
 	image_t *gl;
 
-	gl = R_FindPic(pic, (findimage_t)R_FindImage);
+	gl = RDraw_LookupPic(pic);
 
 	if (!gl)
 	{
@@ -188,7 +227,7 @@ RDraw_PicScaledCol(int x, int y, const char *pic, float factor, const float colo
 {
 	image_t *gl;
 
-	gl = R_FindPic(pic, (findimage_t)R_FindImage);
+	gl = RDraw_LookupPic(pic);
 
 	if (!gl)
 	{
@@ -246,7 +285,7 @@ RDraw_TileClear(int x, int y, int w, int h, const char *pic)
 {
 	const image_t *image;
 
-	image = R_FindPic(pic, (findimage_t)R_FindImage);
+	image = RDraw_LookupPic(pic);
 
 	if (!image)
 	{

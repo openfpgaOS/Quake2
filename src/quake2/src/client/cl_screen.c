@@ -1878,7 +1878,12 @@ SCR_ClampScale(float scale)
 static float
 SCR_GetDefaultScale(void)
 {
+#ifdef YQ2_OPENFPGA
+	/* A small screen: text and pictures keep their size at 640x480. */
+	int i = viddef.width / 320;
+#else
 	int i = viddef.width / 640;
+#endif
 	int j = viddef.height / 240;
 
 	if (i > j)

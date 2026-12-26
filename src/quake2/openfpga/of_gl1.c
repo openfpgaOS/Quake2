@@ -1062,13 +1062,14 @@ ofgl_hud_texture(int texnum)
 	return ofgl_hud_tex[texnum].state == 1 ? &ofgl_hud_tex[texnum].gtex : NULL;
 }
 
-/* Copy texel (k + i, m + j) to pixel (cx0 + i, cy0 + j) over the clipped
- * rectangle, skipping transparent texels. Returns 1 if the GPU took it. */
+/* Copy texel (k + i / mag, m + j / mag) to pixel (cx0 + i, cy0 + j) over the
+ * clipped rectangle, skipping transparent texels; mag is 1 or 2. Returns 1 if
+ * the GPU took it. */
 static int
-ofgl_hud_gpu_blit(int texnum, int cx0, int cy0, int cx1, int cy1, int k, int m)
+ofgl_hud_gpu_blit(int texnum, int cx0, int cy0, int cx1, int cy1, int k, int m, int mag)
 {
 #ifdef OF_PC
-	(void)texnum; (void)cx0; (void)cy0; (void)cx1; (void)cy1; (void)k; (void)m;
+	(void)texnum; (void)cx0; (void)cy0; (void)cx1; (void)cy1; (void)k; (void)m; (void)mag;
 	return 0;
 #else
 	const ofq2_texture_t *g;
@@ -1112,11 +1113,11 @@ ofgl_hud_gpu_blit(int texnum, int cx0, int cy0, int cx1, int cy1, int k, int m)
 	ofgl_shader_key[0] = 0;
 	OFQ2_SetTriState(&st);
 
-	/* Q16.16 texel coordinates, a quarter texel past each texel's start. */
-	s0 = (int32_t)(k << 16) + 0x4000;
-	s1 = s0 + (int32_t)((cx1 - cx0) << 16);
-	t0 = (int32_t)(m << 16) + 0x4000;
-	t1 = t0 + (int32_t)((cy1 - cy0) << 16);
+	/* Q16.16 texel coordinates, a quarter of a pixel past each texel's start. */
+	s0 = (int32_t)(k << 16) + 0x4000 / mag;
+	s1 = s0 + (int32_t)((cx1 - cx0) << 16) / mag;
+	t0 = (int32_t)(m << 16) + 0x4000 / mag;
+	t1 = t0 + (int32_t)((cy1 - cy0) << 16) / mag;
 
 	/* (cx0,cy0) (cx1,cy0) (cx1,cy1), then (cx0,cy0) (cx1,cy1) (cx0,cy1).
 	 * With sub-pixel vertices both x and y are Q12.4. The edge walker then
@@ -1208,6 +1209,11 @@ ofgl_blit_rect(float ulx, float uly, float drx, float dry,
 		float t_first = ult + (cy0 - y0 + 0.5f) * tstep;
 		float first_texel = s_first * tex->w;
 		int k = -1, m = (int)(t_first * tex->h), ok = 1;
+		/* At 640x480 the 2D pictures are drawn at twice their size. */
+		int mag = sstep * tex->w < 0.75f ? 2 : 1;
+
+		if (mag == 2 && (((cx0 - x0) | (cy0 - y0)) & 1))
+			ok = 0;		/* starts in the middle of a texel */
 
 		if (tex->w <= 32768 && !(tex->w & (tex->w - 1)) &&
 			sstep * tex->w == 1.0f && first_texel >= 0.5f &&
@@ -1224,17 +1230,17 @@ ofgl_blit_rect(float ulx, float uly, float drx, float dry,
 			k = (int)(scur * tex->w);
 			for (int px = 0; px < cx1 - cx0 && ok; px++)
 			{
-				ok = (int)(scur * tex->w) == k + px;
+				ok = (int)(scur * tex->w) == k + px / mag;
 				scur += sstep;
 			}
 		}
-		ok = ok && k >= 0 && k + (cx1 - cx0) <= tex->w &&
-			m >= 0 && m + (cy1 - cy0) <= tex->h;
+		ok = ok && k >= 0 && k + (cx1 - cx0 + mag - 1) / mag <= tex->w &&
+			m >= 0 && m + (cy1 - cy0 + mag - 1) / mag <= tex->h;
 		for (int py2 = 0; py2 < cy1 - cy0 && ok; py2++)
 		{
-			ok = (int)((t_first + py2 * tstep) * tex->h) == m + py2;
+			ok = (int)((t_first + py2 * tstep) * tex->h) == m + py2 / mag;
 		}
-		if (ok && ofgl_hud_gpu_blit(ofgl_cur_tex, cx0, cy0, cx1, cy1, k, m))
+		if (ok && ofgl_hud_gpu_blit(ofgl_cur_tex, cx0, cy0, cx1, cy1, k, m, mag))
 		{
 			return;
 		}
@@ -1776,7 +1782,13 @@ typedef struct { float a, b, c, e; } ofgl_plane_t;
  * bits for subpixel Y. A 512-pixel vertical guard allowed edges taller than
  * 511 15/16 pixels: their divisor wrapped and the edges crossed the screen.
  * At 240 lines, this guard bounds every edge to 496 pixels (7936 subpixels). */
-#define OFGL_GUARD_Y 128.0f
+#define OFGL_GUARD_Y ofgl_guard_y
+#define OFGL_GUARD_Y_240 128.0f
+/* At 480 lines it bounds every edge to 510 pixels (8160 subpixels). */
+#define OFGL_GUARD_Y_480 15.0f
+/* At 300 lines: also 510 pixels. */
+#define OFGL_GUARD_Y_300 105.0f
+static float ofgl_guard_y = OFGL_GUARD_Y_240;
 #define OFGL_CLIP_MAX 10	/* 3 verts + one new vertex per plane, plus slack */
 
 static ofgl_plane_t ofgl_cplane[OFGL_NPLANE];
@@ -5324,8 +5336,8 @@ RI_PrepareForWindow(void)
 	return 0;
 }
 
-int
-RI_InitContext(void *win)
+static int
+ofgl_init_context(void *win, int width, int height)
 {
 	of_video_mode_t want, mode;
 
@@ -5337,8 +5349,8 @@ RI_InitContext(void *win)
 	 * output, even when its resolution is correct. */
 	of_video_init();
 	memset(&want, 0, sizeof(want));
-	want.width = 320;
-	want.height = 240;
+	want.width = width;
+	want.height = height;
 	want.color_mode = OF_VIDEO_MODE_RGB565;
 	if (of_video_check_mode(&want, &mode) != 0 || of_video_set_mode(&mode) != 0)
 	{
@@ -5368,6 +5380,8 @@ RI_InitContext(void *win)
 	ofgl_fb_width = mode.width;
 	ofgl_fb_height = mode.height;
 	ofgl_fb_stride = mode.stride;
+	ofgl_guard_y = mode.height > 300 ? OFGL_GUARD_Y_480 :
+		mode.height > 240 ? OFGL_GUARD_Y_300 : OFGL_GUARD_Y_240;
 	Com_Printf("of_gl1: RGB565 %dx%d stride=%d\n",
 		ofgl_fb_width, ofgl_fb_height, ofgl_fb_stride);
 
@@ -5524,6 +5538,29 @@ RI_InitContext(void *win)
 	}
 	Com_Printf("of_gl1: presentation %s\n", ofgl_draw_index >= 0 ? "GPU-queued flips" : "kernel flips");
 	return true;
+}
+
+/* of_hires is the saved choice, written only after the player has confirmed the
+ * picture (videomenu.c). of_mode is the mode of this session: a try that was not
+ * confirmed is gone at the next start. */
+int
+RI_InitContext(void *win)
+{
+	cvar_t *saved = Cvar_Get("of_hires", "0", CVAR_ARCHIVE);
+	cvar_t *mode = Cvar_Get("of_mode",
+		saved->value == 2 ? "2" : saved->value != 0 ? "1" : "0", 0);
+	int middle = mode->value == 2;	/* 400x300; any other set value is 640x480 */
+
+	if (mode->value != 0)
+	{
+		if (ofgl_init_context(win, middle ? 400 : 640, middle ? 300 : 480))
+		{
+			return true;
+		}
+		Com_Printf("of_gl1: %s failed, back to 320x240\n", middle ? "400x300" : "640x480");
+		Cvar_Set("of_mode", "0");
+	}
+	return ofgl_init_context(win, 320, 240);
 }
 
 void

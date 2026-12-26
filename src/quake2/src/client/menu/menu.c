@@ -464,8 +464,8 @@ M_DrawPic(int x, int y, char *pic)
 {
 	float scale = SCR_GetMenuScale();
 
-	Draw_PicScaled((x + ((viddef.width - 320) >> 1)) * scale,
-			   (y + ((viddef.height - 240) >> 1)) * scale, pic, scale);
+	Draw_PicScaled((x + ((int)(viddef.width / scale - 320) >> 1)) * scale,
+			   (y + ((int)(viddef.height / scale - 240) >> 1)) * scale, pic, scale);
 }
 
 /*
@@ -7102,6 +7102,12 @@ M_Init(void)
 	Cmd_AddCommand("menu_multiplayer", M_Menu_Multiplayer_f);
 	Cmd_AddCommand("menu_multiplayer_keys", M_Menu_Multiplayer_Keys_f);
 	Cmd_AddCommand("menu_video", M_Menu_Video_f);
+#ifdef YQ2_OPENFPGA
+	{
+		extern void VID_PocketMenuCommands(void);
+		VID_PocketMenuCommands();
+	}
+#endif
 	Cmd_AddCommand("menu_options", M_Menu_Options_f);
 	Cmd_AddCommand("menu_keys", M_Menu_Keys_f);
 	Cmd_AddCommand("menu_joy", M_Menu_Joy_f);

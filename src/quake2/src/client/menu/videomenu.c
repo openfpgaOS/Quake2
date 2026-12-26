@@ -39,8 +39,23 @@ static menuframework_s s_opengl_menu;
  * so backing out does not leave unapplied values in the saved config. */
 static menuslider_s s_pocket_brightness, s_pocket_minlight;
 static menuslider_s s_pocket_fov, s_pocket_viewsize;
-static menulist_s s_pocket_fps;
+static menulist_s s_pocket_fps, s_pocket_mode;
 static menuaction_s s_pocket_defaults, s_pocket_apply;
+
+/* Values of of_mode and of_hires, in the order of the menu. 1 was saved for
+ * 640x480 before 400x300 existed. The renderer reads the same values. */
+static const struct { const char *value; const char *name; int width; const char *status, *keep; } pocket_modes[] = {
+	{"0", "320x240", 320, "320x240 - fastest", ""},
+	{"2", "400x300", 400, "400x300 - sharper but slower", "keep 400x300"},
+	{"1", "640x480", 640, "640x480 - sharpest but much slower", "keep 640x480"},
+};
+
+static int
+PocketModeNow(void)
+{
+	int value = (int)Cvar_VariableValue("of_mode");
+	return value == 2 ? 1 : value != 0 ? 2 : 0;
+}
 
 static void
 PocketVideoStatus(void *unused)
@@ -48,8 +63,13 @@ PocketVideoStatus(void *unused)
 	(void)unused;
 	qboolean pending = Cvar_VariableValue("of_menu_gamma") != Cvar_VariableValue("vid_gamma") ||
 		Cvar_VariableValue("of_menu_minlight") != Cvar_VariableValue("gl1_minlight");
-	Menu_SetStatusBar(&s_opengl_menu, pending ?
-		"320x240 - apply brightness / light" : "320x240 native display");
+	if (s_pocket_mode.curvalue != PocketModeNow())
+	{
+		Menu_SetStatusBar(&s_opengl_menu, "apply to change the resolution");
+		return;
+	}
+	Menu_SetStatusBar(&s_opengl_menu, pending ? "apply brightness / light" :
+		pocket_modes[s_pocket_mode.curvalue].status);
 }
 
 static void
@@ -69,7 +89,107 @@ PocketVideoDefaults(void *unused)
 	Cvar_SetValue("viewsize", 100);
 	Cvar_SetValue("cl_showfps", 0);
 	s_pocket_fps.curvalue = 0;
+	s_pocket_mode.curvalue = 0;
 	PocketVideoStatus(NULL);
+}
+
+/* A larger picture is saved only when the player confirms that the picture is good.
+ * Without an answer the game returns to 320x240 by itself, and a game that is
+ * switched off meanwhile starts in 320x240. */
+#define POCKET_KEEP_MS 15000
+static menuframework_s s_keep_menu;
+static menuaction_s s_keep_back, s_keep_keep;
+static int s_keep_left, s_keep_time;
+static char s_keep_status[48];
+
+static void
+PocketKeepNo(void *unused)
+{
+	(void)unused;
+	Cvar_Set("of_hires", "0");
+	Cvar_Set("of_mode", "0");
+	M_ForceMenuOff();
+	Cbuf_AddText("vid_restart\n");
+}
+
+static void
+PocketKeepYes(void *unused)
+{
+	(void)unused;
+	Cvar_Set("of_hires", pocket_modes[PocketModeNow()].value);
+	M_ForceMenuOff();	/* writes the settings */
+}
+
+static void
+PocketKeepDraw(void)
+{
+	int now = Sys_Milliseconds(), step = now - s_keep_time;
+
+	/* Loading a level between two pictures does not use up the time. */
+	s_keep_time = now;
+	s_keep_left -= step < 0 ? 0 : step > 250 ? 250 : step;
+	if (s_keep_left <= 0)
+	{
+		PocketKeepNo(NULL);
+		return;
+	}
+	Com_sprintf(s_keep_status, sizeof(s_keep_status), "back to 320x240 in %d s", (s_keep_left + 999) / 1000);
+	Menu_SetStatusBar(&s_keep_menu, s_keep_status);
+	Menu_AdjustCursor(&s_keep_menu, 1);
+	Menu_Draw(&s_keep_menu);
+}
+
+static const char *
+PocketKeepKey(int key)
+{
+	switch (Key_GetMenuKey(key))
+	{
+		case K_ESCAPE:
+			PocketKeepNo(NULL);
+			return NULL;
+		case K_UPARROW:
+			s_keep_menu.cursor--;
+			Menu_AdjustCursor(&s_keep_menu, -1);
+			break;
+		case K_DOWNARROW:
+			s_keep_menu.cursor++;
+			Menu_AdjustCursor(&s_keep_menu, 1);
+			break;
+		case K_ENTER:
+			Menu_SelectItem(&s_keep_menu);
+			break;
+	}
+	return "misc/menu1.wav";
+}
+
+static void
+PocketKeep_f(void)
+{
+	int now = PocketModeNow();
+
+	/* The mode could not be set: the renderer is back in 320x240. */
+	if (now == 0 || viddef.width != pocket_modes[now].width)
+	{
+		return;
+	}
+	memset(&s_keep_menu, 0, sizeof(s_keep_menu));
+	s_keep_menu.x = viddef.width / 2 + 64 * SCR_GetMenuScale();
+	s_keep_back.generic.type = MTYPE_ACTION;
+	s_keep_back.generic.name = "back to 320x240";
+	s_keep_back.generic.y = 0;
+	s_keep_back.generic.callback = PocketKeepNo;
+	Menu_AddItem(&s_keep_menu, &s_keep_back);
+	s_keep_keep.generic.type = MTYPE_ACTION;
+	s_keep_keep.generic.name = (char *)pocket_modes[now].keep;
+	s_keep_keep.generic.y = 12;
+	s_keep_keep.generic.callback = PocketKeepYes;
+	Menu_AddItem(&s_keep_menu, &s_keep_keep);
+	Menu_Center(&s_keep_menu);
+	s_keep_menu.draw = PocketKeepDraw;
+	s_keep_menu.key = PocketKeepKey;
+	s_keep_left = POCKET_KEEP_MS;
+	s_keep_time = Sys_Milliseconds();
+	M_PushMenu(&s_keep_menu);
 }
 
 static void
@@ -78,13 +198,21 @@ PocketVideoApply(void *unused)
 	(void)unused;
 	float gamma = Cvar_VariableValue("of_menu_gamma");
 	float minlight = Cvar_VariableValue("of_menu_minlight");
-	qboolean restart = gamma != Cvar_VariableValue("vid_gamma") ||
+	qboolean mode = s_pocket_mode.curvalue != PocketModeNow();
+	qboolean restart = mode || gamma != Cvar_VariableValue("vid_gamma") ||
 		minlight != Cvar_VariableValue("gl1_minlight");
 	if (restart)
 	{
 		Cvar_SetValue("vid_gamma", gamma);
 		Cvar_SetValue("gl1_minlight", minlight);
-		Cbuf_AddText("vid_restart\n");
+		if (mode)
+		{
+			Cvar_Set("of_mode", (char *)pocket_modes[s_pocket_mode.curvalue].value);
+			Cvar_Set("of_hires", "0");
+		}
+		/* The renderer restarts between two frames; "wait" lets it. */
+		Cbuf_AddText(mode && s_pocket_mode.curvalue ?
+			"vid_restart\nwait\nwait\nmenu_videokeep\n" : "vid_restart\n");
 	}
 	M_ForceMenuOff();
 }
@@ -110,6 +238,7 @@ void
 VID_MenuInit(void)
 {
 	static const char *fps_names[] = {"off", "on", NULL};
+	static const char *mode_names[] = {"320x240", "400x300", "640x480", NULL};
 	Cvar_Get("vid_gamma", "1.2", CVAR_ARCHIVE);
 	Cvar_Get("gl1_minlight", "0", CVAR_ARCHIVE);
 	Cvar_Get("fov", "90", CVAR_ARCHIVE | CVAR_USERINFO);
@@ -120,7 +249,7 @@ VID_MenuInit(void)
 	Cvar_SetValue("of_menu_gamma", Cvar_VariableValue("vid_gamma"));
 	Cvar_SetValue("of_menu_minlight", Cvar_VariableValue("gl1_minlight"));
 
-	s_opengl_menu.x = viddef.width / 2 - 8;
+	s_opengl_menu.x = viddef.width / 2 - 8 * SCR_GetMenuScale();
 	s_opengl_menu.nitems = 0;
 	PocketVideoSlider(&s_pocket_brightness, "brightness", "of_menu_gamma", 30, 0.5f, 2, 0.1f, "%.1f");
 	PocketVideoSlider(&s_pocket_minlight, "minimum light", "of_menu_minlight", 42, 0, 32, 4, "%.0f");
@@ -137,19 +266,34 @@ VID_MenuInit(void)
 	s_pocket_fps.curvalue = Cvar_VariableValue("cl_showfps") != 0;
 	Menu_AddItem(&s_opengl_menu, &s_pocket_fps);
 
+	memset(&s_pocket_mode, 0, sizeof(s_pocket_mode));
+	s_pocket_mode.generic.type = MTYPE_SPINCONTROL;
+	s_pocket_mode.generic.name = "resolution";
+	s_pocket_mode.generic.y = 90;
+	s_pocket_mode.generic.callback = PocketVideoStatus;
+	s_pocket_mode.itemnames = mode_names;
+	s_pocket_mode.curvalue = PocketModeNow();
+	Menu_AddItem(&s_opengl_menu, &s_pocket_mode);
+
 	s_pocket_defaults.generic.type = MTYPE_ACTION;
 	s_pocket_defaults.generic.name = "reset to default";
-	s_pocket_defaults.generic.y = 98;
+	s_pocket_defaults.generic.y = 110;
 	s_pocket_defaults.generic.callback = PocketVideoDefaults;
 	Menu_AddItem(&s_opengl_menu, &s_pocket_defaults);
 	s_pocket_apply.generic.type = MTYPE_ACTION;
 	s_pocket_apply.generic.name = "apply";
-	s_pocket_apply.generic.y = 110;
+	s_pocket_apply.generic.y = 122;
 	s_pocket_apply.generic.callback = PocketVideoApply;
 	Menu_AddItem(&s_opengl_menu, &s_pocket_apply);
 	Menu_AdjustCursor(&s_opengl_menu, 1);
 	PocketVideoStatus(NULL);
 	Menu_Center(&s_opengl_menu);
+}
+
+void
+VID_PocketMenuCommands(void)
+{
+	Cmd_AddCommand("menu_videokeep", PocketKeep_f);
 }
 
 #else

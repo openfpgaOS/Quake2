@@ -38,6 +38,7 @@ void R_ApplyGLBuffer(void)
 }
 
 void Com_Printf(const char *fmt, ...) { (void)fmt; }
+cvar_t *Cvar_Set(const char *n, const char *v) { (void)n; (void)v; return NULL; }
 cvar_t *Cvar_Get(const char *name, const char *value, int flags)
 {
 	int i = !strcmp(name, "ofgl_bisect");

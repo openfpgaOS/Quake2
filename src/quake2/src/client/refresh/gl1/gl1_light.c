@@ -685,6 +685,269 @@ store:
 
 
 #ifdef YQ2_OPENFPGA
+/* R_BuildLightMap's light stored straight as the RGB565 luxels the OpenFPGA
+ * backend keeps (dest: the surface's first luxel in its page, stride in
+ * luxels), for the GPU's per-pixel lightmaps. A changed surface is sent whole
+ * every frame, mostly under a dynamic light, so this works in integers: light
+ * styles in 8.8 fixed point, each dynamic light's (rad - dist) * colour as
+ * rad * colour - dist * colour with both terms in 8.8, no RGBA staging and no
+ * conversion pass. The single-style, unit-scale case is exactly
+ * R_BuildLightMap's; the others can differ from its float rounding by one step
+ * of 0..255 before the gamma table. */
+static int s_blocklights565[34 * 34 * 3];
+
+/* gammatable (and minlight) folded into RGB565 channel bits, rebuilt when
+ * either changes (R_LightTablesCheck). */
+static uint16_t s_lut565[3][256];
+static byte s_lut_gamma[256], s_lut_minlight[256];
+static qboolean s_lut_valid, s_lut_minlight_set;
+
+static void
+R_LightTablesCheck(void)
+{
+	if (s_lut_valid && s_lut_minlight_set == gl_state.minlight_set &&
+		!memcmp(s_lut_gamma, gammatable, 256) &&
+		(!gl_state.minlight_set || !memcmp(s_lut_minlight, minlight, 256)))
+	{
+		return;
+	}
+	memcpy(s_lut_gamma, gammatable, 256);
+	memcpy(s_lut_minlight, minlight, 256);
+	s_lut_minlight_set = gl_state.minlight_set;
+	for (int v = 0; v < 256; v++)
+	{
+		byte c = gammatable[gl_state.minlight_set ? minlight[v] : v];
+		s_lut565[0][v] = (uint16_t)((c & 0xF8) << 8);
+		s_lut565[1][v] = (uint16_t)((c & 0xFC) << 3);
+		s_lut565[2][v] = (uint16_t)(c >> 3);
+	}
+	s_lut_valid = true;
+}
+
+static inline uint16_t
+R_LightToRGB565(int r, int g, int b)
+{
+	int max;
+
+	/* Common case: every channel already in 0..255. */
+	if ((unsigned)(r | g | b) <= 255u)
+	{
+		return s_lut565[0][r] | s_lut565[1][g] | s_lut565[2][b];
+	}
+
+	if (r < 0) r = 0;
+	if (g < 0) g = 0;
+	if (b < 0) b = 0;
+	max = r > g ? r : g;
+	if (b > max) max = b;
+	if (max > 255)
+	{
+		float t = 255.0F / max;
+
+		r = r * t;
+		g = g * t;
+		b = b * t;
+	}
+	if (gl_state.minlight_set)
+	{
+		r = minlight[r];
+		g = minlight[g];
+		b = minlight[b];
+	}
+	return (uint16_t)(((gammatable[r] & 0xF8) << 8) |
+		((gammatable[g] & 0xFC) << 3) | (gammatable[b] >> 3));
+}
+
+static void
+R_AddDynamicLights565(msurface_t *surf, int *blocklights)
+{
+	int smax = (surf->extents[0] >> 4) + 1;
+	int tmax = (surf->extents[1] >> 4) + 1;
+	mtexinfo_t *tex = surf->texinfo;
+	int sdist[34];
+
+	for (int lnum = 0; lnum < r_newrefdef.num_dlights; lnum++)
+	{
+		dlight_t *dl;
+		float frad, fdist;
+		int minlight_i, add[3], step[3], first;
+		vec3_t impact, local;
+
+		if (!(surf->dlightbits & (1 << lnum)))
+		{
+			continue;
+		}
+		dl = &r_newrefdef.dlights[lnum];
+		frad = dl->intensity;
+		fdist = DotProduct(dl->origin, surf->plane->normal) - surf->plane->dist;
+		frad -= fabs(fdist);
+		if (frad < DLIGHT_CUTOFF)
+		{
+			continue;
+		}
+		/* An integer distance is below frad - cutoff exactly when it is below
+		 * the ceiling of it. */
+		minlight_i = (int)ceilf(frad - DLIGHT_CUTOFF);
+		for (int i = 0; i < 3; i++)
+		{
+			impact[i] = dl->origin[i] - surf->plane->normal[i] * fdist;
+			add[i] = (int)(frad * dl->color[i] * 256.0f);
+			step[i] = (int)(dl->color[i] * 256.0f);
+		}
+		local[0] = DotProduct(impact, tex->vecs[0]) + tex->vecs[0][3] - surf->texturemins[0];
+		local[1] = DotProduct(impact, tex->vecs[1]) + tex->vecs[1][3] - surf->texturemins[1];
+
+		for (first = 0; first < smax; first += 34)
+		{
+			int count = Q_min(smax - first, 34);
+			int start = count, end = 0;
+
+			for (int s = 0; s < count; s++)
+			{
+				int sd = Q_ftol(local[0] - (float)((first + s) * 16));
+				if (sd < 0) sd = -sd;
+				sdist[s] = sd;
+				if (sd < minlight_i)
+				{
+					if (start == count) start = s;
+					end = s + 1;
+				}
+			}
+			if (start == count)
+			{
+				continue;
+			}
+			for (int t = 0; t < tmax; t++)
+			{
+				int td = local[1] - (float)(t * 16);
+				int *bl;
+
+				if (td < 0) td = -td;
+				if (td >= minlight_i)
+				{
+					continue;
+				}
+				bl = blocklights + (t * smax + first + start) * 3;
+				for (int s = start; s < end; s++, bl += 3)
+				{
+					int sd = sdist[s];
+					int d = sd > td ? sd + (td >> 1) : td + (sd >> 1);
+
+					if (d < minlight_i)
+					{
+						bl[0] += add[0] - d * step[0];
+						bl[1] += add[1] - d * step[1];
+						bl[2] += add[2] - d * step[2];
+					}
+				}
+			}
+		}
+	}
+}
+
+void
+R_BuildLightMap565(msurface_t *surf, uint16_t *dest, int stride, int dlights)
+{
+	int smax, tmax, size, nummaps, i, j;
+	const byte *lightmap;
+	int *bl;
+
+	if (surf->texinfo->flags &
+		(SURF_SKY | SURF_TRANS33 | SURF_TRANS66 | SURF_WARP))
+	{
+		Com_Error(ERR_DROP, "%s called for non-lit surface", __func__);
+	}
+	smax = (surf->extents[0] >> 4) + 1;
+	tmax = (surf->extents[1] >> 4) + 1;
+	size = smax * tmax;
+	if (size > (int)(sizeof(s_blocklights565) / (3 * sizeof(int))))
+	{
+		Com_Error(ERR_DROP, "%s: Bad s_blocklights size", __func__);
+	}
+
+	{
+		static int checked_frame = -1;
+
+		if (checked_frame != r_framecount)
+		{
+			R_LightTablesCheck();
+			checked_frame = r_framecount;
+		}
+	}
+	if (!surf->samples)
+	{
+		uint16_t c = R_LightToRGB565(255, 255, 255);
+
+		for (i = 0; i < tmax; i++, dest += stride)
+			for (j = 0; j < smax; j++)
+				dest[j] = c;
+		return;
+	}
+
+	for (nummaps = 0; nummaps < MAXLIGHTMAPS && surf->styles[nummaps] != 255;
+		 nummaps++)
+	{
+	}
+	lightmap = surf->samples;
+	bl = s_blocklights565;
+	for (int maps = 0; maps < nummaps; maps++, lightmap += size * 3)
+	{
+		int scale[3];
+		const lightstyle_t *style = &r_newrefdef.lightstyles[surf->styles[maps]];
+
+		for (i = 0; i < 3; i++)
+		{
+			scale[i] = (int)(r_modulate->value * style->rgb[i] * 256.0f + 0.5f);
+		}
+		if (nummaps == 1 && (!dlights || surf->dlightframe != r_framecount) &&
+			scale[0] == 256 && scale[1] == 256 && scale[2] == 256)
+		{
+			/* R_BuildLightMap's exact result, without the staging. */
+			for (i = 0; i < tmax; i++, dest += stride)
+			{
+				for (j = 0; j < smax; j++, lightmap += 3)
+					dest[j] = R_LightToRGB565(lightmap[0], lightmap[1], lightmap[2]);
+			}
+			return;
+		}
+		if (maps == 0)
+		{
+			for (i = 0; i < size; i++)
+			{
+				bl[i * 3 + 0] = lightmap[i * 3 + 0] * scale[0];
+				bl[i * 3 + 1] = lightmap[i * 3 + 1] * scale[1];
+				bl[i * 3 + 2] = lightmap[i * 3 + 2] * scale[2];
+			}
+		}
+		else
+		{
+			for (i = 0; i < size; i++)
+			{
+				bl[i * 3 + 0] += lightmap[i * 3 + 0] * scale[0];
+				bl[i * 3 + 1] += lightmap[i * 3 + 1] * scale[1];
+				bl[i * 3 + 2] += lightmap[i * 3 + 2] * scale[2];
+			}
+		}
+	}
+	if (!nummaps)
+	{
+		memset(bl, 0, sizeof(bl[0]) * size * 3);
+	}
+
+	if (dlights && surf->dlightframe == r_framecount)
+	{
+		R_AddDynamicLights565(surf, bl);
+	}
+
+	for (i = 0; i < tmax; i++, dest += stride)
+	{
+		for (j = 0; j < smax; j++, bl += 3)
+			dest[j] = R_LightToRGB565(bl[0] >> 8, bl[1] >> 8, bl[2] >> 8);
+	}
+}
+#endif
+
+#ifdef YQ2_OPENFPGA
 /* This backend reads lightmaps at original BSP vertices, then interpolates
  * their RGB565 colours during clipping/rasterization. Rebuild exactly those
  * texels; the general/full lightmap path remains available for other callers.

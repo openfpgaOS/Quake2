@@ -53,6 +53,11 @@ static bool ofq2_tristate_valid, ofq2_tristate_dirty;
 static ofq2_object_state_t ofq2_objstate_cur;
 static bool ofq2_objstate_valid;
 static bool ofq2_fragment_valid;
+static uint32_t ofq2_fragment_control;
+static bool ofq2_shader_used;
+/* The software GPU queue's timer pump (of_emit_q2.c): not modelled here. */
+static void ofq2_queue_timer_start(void) { }
+static void ofq2_queue_timer_stop(void) { }
 static uint32_t ofq2_clean_once_slots[4], ofq2_clean_once_hash[4], ofq2_clean_once_next;
 #define OF_SVC_MAGIC 0x4f535643u
 static struct { unsigned magic, count; void *video_acquire_next, *video_buffer_addr; } services;

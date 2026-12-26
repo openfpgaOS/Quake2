@@ -9,6 +9,11 @@ pixel and depth hashes cover the 3D scene.
   measure_q2.py record  --elf CONTROL.elf --out runs/control
   measure_q2.py compare --elf CANDIDATE.elf --control runs/control --out runs/cand
 
+--qsim PATH runs another simulator build (for example a core variant with the
+lightmap unit or the material shader); --cvar NAME=VALUE appends "set NAME
+VALUE" to every workload's config; --ppm-every K also saves every K-th frame
+as out/<workload>/run/ppm/frame_N.ppm for image comparisons.
+
 A candidate passes a workload only when every frame's pixel hash, depth hash
 and GPU pixel count match the control, the hardware-mixer and stream PCM
 hashes match, the strict memory model finds no coherency hazard and the GPU
@@ -77,8 +82,9 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def run_one(elf, out, workload):
+def run_one(elf, out, workload, cvars=(), ppm_every=0):
     frames, config = WORKLOADS[workload]
+    config += "".join(f"set {k} {v}\n" for k, v in cvars)
     work = out / workload
     if work.exists():
         shutil.rmtree(work)
@@ -91,6 +97,8 @@ def run_one(elf, out, workload):
     cmd = [str(QSIM), str(work / "quake2.elf"), "--out", str(work / "run"), "--app", str(work / "quake2.app"),
            "--data-dir", str(work / "data"), "--frames", str(frames), "--profile", "--quiet",
            "--mem", "strict", "--seed-mem", "197", "--gpu-sched", "eager", "--label", workload]
+    if ppm_every:
+        cmd += ["--ppm-every", str(ppm_every)]
     log = (work / "qsim.log").open("w")
     rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
     summary = json.loads((work / "run/summary.json").read_text())
@@ -117,12 +125,13 @@ def run_one(elf, out, workload):
     return result, rows
 
 
-def run_all(elf, out, workloads, jobs):
+def run_all(elf, out, workloads, jobs, cvars=(), ppm_every=0):
     out.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        done = dict(zip(workloads, pool.map(lambda w: run_one(elf, out, w), workloads)))
+        done = dict(zip(workloads, pool.map(lambda w: run_one(elf, out, w, cvars, ppm_every), workloads)))
     (out / "manifest.json").write_text(json.dumps({"elf": str(elf), "elf_sha256": sha(elf),
-                                                   "qsim_sha256": sha(QSIM), "pak_sha256": sha(PAK)}, indent=1))
+                                                   "qsim": str(QSIM), "qsim_sha256": sha(QSIM),
+                                                   "cvars": dict(cvars), "pak_sha256": sha(PAK)}, indent=1))
     return done
 
 
@@ -140,10 +149,20 @@ def main():
     ap.add_argument("--allow-command-changes", action="store_true")
     ap.add_argument("--allow-gpu-work-changes", action="store_true")
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--qsim", type=Path, help="simulator binary (default build/qsim-os30/qsim)")
+    ap.add_argument("--cvar", action="append", default=[], metavar="NAME=VALUE",
+                    help="extra 'set NAME VALUE' line for every workload (repeatable)")
+    ap.add_argument("--ppm-every", type=int, default=0, metavar="K", help="save every K-th frame as a PPM")
     args = ap.parse_args()
+    global QSIM
+    if args.qsim:
+        QSIM = args.qsim.resolve()
+    cvars = tuple(tuple(c.split("=", 1)) for c in args.cvar)
+    if any(len(c) != 2 or not c[0] for c in cvars):
+        sys.exit("--cvar takes NAME=VALUE")
     elf = args.elf.resolve()
     out = args.out.resolve()
-    done = run_all(elf, out, args.workloads, args.jobs)
+    done = run_all(elf, out, args.workloads, args.jobs, cvars, args.ppm_every)
     if args.action == "record":
         for w, (r, _) in done.items():
             print(f"{w:6} {r['ms_per_frame']:7.2f} ms  {r['words_per_frame']:8.0f} words  "

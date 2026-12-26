@@ -206,7 +206,42 @@ CFLAGS += -falign-loops=8
 # (sqrt/sin/floor/...) to their single-precision variants codebase-wide.
 # Force-included so it lands ahead of every TU's own <math.h>.
 CFLAGS += -include $(YQ2)/common/header/of_mathf.h
-LDFLAGS += -O3 -flto=auto
+# Keep -ffast-math's other licences, but never reassociate or fuse a
+# multiply-add the source did not write: where those apply depends on what
+# got inlined, so the profile-guided build (PGO below) would round geometry
+# differently from this one. Both now draw identical frames (tools/pgo_q2.py);
+# on the normal build this costs within ±0.4% on measure_q2.py, but its
+# frames hash differently from the plain -ffast-math ELF (float rounding).
+CFLAGS += -fno-associative-math -ffp-contract=off
+LDFLAGS += -O3 -flto=auto -fno-associative-math -ffp-contract=off
+
+# Profile-guided optimization (tools/pgo_q2.py; `make -C src/quake2 pgo`).
+# PGO=generate builds the instrumented training ELF and PGO=use the optimized
+# one from the .gcda files next to the objects. Both keep their objects under
+# build/pgo/obj, so the normal build is never touched; the two modes share
+# object paths because GCC names a unit's profile after its object.
+PGO ?=
+ifneq ($(PGO),)
+ifeq ($(filter $(PGO),generate use),)
+$(error PGO must be generate or use)
+endif
+PGO_DIR := $(ROOT)/build/pgo
+OBJ_DIR = $(PGO_DIR)/obj
+PGO_GENERATE_FLAGS := -fprofile-generate -fprofile-info-section -fprofile-update=single
+PGO_USE_FLAGS ?= -fprofile-use -fprofile-partial-training -fprofile-correction -Wno-missing-profile
+PGO_FLAGS := $(if $(filter generate,$(PGO)),$(PGO_GENERATE_FLAGS),$(PGO_USE_FLAGS))
+CFLAGS += $(PGO_FLAGS)
+# LTO optimizes at link time, so the link needs the same mode.
+LDFLAGS += $(PGO_FLAGS)
+ifeq ($(PGO),generate)
+# Training builds write their counters to the console at quit.
+SRCS += openfpga/pgo_of.c
+# The SDK script with .gcov_info kept and bounded for openfpga/pgo_of.c.
+# Instrumented OF_FASTTEXT code joins .text (placement only: the counters do
+# not see it), so it cannot outgrow the BRAM.
+APP_LD := $(OBJ_DIR)/app_pgo.ld
+endif
+endif
 
 # Declare default target before sdk.mk's rules
 .DEFAULT_GOAL := all
@@ -220,6 +255,28 @@ $(APP_OBJS) $(OF_INIT_OBJ) $(OF_SDL2_OBJ): Makefile
 
 $(CRT_DIR)/start.o: $(CRT_DIR)/start.S
 	$(AS) $(ASFLAGS) -c -o $@ $<
+
+ifneq ($(PGO),)
+# Rebuild every object when the PGO mode or its flags change.
+PGO_STAMP := $(OBJ_DIR)/pgo.flags
+PGO_STAMP_TEXT := $(PGO) $(PGO_FLAGS)
+$(shell mkdir -p "$(OBJ_DIR)" && { test "$$(cat "$(PGO_STAMP)" 2>/dev/null)" = '$(PGO_STAMP_TEXT)' || echo '$(PGO_STAMP_TEXT)' > "$(PGO_STAMP)"; })
+$(APP_OBJS) $(OF_INIT_OBJ) $(OF_SDL2_OBJ): $(PGO_STAMP)
+endif
+ifeq ($(PGO),generate)
+# libgcov's counter updaters and __gcov_info_to_gcda (openfpga/pgo_of.c).
+LIBS = -Wl,--start-group -lc -lm -lgcc -lgcov -Wl,--end-group
+$(APP_LD): $(SDK_DIR)/app.ld Makefile
+	@mkdir -p "$(@D)"
+	@test "$$(grep -c '^        \*(\.text\*)$$' $<)" = 1 || { echo "app.ld changed; review the PGO link script rule" >&2; exit 1; }
+	sed 's|^        \*(\.text\*)$$|        *(.app_fasttext*)\n        *(.app_fastrodata*)\n        *(.text*)\n        . = ALIGN(4);\n        __gcov_info_start = .;\n        KEEP(*(.gcov_info))\n        __gcov_info_end = .;|' $< > $@
+endif
+
+# Profile-guided build from scratch (tools/pgo_q2.py): instrumented training
+# build, qsim training runs, then build/pgo/quake2-pgo.elf.
+.PHONY: pgo pgo-train pgo-build
+pgo pgo-train pgo-build:
+	cd "$(ROOT)" && python3 tools/pgo_q2.py $(patsubst pgo-%,%,$(patsubst pgo,all,$@))
 
 # Build ELF, then assemble SD card image in build/<app>/
 all: $(OBJ_DIR)/app.elf release

@@ -9,6 +9,7 @@ glconfig_t gl_config;
 glstate_t gl_state;
 refdef_t r_newrefdef;
 int r_framecount, cur_lm_copy;
+model_t *r_worldmodel;	/* R_RebuildAllLightmaps: never reached (no shader) */
 unsigned char gammatable[256];
 static cvar_t modulate, fullbright, dynamic;
 cvar_t *r_modulate = &modulate, *r_fullbright = &fullbright, *gl1_dynamic = &dynamic;

@@ -128,10 +128,18 @@ Sys_Error(const char *error, ...)
 	}
 }
 
+/* Defined only by PGO training builds (openfpga/pgo_of.c): dump the profile
+ * counters and exit. Every other build leaves the weak reference null. */
+extern void ofq2_pgo_quit(void) __attribute__((weak));
+
 void
 Sys_Quit(void)
 {
 	printf("Sys_Quit\n");
+	if (ofq2_pgo_quit)
+	{
+		ofq2_pgo_quit();
+	}
 	for (;;)
 	{
 		usleep(100000);

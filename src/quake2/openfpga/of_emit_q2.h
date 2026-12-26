@@ -164,6 +164,60 @@ typedef struct ofq2_tri_state_s {
 #define OFQ2_CAP_FRAGMENT         (1u << 20)	/* 0x60 fragment state (status bit 12) */
 #define OFQ2_CAP_FETCH            (1u << 21)	/* 0x5F fan fetch (status bit 16, needs WIDE) */
 #define OFQ2_CAP_INDEXED_FETCH    (1u << 22)	/* 0x65 command-list fetch (status bit 17) */
+/* Lightmap unit (0x66, status bit 19) with the in-stream fast-tier upload
+ * (0x67, status bit 18) and a fast texture tier to hold the map: the unit
+ * reads through the texture port, which the fast tier owns while world
+ * textures live there. Needs OFQ2_CAP_FRAGMENT. */
+#define OFQ2_CAP_LIGHTMAP         (1u << 23)
+/* Material shader (0x69, status bit 21; OS30_SHADER cores only). */
+#define OFQ2_CAP_SHADER           (1u << 24)
+
+/* Mirror of of_gpu_shader_t (of_gpu_shader.h): per pixel
+ *   c = texel (times the vertex colour unless RAW)
+ *   c = min(M, round(c * source * scale / M) + add)
+ *   c = lerp(c, target, weight / 256), then lerp(c, post_target, post_weight / 256)
+ * with source WHITE, TINT (constant) or LIGHTMAP (the 0x66 luxel). */
+#define OFQ2_SHADER_WHITE    0u
+#define OFQ2_SHADER_TINT     (1u << 16)
+#define OFQ2_SHADER_LIGHTMAP (2u << 16)
+#define OFQ2_SHADER_DOUBLE   (1u << 18)
+#define OFQ2_SHADER_RAW      (1u << 19)
+#define OFQ2_SHADER_QUAD     (1u << 22)
+typedef struct {
+	uint32_t flags;
+	uint16_t tint, add, target;
+	uint16_t weight;
+	uint16_t post_target;
+	uint16_t post_weight;
+} ofq2_shader_t;
+
+/* Select the material for the following draws (state-cached); NULL restores
+ * legacy shading. Returns 0 without OFQ2_CAP_SHADER. */
+int OFQ2_SetShader(const ofq2_shader_t *shader);
+
+/* Fast-tier memory for the lightmap unit. Alloc takes `nbytes` from the fast
+ * texture allocator and fills it with `fill` through the upload port, which
+ * needs an idle GPU (call it right after OFQ2_Init). Returns the GPU address
+ * (fast-tier offset), or ~0u. Upload stores words through the command stream
+ * (0x67): ordered with the draws around it, no drain. `flush` drops the
+ * texture cache after the last word, so later draws read them. */
+uint32_t OFQ2_FastAlloc(uint32_t nbytes, uint16_t fill);
+int OFQ2_FastUpload(uint32_t gpu_addr, const void *src, uint32_t nbytes, int flush);
+/* `rows` rows of `row_words` (1..254) words, one 0x67 each, in one ring
+ * reservation: from `src` (stride src_pitch bytes) to gpu_addr (stride
+ * dst_pitch bytes). Both addresses word-aligned. */
+int OFQ2_FastUploadRect(uint32_t gpu_addr, uint32_t dst_pitch, const void *src,
+	uint32_t src_pitch, uint32_t row_words, uint32_t rows);
+
+/* Bind a lightmap at `gpu_addr`: luxel row pitch 2^pitch_log2, 2^shift
+ * texels per luxel. Arms the fragment state the unit needs. Draws whose tri
+ * state carries OFQ2_EMIT_COLORMAP are then lit per pixel. */
+int OFQ2_LightmapBind(uint32_t gpu_addr, unsigned pitch_log2, unsigned shift);
+/* Per-face texel offsets {t_add << 16 | s_add} for the following draws. */
+int OFQ2_LightmapFace(uint32_t face);
+/* A command list (OFQ2_DrawCommandList) holding 0x66000001, `face` was just
+ * queued: the GPU will hold this face. Keeps the state cache exact. */
+void OFQ2_LightmapFaceListed(uint32_t face);
 
 /* Have the GPU read `count` (1..1024) command words from `words` and execute
  * them in place of this command, exactly as if they had been streamed.
@@ -179,6 +233,10 @@ int OFQ2_DrawCommandList(const uint32_t *words, unsigned count);
 int OFQ2_SetBlendAlpha(int alpha);
 void OFQ2_SetFragment2D(void);
 void OFQ2_RestoreFragment(void);
+/* Arm any 0x60 control (OF_GPU_FRAG_* layout: blend[2:0], depth function
+ * [5:3] in GL order, enable[7], alpha[15:8]) for the following 3D draws;
+ * returns the control it replaces, or ~0u without OFQ2_CAP_FRAGMENT. */
+uint32_t OFQ2_SetFragmentControl(uint32_t control);
 
 /* Up to 32 packed vertices, five words each: slot, signed XY, signed Z/RGB,
  * S, T. Fan indices and culling are submitted in one ring reservation.

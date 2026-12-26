@@ -36,6 +36,9 @@
 #endif
 #endif
 #include "of_gpu.h"
+/* 0x60 fragment state, 0x66 lightmap unit and 0x69 material shader. Their
+ * state caches live in this TU with the rest of of_gpu.h's. */
+#include "of_gpu_shader.h"
 #include "of_timer.h"
 #include "of_texture.h"
 #include "of_video.h"
@@ -134,10 +137,15 @@ static qboolean ofq2_tristate_dirty = true;
 static ofq2_object_state_t ofq2_objstate_cur;
 static qboolean ofq2_objstate_valid;
 
-/* 0x60 fragment-state shadow (standard os30). A GPU soft reset clears the
- * register, so OFQ2_Init drops the shadow. */
+/* 0x60 fragment state (standard os30): the control the port last asked for,
+ * for the 2D save/restore below. The emission cache is of_gpu_shader.h's
+ * (of_gpu_set_fragment_state); a GPU soft reset clears the register and
+ * of_gpu_init() that cache, so OFQ2_Init drops this record too. */
 static uint32_t ofq2_fragment_control;
 static qboolean ofq2_fragment_valid;
+/* A non-NULL shader was selected since init: the 2D blits must put back
+ * legacy shading. */
+static qboolean ofq2_shader_used;
 
 /* Fast-texture manager generation: OFQ2_TexReset bumps it so image_t handles
  * built in an older generation are detected stale and lazily re-created. */
@@ -255,6 +263,8 @@ OFQ2_Init(int fb_stride)
 	ofq2_objstate_valid = false;
 	memset(&ofq2_objstate_cur, 0, sizeof(ofq2_objstate_cur));
 	ofq2_fragment_valid = false;
+	ofq2_fragment_control = 0;
+	ofq2_shader_used = false;
 
 	ofq2_caps = OFQ2_CAP_SPAN;
 	if (hw & OF_HW_GPU_PERSP)
@@ -371,6 +381,16 @@ OFQ2_Init(int fb_stride)
 		ofq2_caps |= OFQ2_CAP_FETCH;
 	if ((ofq2_caps & OFQ2_CAP_FETCH) && (geometry_status & (1u << 17)))
 		ofq2_caps |= OFQ2_CAP_INDEXED_FETCH;
+	/* Bits 18 and 19 (the Half-Life profile's gc commands): 0x67 writes the
+	 * fast texture tier from the stream, 0x66 samples a lightmap from it.
+	 * The unit reads through the texture port, whose domain is the fast tier
+	 * while world textures live there, so both need that tier. */
+	if ((ofq2_caps & OFQ2_CAP_FRAGMENT) && (geometry_status & (1u << 18)) &&
+		(geometry_status & (1u << 19)))
+		ofq2_caps |= OFQ2_CAP_LIGHTMAP;	/* and a fast tier: checked below */
+	/* Bit 21: the OS30_SHADER material program. */
+	if ((ofq2_caps & OFQ2_CAP_FRAGMENT) && (geometry_status & (1u << 21)))
+		ofq2_caps |= OFQ2_CAP_SHADER;
 	/* full texel*C+D colour combiner (22-word 0x4E + control bit 30) */
 	if ((ofq2_caps & OFQ2_CAP_VCOLOR) && (hw & OF_HW_GPU_COMBINE))
 	{
@@ -397,6 +417,8 @@ OFQ2_Init(int fb_stride)
 	of_texture_init();
 	ofq2_texture_route_sdram();
 	ofq2_tex_generation = 1;
+	if (!of_texture_has_fast_mem())
+		ofq2_caps &= ~OFQ2_CAP_LIGHTMAP;
 
 	ofq2_ready = true;
 
@@ -1205,6 +1227,19 @@ OFQ2_DrawCommandList(const uint32_t *words, unsigned count)
 	return 1;
 }
 
+static uint32_t ofq2_fragment_saved;
+static qboolean ofq2_fragment_saved_valid, ofq2_fragment_plain;
+
+/* Every 0x60 of this port goes through the SDK's cached emitter. */
+static void
+ofq2_fragment_emit(uint32_t control)
+{
+	if (of_gpu_set_fragment_state(control))
+		ofq2_pending = true;
+	ofq2_fragment_control = control;
+	ofq2_fragment_valid = true;
+}
+
 int
 OFQ2_SetBlendAlpha(int alpha)
 {
@@ -1216,18 +1251,7 @@ OFQ2_SetBlendAlpha(int alpha)
 	 * surfaces under the same state draw exactly as before. */
 	uint32_t control = 0x80u | (3u << 3) | 5u | ((uint32_t)alpha << 8);
 	OFQ2_RestoreFragment();
-	if (ofq2_fragment_valid && ofq2_fragment_control == control)
-		return 1;
-	_gpu_stream_reserve_words(4u);
-	uint32_t *w = _gpu_ring_claim();
-	w[0] = 0x60000003u;
-	w[1] = control;
-	w[2] = 0;
-	w[3] = 0;
-	_gpu_ring_commit(4u);
-	ofq2_fragment_control = control;
-	ofq2_fragment_valid = true;
-	ofq2_pending = true;
+	ofq2_fragment_emit(control);
 	return 1;
 }
 
@@ -1236,36 +1260,21 @@ OFQ2_SetBlendAlpha(int alpha)
 /* Extended pipeline, depth function ALWAYS, blend mode 5 at alpha 255
  * (source replaces destination; mode 0 would multiply). */
 #define OFQ2_FRAGMENT_2D (0x80u | (7u << 3) | 5u | (255u << 8))
-static uint32_t ofq2_fragment_saved;
-static qboolean ofq2_fragment_saved_valid, ofq2_fragment_plain;
-
-static void
-ofq2_fragment_emit(uint32_t control)
-{
-	_gpu_stream_reserve_words(4u);
-	uint32_t *w = _gpu_ring_claim();
-	w[0] = 0x60000003u;
-	w[1] = control;
-	w[2] = 0;
-	w[3] = 0;
-	_gpu_ring_commit(4u);
-	ofq2_fragment_control = control;
-	ofq2_fragment_valid = true;
-	ofq2_pending = true;
-}
 
 /* The 2D blits' fragment state. Draws after them must first call
  * OFQ2_RestoreFragment, which puts back what the 3D pass had armed. */
 void
 OFQ2_SetFragment2D(void)
 {
+	/* The 2D blits get legacy shading: no screen tint, no material. */
+	if (ofq2_shader_used)
+		OFQ2_SetShader(NULL);
 	if (!OFQ2_Supports(OFQ2_CAP_FRAGMENT) || ofq2_fragment_plain)
 		return;
 	ofq2_fragment_saved = ofq2_fragment_control;
 	ofq2_fragment_saved_valid = ofq2_fragment_valid;
 	ofq2_fragment_plain = true;
-	if (!(ofq2_fragment_valid && ofq2_fragment_control == OFQ2_FRAGMENT_2D))
-		ofq2_fragment_emit(OFQ2_FRAGMENT_2D);
+	ofq2_fragment_emit(OFQ2_FRAGMENT_2D);
 }
 
 /* Put back the state the 3D pass had before the 2D blits, so 3D draws see
@@ -1281,6 +1290,203 @@ OFQ2_RestoreFragment(void)
 	uint32_t control = ofq2_fragment_saved_valid ? ofq2_fragment_saved : 0;
 	if (control != ofq2_fragment_control)
 		ofq2_fragment_emit(control);
+}
+
+uint32_t
+OFQ2_SetFragmentControl(uint32_t control)
+{
+	uint32_t previous = ofq2_fragment_control;
+
+	if (!OFQ2_Supports(OFQ2_CAP_FRAGMENT))
+		return ~0u;
+	OFQ2_RestoreFragment();
+	previous = ofq2_fragment_control;
+	ofq2_fragment_emit(control);
+	return previous;
+}
+
+/* ---- Material shader and lightmap unit (of_gpu_shader.h) ---------------- */
+
+int
+OFQ2_SetShader(const ofq2_shader_t *shader)
+{
+	of_gpu_shader_t s;
+
+	if (!OFQ2_Supports(OFQ2_CAP_SHADER))
+		return 0;
+	if (shader)
+	{
+		memset(&s, 0, sizeof(s));
+		s.flags = shader->flags;
+		s.tint = shader->tint;
+		s.add = shader->add;
+		s.target = shader->target;
+		s.weight = shader->weight;
+		s.post_target = shader->post_target;
+		s.post_weight = shader->post_weight;
+		ofq2_shader_used = true;
+	}
+	if (!of_gpu_set_shader(shader ? &s : NULL))
+		return 0;
+	ofq2_pending = true;
+	return 1;
+}
+
+uint32_t
+OFQ2_FastAlloc(uint32_t nbytes, uint16_t fill)
+{
+#ifndef OF_PC
+	uint32_t off, words, pattern = ((uint32_t)fill << 16) | fill;
+
+	if (!OFQ2_Supports(OFQ2_CAP_LIGHTMAP) || !nbytes)
+		return ~0u;
+	off = (_of_tex_fast_top + 63u) & ~63u;
+	if (off + nbytes > _of_tex_fast_size)
+		return ~0u;
+	/* The upload port is only valid with the GPU idle. */
+	OFQ2_Finish();
+	of_gpu_finish();
+	words = (nbytes + 3u) >> 2;
+	_GPU_FAST_TEX_UP_ADDR = off >> 2;
+	for (uint32_t i = 0; i < words; i++)
+	{
+		while (_GPU_FAST_TEX_UP_DATA & 1u) { }
+		_GPU_FAST_TEX_UP_DATA = pattern;
+	}
+	while (_GPU_FAST_TEX_UP_DATA & 1u) { }
+	_of_tex_fast_top = (off + nbytes + 15u) & ~15u;
+	GPU_TEX_FLUSH = 1;
+	return off;
+#else
+	(void)nbytes; (void)fill;
+	return ~0u;
+#endif
+}
+
+/* 0x67: word 0 = flush[31] | fast-tier byte address[23:0], then the words to
+ * store at consecutive addresses. 254 data words keep one command inside a
+ * software-queue pump unit. */
+#define OFQ2_UPLOAD_CMD_WORDS 254u
+int
+OFQ2_FastUpload(uint32_t gpu_addr, const void *src, uint32_t nbytes, int flush)
+{
+	const uint32_t *p = (const uint32_t *)src;
+	uint32_t words = (nbytes + 3u) >> 2;
+
+	if (!OFQ2_Supports(OFQ2_CAP_LIGHTMAP) || !src || !words || (gpu_addr & 3u))
+		return 0;
+	while (words)
+	{
+		uint32_t n = words > OFQ2_UPLOAD_CMD_WORDS ? OFQ2_UPLOAD_CMD_WORDS : words;
+		_gpu_stream_reserve_words(2u + n);
+		uint32_t *w = _gpu_ring_claim();
+		w[0] = 0x67000000u | (1u + n);
+		w[1] = (gpu_addr & 0x00fffffcu) | ((flush && n == words) ? 0x80000000u : 0u);
+		memcpy(w + 2, p, n * sizeof(uint32_t));
+		_gpu_ring_commit(2u + n);
+		gpu_addr += n * 4u; p += n; words -= n;
+	}
+	ofq2_pending = true;
+	return 1;
+}
+
+int
+OFQ2_FastUploadRect(uint32_t gpu_addr, uint32_t dst_pitch, const void *src,
+	uint32_t src_pitch, uint32_t row_words, uint32_t rows)
+{
+	const uint8_t *row = (const uint8_t *)src;
+
+	if (!OFQ2_Supports(OFQ2_CAP_LIGHTMAP) || !src || !rows || !row_words ||
+		row_words > OFQ2_UPLOAD_CMD_WORDS || ((gpu_addr | dst_pitch | src_pitch |
+			(uint32_t)(uintptr_t)src) & 3u))
+		return 0;
+	while (rows)
+	{
+		/* Keep one reservation within a software-queue pump unit. */
+		uint32_t n = (OFQ2_UPLOAD_CMD_WORDS + 2u) / (row_words + 2u);
+		if (n > rows) n = rows;
+		_gpu_stream_reserve_words(n * (row_words + 2u));
+		uint32_t *w = _gpu_ring_claim();
+		for (uint32_t r = 0; r < n; r++)
+		{
+			const uint32_t *in = (const uint32_t *)row;
+			*w++ = 0x67000000u | (1u + row_words);
+			*w++ = gpu_addr & 0x00fffffcu;
+			for (uint32_t i = 0; i < row_words; i++)
+				*w++ = in[i];
+			gpu_addr += dst_pitch;
+			row += src_pitch;
+		}
+		_gpu_ring_commit(n * (row_words + 2u));
+		rows -= n;
+	}
+	ofq2_pending = true;
+	return 1;
+}
+
+int
+OFQ2_LightmapBind(uint32_t gpu_addr, unsigned pitch_log2, unsigned shift)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_LIGHTMAP))
+		return 0;
+	/* The unit only runs with the fragment stage enabled. Opaque draws are
+	 * unchanged by it (depth function 3 is the plain pipeline's test, and the
+	 * blend applies only with OFQ2_EMIT_BLEND); a translucent draw re-arms
+	 * its own alpha through OFQ2_SetBlendAlpha. */
+	if (!ofq2_fragment_plain && !(ofq2_fragment_control & 0x80u))
+		ofq2_fragment_emit(0x80u | (3u << 3) | 5u | (255u << 8));
+	if (!of_gpu_bind_lightmap(gpu_addr, pitch_log2, shift))
+		return 0;
+	ofq2_pending = true;
+	return 1;
+}
+
+int
+OFQ2_LightmapFace(uint32_t face)
+{
+#ifndef OF_PC
+	if (!OFQ2_Supports(OFQ2_CAP_LIGHTMAP) || !(_gpu_state_valid & OF_GPU_STATE_LIGHTMAP))
+		return 0;
+	if ((_gpu_state_valid & OF_GPU_STATE_LM_FACE) && _gpu_lm_face == face)
+		return 1;
+	unsigned top = face >> 24;
+	if (top == 0xdau || (top >= 0xdcu && top <= 0xdfu))
+	{
+		/* The short form with these top bytes is a diagnostic label in the
+		 * qsim frame model (gpu.c gc_ck_label), not a state change; the RTL
+		 * takes it as offsets. The full form means the same to both. */
+		_gpu_stream_reserve_words(4);
+		uint32_t *w = _gpu_ring_claim();
+		w[0] = 0x66000003u; w[1] = _gpu_lm_addr; w[2] = face; w[3] = _gpu_lm_control;
+		_gpu_ring_commit(4);
+		_gpu_lm_face = face;
+		_gpu_state_valid |= OF_GPU_STATE_LM_FACE;
+	}
+	else
+		of_gpu_set_lightmap_offset((int)(int16_t)(face & 0xffffu),
+			(int)(int16_t)(face >> 16));
+	ofq2_pending = true;
+	return 1;
+#else
+	(void)face;
+	return 0;
+#endif
+}
+
+void
+OFQ2_LightmapFaceListed(uint32_t face)
+{
+#ifndef OF_PC
+	if (_gpu_state_valid & OF_GPU_STATE_LIGHTMAP)
+	{
+		_gpu_lm_face = face;
+		_gpu_state_valid |= OF_GPU_STATE_LM_FACE;
+	}
+	else
+		_gpu_state_valid &= ~OF_GPU_STATE_LM_FACE;
+#else
+	(void)face;
+#endif
 }
 
 /* One reservation per packet: the upload and the triangles that use its

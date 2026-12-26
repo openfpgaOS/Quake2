@@ -611,6 +611,16 @@ R_DrawParticles(void)
 void
 R_PolyBlend(void)
 {
+#ifdef YQ2_OPENFPGA
+	/* The backend folded v_blend into every 3D draw of this view (from
+	 * R_SetupFrame on): finish the batched draws under it, then end it. */
+	if (OFGL_PolyBlendFolded())
+	{
+		R_ApplyGLBuffer();
+		OFGL_SetPolyBlend(NULL);
+		return;
+	}
+#endif
 	if (!gl_polyblend->value)
 	{
 		return;
@@ -732,6 +742,11 @@ R_SetupFrame(void)
 		v_blend[i] = r_newrefdef.blend[i] * gl_state.sw_gamma;
 	}
 	v_blend[3] = r_newrefdef.blend[3];
+#ifdef YQ2_OPENFPGA
+	/* R_PolyBlend's pass, applied by the GPU material of every 3D draw
+	 * instead when the core has the shader. */
+	OFGL_SetPolyBlend(gl_polyblend->value && v_blend[3] ? v_blend : NULL);
+#endif
 
 	c_brush_polys = 0;
 	c_alias_polys = 0;

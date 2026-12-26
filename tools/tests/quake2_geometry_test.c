@@ -19,8 +19,23 @@ static void _gpu_ring_commit(unsigned words)
     reserved_words = 0;
     ++commits;
 }
-static uint32_t ofq2_fragment_control;
 static unsigned ofq2_wide_claimed;
+/* of_gpu_shader.h's cached 0x60 emitter, which ofq2_fragment_emit uses. */
+static uint32_t sdk_fragment;
+static bool sdk_fragment_valid;
+static int of_gpu_set_fragment_state(uint32_t control)
+{
+    control &= 0xffffu & ~0x40u;
+    if (sdk_fragment_valid && sdk_fragment == control) return 1;
+    _gpu_stream_reserve_words(4);
+    uint32_t *w = _gpu_ring_claim();
+    w[0] = 0x60000003u; w[1] = control; w[2] = 0; w[3] = 0;
+    _gpu_ring_commit(4);
+    sdk_fragment = control;
+    sdk_fragment_valid = true;
+    return 1;
+}
+int OFQ2_SetShader(const ofq2_shader_t *shader) { (void)shader; return 0; }
 #define OFQ2_FRAGMENT_2D (0x80u | (7u << 3) | 5u | (255u << 8))
 static uint32_t ofq2_fragment_saved;
 static bool ofq2_fragment_saved_valid, ofq2_fragment_plain;
@@ -106,7 +121,7 @@ static void test_wide_and_fragment_packets(void)
 
     /* 0x60: extended pipeline, depth function 3, blend mode 5, alpha;
      * repeated alphas are shadowed. */
-    ofq2_caps = OFQ2_CAP_FRAGMENT; ofq2_fragment_valid = false;
+    ofq2_caps = OFQ2_CAP_FRAGMENT; ofq2_fragment_valid = false; sdk_fragment_valid = false;
     reset_ring();
     assert(OFQ2_SetBlendAlpha(77) && commits == 1 && committed_words == 4);
     assert(ring_words[0] == 0x60000003u && ring_words[1] == (0x80u | 3u << 3 | 5u | 77u << 8));
@@ -220,6 +235,7 @@ static void test_fetch_and_2d_state(void)
     /* 2D state, then the 3D pass's own state back; never armed = control 0. */
     ofq2_caps = OFQ2_CAP_FRAGMENT;
     ofq2_fragment_valid = false; ofq2_fragment_plain = false;
+    sdk_fragment_valid = false; ofq2_fragment_control = 0;
     reset_ring();
     OFQ2_SetFragment2D();
     assert(commits == 1 && ring_words[1] == OFQ2_FRAGMENT_2D);

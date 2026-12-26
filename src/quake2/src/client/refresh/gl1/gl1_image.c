@@ -542,6 +542,26 @@ static void
 R_LightScaleTexture(unsigned *in, int inwidth,
 		int inheight, qboolean only_gamma)
 {
+#ifdef YQ2_OPENFPGA
+	/* The GPU material applies gl1_intensity to this texture instead. */
+	if (!only_gamma && OFGL_ShaderIntensity())
+	{
+		only_gamma = true;
+	}
+	if (only_gamma)
+	{
+		/* vid_gamma 1 leaves the texels as they are: skip the pass. */
+		int i;
+
+		for (i = 0; i < 256 && gammatable[i] == i; i++)
+		{
+		}
+		if (i == 256)
+		{
+			return;
+		}
+	}
+#endif
 	if (only_gamma)
 	{
 		int i, c;
@@ -561,6 +581,25 @@ R_LightScaleTexture(unsigned *in, int inwidth,
 	else
 	{
 		int i, c;
+#ifdef YQ2_OPENFPGA
+		/* gammatable[intensitytable[x]] as one table, a texel per word:
+		 * the same bytes for half the loads. */
+		byte table[256];
+		uint32_t *w = (uint32_t *)in;
+
+		for (i = 0; i < 256; i++)
+		{
+			table[i] = gammatable[intensitytable[i]];
+		}
+		c = inwidth * inheight;
+		for (i = 0; i < c; i++)
+		{
+			uint32_t v = w[i];
+			w[i] = (v & 0xff000000u) | table[v & 255] |
+				((uint32_t)table[(v >> 8) & 255] << 8) |
+				((uint32_t)table[(v >> 16) & 255] << 16);
+		}
+#else
 		byte *p;
 
 		p = (byte *)in;
@@ -573,6 +612,7 @@ R_LightScaleTexture(unsigned *in, int inwidth,
 			p[1] = gammatable[intensitytable[p[1]]];
 			p[2] = gammatable[intensitytable[p[2]]];
 		}
+#endif
 	}
 }
 

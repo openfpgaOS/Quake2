@@ -22,6 +22,55 @@ void OFGL_UpdateLightmapRect(int texnum, int x, int y, int w, int h,
 void OFGL_UpdateLightmapSamples(int texnum, const uint32_t *rgba_page,
     const uint16_t *indices, int count);
 
+/* Per-pixel lightmaps (GPU lightmap unit + material shader, cvar ofgl_shader).
+ * Call once per frame before updating lightmaps. 0: lighting stays per vertex
+ * (the backend samples the CPU pages); 1: the GPU samples a copy of every page,
+ * so a changed surface must be rebuilt whole (R_BuildLightMap565 into
+ * OFGL_LightmapPage, then OFGL_LightmapPageChanged); 2: as 1, and that copy was just switched on, so
+ * every page must be rebuilt and sent once. */
+int OFGL_LightmapUnitFrame(void);
+/* The backend's RGB565 copy of a lightmap page (128 x 128 luxels), or NULL.
+ * After writing luxels into it, report the rectangle. */
+uint16_t *OFGL_LightmapPage(int texnum);
+void OFGL_LightmapPageChanged(int texnum, int x, int y, int w, int h);
+
+/* GPU dynamic lights (cvar ofgl_gpudlights, needs the per-pixel lightmaps of
+ * OFGL_LightmapUnitFrame): world lightmaps stay static (rebuilt only for light
+ * style changes, without dynamic lights) and each dynamic light is drawn as
+ * an additive pass over the world surfaces it marks. Valid after
+ * OFGL_LightmapUnitFrame for the rest of the frame. */
+int OFGL_GPUDynamicLights(void);
+typedef struct
+{
+	ofgl_world_poly_t *poly;	/* the surface's only polygon */
+	const float *normal;	/* its plane */
+	float dist;
+	int texnum;		/* its texture, for the pass's colour */
+} ofgl_dlight_surface_t;
+/* One light over its marked, drawn world surfaces (after the opaque world
+ * pass, before anything translucent). */
+void OFGL_DrawDynamicLight(const float origin[3], const float color[3],
+	float intensity, const ofgl_dlight_surface_t *surfaces, int count);
+/* Before the world is drawn: this polygon gets a dynamic-light pass this
+ * frame, so keep its projected vertices for it. */
+void OFGL_WorldPolyLit(ofgl_world_poly_t *poly);
+
+/* gl1_intensity in the material instead of a load-time prescale (cvar
+ * ofgl_shader_intensity, read when a texture is uploaded): 1 = the caller
+ * should skip the intensity prescale for the texture it uploads next. */
+int OFGL_ShaderIntensity(void);
+
+/* Screen blend (v_blend) folded into every 3D draw's material: returns 1 if
+ * the backend applies it; the full-screen R_PolyBlend pass is then skipped
+ * while OFGL_PolyBlendFolded() is set. NULL ends it; 2D never gets it. */
+int OFGL_SetPolyBlend(const float rgba[4]);
+int OFGL_PolyBlendFolded(void);
+
+/* The next draw's colour array holds this one RGBA colour on every vertex
+ * (powerup shells). Lets the material take it as a constant; consumed by the
+ * next draw. */
+void OFGL_SetConstantColor(const unsigned char rgba[4]);
+
 /* Mark one actual generic submission as BSP world geometry so raw GPU surfaces
  * and their CPU neighbours use identical original-vertex screen/depth values.
  * Begin3d consumes the hint even if drawing fails. Clear after submission too. */

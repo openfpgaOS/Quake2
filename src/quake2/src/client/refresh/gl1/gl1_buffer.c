@@ -284,6 +284,18 @@ R_ApplyGLBuffer(void)
 	{
 		glEnableClientState(GL_COLOR_ARRAY);
 		glColorPointer(4, GL_UNSIGNED_BYTE, 0, gl_buf.clr);
+#ifdef YQ2_OPENFPGA
+		/* A shell has one colour on every vertex (R_DrawAliasFrameLerp);
+		 * check it, as merged entities could differ. */
+		if (alias && !texture && gl_buf.cl >= 4)
+		{
+			GLuint k = 4;
+			while (k < gl_buf.cl && !memcmp(gl_buf.clr + k, gl_buf.clr, 4))
+				k += 4;
+			if (k >= gl_buf.cl)
+				OFGL_SetConstantColor(gl_buf.clr);
+		}
+#endif
 	}
 
 	// All set, we can finally draw
@@ -312,6 +324,7 @@ R_ApplyGLBuffer(void)
 		gl_buf.idx);
 #ifdef YQ2_OPENFPGA
 	OFGL_SetWorldDraw(0);
+	OFGL_SetConstantColor(NULL);
 #endif
 	// ... and now, turn back everything as it was
 

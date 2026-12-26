@@ -7,6 +7,15 @@
 #undef OFGL_UpdateLightmapRect
 #undef OFGL_UpdateLightmapSamples
 
+/* The GPU lightmap copy needs the material shader and lightmap unit, which
+ * this harness does not have: lighting stays per vertex. */
+int OFQ2_Supports(uint32_t cap) { (void)cap; return 0; }
+int OFQ2_FastUpload(uint32_t a, const void *p, uint32_t n, int f)
+{ (void)a; (void)p; (void)n; (void)f; abort(); }
+uint32_t OFQ2_SetFragmentControl(uint32_t c) { (void)c; abort(); }
+int OFQ2_FastUploadRect(uint32_t a, uint32_t dp, const void *p, uint32_t sp, uint32_t w, uint32_t r)
+{ (void)a; (void)dp; (void)p; (void)sp; (void)w; (void)r; abort(); }
+
 void TestLightmapUpload(int texnum, int x, int y, int w, int h,
     const void *pixels, uint16_t pages[][128 * 128])
 {

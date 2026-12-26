@@ -17,7 +17,7 @@ static int16_t triangle_x[64][3], triangle_y[64][3];
 static int32_t triangle_s[64][3], triangle_t[64][3], triangle_zi[64][3], triangle_depth[64][3];
 static uint16_t triangle_rgb[64][3];
 static unsigned now_ms;
-static cvar_t vars[9];
+static cvar_t vars[14];
 static struct of_capabilities caps;
 static of_video_mode_t reported_mode = {320, 240, 640, OF_VIDEO_MODE_RGB565, 0};
 static int display_mode, check_mode_error, set_mode_error, missing_surface;
@@ -47,6 +47,11 @@ cvar_t *Cvar_Get(const char *name, const char *value, int flags)
 	if (!strcmp(name, "ofgl_hud_gpu")) i = 6;
 	if (!strcmp(name, "ofgl_world_fetch")) i = 7;
 	if (!strcmp(name, "ofgl_async_flip")) i = 8;
+	if (!strcmp(name, "ofgl_shader")) i = 9;
+	if (!strcmp(name, "gl1_overbrightbits")) i = 10;
+	if (!strcmp(name, "ofgl_gpudlights")) i = 11;
+	if (!strcmp(name, "ofgl_shader_intensity")) i = 12;
+	if (!strcmp(name, "gl1_intensity")) i = 13;
 	vars[i].value = strtof(value, NULL);
 	(void)flags;
 	return &vars[i];
@@ -97,8 +102,21 @@ int OFQ2_Supports(uint32_t cap)
 	/* GPU-queued flips and command-list fetch have no host model here: the
 	 * renderer keeps the kernel flip and streamed fans these tests check. */
 	if (cap == OFQ2_CAP_FLIP || cap == OFQ2_CAP_INDEXED_FETCH) return 0;
+	/* No material shader or lightmap unit: per-vertex lighting, as on the
+	 * release core. */
+	if (cap & (OFQ2_CAP_SHADER | OFQ2_CAP_LIGHTMAP)) return 0;
 	return cap == OFQ2_CAP_VERT_TRI_RGB ? gpu_rgb : 1;
 }
+void OFQ2_QueueFrame(void) { }
+int OFQ2_SetShader(const ofq2_shader_t *s) { (void)s; abort(); }
+uint32_t OFQ2_FastAlloc(uint32_t n, uint16_t fill) { (void)n; (void)fill; abort(); }
+int OFQ2_FastUpload(uint32_t a, const void *p, uint32_t n, int f) { (void)a; (void)p; (void)n; (void)f; abort(); }
+int OFQ2_FastUploadRect(uint32_t a, uint32_t dp, const void *p, uint32_t sp, uint32_t w, uint32_t r)
+{ (void)a; (void)dp; (void)p; (void)sp; (void)w; (void)r; abort(); }
+int OFQ2_LightmapBind(uint32_t a, unsigned p, unsigned s) { (void)a; (void)p; (void)s; abort(); }
+int OFQ2_LightmapFace(uint32_t f) { (void)f; abort(); }
+void OFQ2_LightmapFaceListed(uint32_t f) { (void)f; abort(); }
+uint32_t OFQ2_SetFragmentControl(uint32_t c) { (void)c; abort(); }
 int of_video_acquire_next(int idx, uint32_t fence) { (void)idx; (void)fence; abort(); }
 uint8_t *of_video_buffer_addr(int idx) { (void)idx; abort(); }
 uint32_t OFQ2_FlipTo(int idx) { (void)idx; abort(); }

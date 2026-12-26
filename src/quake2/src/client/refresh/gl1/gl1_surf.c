@@ -49,6 +49,9 @@ void R_SetCacheState(msurface_t *surf);
 void R_BuildLightMap(msurface_t *surf, byte *dest, int stride);
 #ifdef YQ2_OPENFPGA
 int R_BuildVertexLightMap(msurface_t *surf, byte *dest, int stride, uint16_t *indices);
+#ifdef YQ2_OPENFPGA
+void R_BuildLightMap565(msurface_t *surf, uint16_t *dest, int stride, int dlights);
+#endif
 #endif
 
 static void
@@ -602,6 +605,111 @@ R_JoinAreas(lmrect_t *adding, lmrect_t *obj)
 	}
 }
 
+#ifdef YQ2_OPENFPGA
+/* The GPU's copy of the lightmap pages was just switched on: pages that were
+ * kept current only at the vertices the per-vertex path samples (see
+ * R_BuildVertexLightMap below) must be complete again. Rebuild every lit
+ * surface with the current light styles and send each page once. */
+static void
+R_RebuildAllLightmaps(void)
+{
+	static qboolean touched[MAX_LIGHTMAPS];
+	int i;
+
+	if (!r_worldmodel || !r_worldmodel->surfaces || !gl_config.multitexture)
+	{
+		return;
+	}
+	memset(touched, 0, sizeof(touched));
+	for (i = 0; i < r_worldmodel->numsurfaces; i++)
+	{
+		msurface_t *surf = &r_worldmodel->surfaces[i];
+		int page = surf->lightmaptexturenum;
+		byte *base;
+
+		if ((surf->flags & (SURF_DRAWSKY | SURF_DRAWTURB)) ||
+			(surf->texinfo->flags & (SURF_SKY | SURF_TRANS33 | SURF_TRANS66 | SURF_WARP)) ||
+			page <= 0 || page >= MAX_LIGHTMAPS || !gl_lms.lightmap_buffer[page])
+		{
+			continue;
+		}
+		base = gl_lms.lightmap_buffer[page] +
+			(surf->light_t * BLOCK_WIDTH + surf->light_s) * LIGHTMAP_BYTES;
+		R_BuildLightMap(surf, base, BLOCK_WIDTH * LIGHTMAP_BYTES);
+		touched[page] = true;
+	}
+	for (i = 1; i < MAX_LIGHTMAPS; i++)
+	{
+		if (touched[i])
+		{
+			OFGL_UpdateLightmapRect(gl_state.lightmap_textures + i, 0, 0,
+				BLOCK_WIDTH, BLOCK_HEIGHT,
+				(const uint32_t *)gl_lms.lightmap_buffer[i], BLOCK_WIDTH);
+		}
+	}
+}
+#endif
+
+#ifdef YQ2_OPENFPGA
+/* GPU dynamic lights: the visible world surfaces under a dynamic light this
+ * frame, collected by R_RegenAllLightmaps, drawn after the world. */
+#define GPU_DLIGHT_SURFACES 1024
+static msurface_t *gpu_dlight_surfaces[GPU_DLIGHT_SURFACES];
+static int gpu_dlight_count;
+
+/* A world (not inline brush model) surface with one cached backend polygon:
+ * its dynamic lights can be drawn as passes over that polygon. */
+static qboolean
+R_GPUDlightSurface(const msurface_t *surf)
+{
+	const model_t *world = r_worldmodel->submodels;
+	int index = (int)(surf - r_worldmodel->surfaces);
+
+	/* Flowing surfaces take the generic path: their lights stay CPU-built. */
+	return world && index >= world->firstmodelsurface &&
+		index < world->firstmodelsurface + world->nummodelsurfaces &&
+		!(surf->texinfo->flags & SURF_FLOWING) && OFGL_WorldPolysEnabled() &&
+		surf->polys && !surf->polys->next && surf->polys->of_world;
+}
+
+static void
+R_DrawGPUDlights(void)
+{
+	static ofgl_dlight_surface_t list[GPU_DLIGHT_SURFACES];
+	int k, n, i;
+
+	if (!gpu_dlight_count)
+	{
+		return;
+	}
+	R_ApplyGLBuffer();
+	for (k = 0; k < r_newrefdef.num_dlights; k++)
+	{
+		const dlight_t *dl = &r_newrefdef.dlights[k];
+
+		for (n = i = 0; i < gpu_dlight_count; i++)
+		{
+			const msurface_t *surf = gpu_dlight_surfaces[i];
+
+			if (!(surf->dlightbits & (1u << k)))
+			{
+				continue;
+			}
+			list[n].poly = surf->polys->of_world;
+			list[n].normal = surf->plane->normal;
+			list[n].dist = surf->plane->dist;
+			list[n].texnum = surf->texinfo->image ? surf->texinfo->image->texnum : 0;
+			n++;
+		}
+		if (n)
+		{
+			OFGL_DrawDynamicLight(dl->origin, dl->color, dl->intensity, list, n);
+		}
+	}
+	gpu_dlight_count = 0;
+}
+#endif
+
 /* Upload dynamic lights to each lightmap texture (multitexture path only) */
 static void
 R_RegenAllLightmaps()
@@ -616,6 +724,19 @@ R_RegenAllLightmaps()
 	qboolean pixelstore_set = false;
 #endif
 
+#ifdef YQ2_OPENFPGA
+	/* 1: the GPU lights every pixel from a copy of the pages, so a changed
+	 * surface is rebuilt whole and sent as its own rectangle. */
+	int per_pixel = OFGL_LightmapUnitFrame();
+
+	if (per_pixel == 2 && gl_config.multitexture && !r_fullbright->value)
+	{
+		R_RebuildAllLightmaps();
+	}
+	/* Dynamic lights as GPU passes: world lightmaps stay static. */
+	int gpu_dlights = per_pixel && OFGL_GPUDynamicLights();
+	gpu_dlight_count = 0;
+#endif
 	if ( !gl_config.multitexture || r_fullbright->value || !gl1_dynamic->value )
 	{
 		return;
@@ -658,6 +779,24 @@ R_RegenAllLightmaps()
 			{
 				continue;
 			}
+#ifdef YQ2_OPENFPGA
+			/* Only surfaces under a light now or last frame need the test
+			 * (it reads the cold polygon). */
+			qboolean gpu_surf = gpu_dlights &&
+				(surf->dlightframe == r_framecount || surf->dirty_lightmap) &&
+				R_GPUDlightSurface(surf);
+
+			if (gpu_surf && surf->dlightframe == r_framecount &&
+				gpu_dlight_count < GPU_DLIGHT_SURFACES)
+			{
+				gpu_dlight_surfaces[gpu_dlight_count++] = surf;
+				OFGL_WorldPolyLit(surf->polys->of_world);
+			}
+			else if (gpu_surf && surf->dlightframe == r_framecount)
+			{
+				gpu_surf = false;	/* list full: this one lights on the CPU */
+			}
+#endif
 
 			// Any dynamic lights on this surface?
 			for (map = 0; map < MAXLIGHTMAPS && surf->styles[map] != 255; map++)
@@ -668,6 +807,14 @@ R_RegenAllLightmaps()
 				}
 			}
 
+#ifdef YQ2_OPENFPGA
+			/* Its lightmap never holds a dynamic light here; rebuild it only
+			 * if it still holds one from the CPU path. */
+			if (gpu_surf && !surf->dirty_lightmap)
+			{
+				continue;
+			}
+#endif
 			// Surface is considered to have dynamic lights if it had them in the previous frame
 			if ( surf->dlightframe != r_framecount && !surf->dirty_lightmap )
 			{
@@ -689,10 +836,26 @@ dynamic_surf:
 			 * The full rectangle remains the fallback for unsupported polygons. */
 #ifdef YQ2_OPENFPGA
 			uint16_t indices[64];
-			int count = R_BuildVertexLightMap(surf, base, BLOCK_WIDTH * LIGHTMAP_BYTES, indices);
-			if (count)
+			int count = 0;
+			uint16_t *page565 = per_pixel ?
+				OFGL_LightmapPage(gl_state.lightmap_textures + i + lmtex) : NULL;
+			if (page565)
+			{
+				/* The whole surface, straight into the backend's page. */
+				R_BuildLightMap565(surf, page565 + current.top * BLOCK_WIDTH + current.left,
+					BLOCK_WIDTH, !gpu_surf);
+				OFGL_LightmapPageChanged(gl_state.lightmap_textures + i + lmtex,
+					current.left, current.top, current.right - current.left,
+					current.bottom - current.top);
+				count = -1;
+			}
+			else
+				count = R_BuildVertexLightMap(surf, base, BLOCK_WIDTH * LIGHTMAP_BYTES, indices);
+			if (count > 0)
 				OFGL_UpdateLightmapSamples(gl_state.lightmap_textures + i + lmtex,
 					(const uint32_t *)gl_lms.lightmap_buffer[i], indices, count);
+			else if (count < 0)
+				;
 			else
 #endif
 			{
@@ -701,6 +864,20 @@ dynamic_surf:
 			}
 
 			surf->dirty_lightmap = (surf->dlightframe == r_framecount);
+#ifdef YQ2_OPENFPGA
+			if (gpu_surf)
+			{
+				surf->dirty_lightmap = false;
+			}
+			if (per_pixel)
+			{
+				/* One page, no copies: the styles it was built with are
+				 * current until they change (gl1 otherwise rebuilds
+				 * animated styles 1..31 every frame, for its copies). */
+				R_SetCacheState(surf);
+				continue;
+			}
+#endif
 			if (!surf->dirty_lightmap || gl_config.lightmapcopies)
 			{
 				for (map = 0; map < MAXLIGHTMAPS && surf->styles[map] != 255; map++)
@@ -1437,6 +1614,9 @@ R_DrawWorld(void)
 	R_GetBrushesLighting();
 	R_RegenAllLightmaps();
 	R_DrawTextureChains();
+#ifdef YQ2_OPENFPGA
+	R_DrawGPUDlights();
+#endif
 	R_BlendLightmaps(r_worldmodel);
 	R_DrawSkyBox();
 	R_DrawTriangleOutlines();

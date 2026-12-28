@@ -13,17 +13,21 @@ typedef struct
 typedef struct
 {
 	uint16_t nverts, ntris;
-	uint32_t list;		/* first word in the command lists, on a cache line */
+	uint32_t list, words;	/* in the command lists: the first, on a cache line, and how many */
 } ofgl_alias_packet_t;
 
 typedef struct
 {
 	unsigned npackets, nout, list_words;
+	int grouped;		/* the triangles are not in the order of the file */
+	int bare;		/* the lists bring s and t (ofgl_alias_bare_layout) */
 	uint32_t size;		/* texture width << 16 | height that s and t are for; 0: none */
 	float max_st;		/* largest |s|, |t| in texels, at least 1; 0: out of range */
 	ofgl_alias_out_t *out;	/* the corners of all packets in order */
 	uint16_t *vert;		/* ... and their vertices in the mesh */
+	uint16_t *at;		/* ... and 8 * position index */
 	uint16_t *tris;		/* slots of a triangle's corners, five bits each */
+	uint32_t *owners;	/* of every position: the packets with it, bit = number & 31 */
 	void *memory[4];
 	uint32_t *lists[4];	/* the triangles as commands, by the two cull bits */
 	ofgl_alias_packet_t packets[];
@@ -101,10 +105,13 @@ ofgl_alias_group(uint16_t *restrict order, uint16_t (*tri)[3], unsigned nt,
 }
 
 static ofgl_alias_set_t *
-ofgl_alias_make_set(const uint16_t *indices, int count, int numverts, int grouped)
+ofgl_alias_make_set(const ofgl_alias_vertex_t *vertices, const uint16_t *indices, int count,
+	int numverts, int grouped)
 {
-	unsigned nt = 0, max = (unsigned)count / 3, nv = (unsigned)numverts;
+	unsigned nt = 0, max = (unsigned)count / 3, nv = (unsigned)numverts, np = 0;
 	if (max < 1 || max > 21000 || nv < 3 || nv > 32768) return NULL;
+	for (unsigned v = 0; v < nv; v++)
+		if ((unsigned)vertices[v].xyz >= np) np = (unsigned)vertices[v].xyz + 1;
 	/* Triangles, order, and ofgl_alias_group's or the slots' room. */
 	uint16_t *work = malloc((9 * max + 3 * nv + 2) * sizeof(*work));
 	if (!work) return NULL;
@@ -138,7 +145,8 @@ ofgl_alias_make_set(const uint16_t *indices, int count, int numverts, int groupe
 				if (fill)
 				{
 					ofgl_alias_packet_t *p = &set->packets[npackets];
-					p->nverts = (uint16_t)nverts; p->ntris = (uint16_t)ntris; p->list = words;
+					p->nverts = (uint16_t)nverts; p->ntris = (uint16_t)ntris;
+					p->list = words; p->words = 2 * ntris;
 				}
 				words = (words + 2 * ntris + 15) & ~15u;
 				npackets++;
@@ -153,7 +161,11 @@ ofgl_alias_make_set(const uint16_t *indices, int count, int numverts, int groupe
 				if (slot[t[k]] < base)
 				{
 					slot[t[k]] = (uint16_t)(base + nverts++);
-					if (fill) set->vert[nout] = t[k];
+					if (fill)
+					{
+						set->vert[nout] = t[k];
+						set->owners[vertices[t[k]].xyz] |= 1u << (npackets & 31u);
+					}
 					nout++;
 				}
 				word |= (slot[t[k]] - base) << (5 * k);
@@ -163,15 +175,37 @@ ofgl_alias_make_set(const uint16_t *indices, int count, int numverts, int groupe
 		}
 		if (fill) break;
 		if (npackets > 2047) break;	/* slot[] holds 16 bits */
-		set = malloc(sizeof(*set) + npackets * sizeof(set->packets[0]) +
-			nout * (sizeof(set->out[0]) + sizeof(set->vert[0])) + nt * sizeof(set->tris[0]));
+		set = malloc(sizeof(*set) + npackets * sizeof(set->packets[0]) + np * sizeof(set->owners[0]) +
+			nout * (sizeof(set->out[0]) + sizeof(set->vert[0]) + sizeof(set->at[0])) +
+			nt * sizeof(set->tris[0]));
 		if (!set) break;
 		memset(set, 0, sizeof(*set));
 		set->npackets = npackets; set->nout = nout; set->list_words = words;
-		set->out = (ofgl_alias_out_t *)(set->packets + npackets);
+		set->grouped = grouped;
+		set->owners = (uint32_t *)(set->packets + npackets);
+		memset(set->owners, 0, np * sizeof(set->owners[0]));
+		set->out = (ofgl_alias_out_t *)(set->owners + np);
 		set->vert = (uint16_t *)(set->out + nout);
-		set->tris = set->vert + nout;
+		set->at = set->vert + nout;
+		set->tris = set->at + nout;
 	}
 	free(work);
 	return set;
+}
+
+/* Room in the lists for s and t of the corners too (OFQ2_TEXCOORDS) and all
+ * triangles of a packet in one command (OFQ2_TRIANGLES). */
+static void
+ofgl_alias_bare_layout(ofgl_alias_set_t *set)
+{
+	unsigned words = 0;
+	for (unsigned b = 0; b < set->npackets; b++)
+	{
+		ofgl_alias_packet_t *p = &set->packets[b];
+		p->list = words;
+		p->words = 2u + 2u * p->nverts + p->ntris;
+		words = (words + p->words + 15) & ~15u;
+	}
+	set->list_words = words;
+	set->bare = 1;
 }

@@ -222,6 +222,13 @@ Mod_ForName(const char *name, model_t *parent_model, qboolean crash)
 				}
 #ifdef YQ2_OPENFPGA
 				mod->of_alias = R_BuildAliasMesh(mod->extradata);
+				if (mod->of_alias)
+				{
+					of_alias_mesh_t *mesh = mod->of_alias;
+					OFGL_PrepareAliasPlan(&mesh->plan, mesh->vertices, mesh->numverts,
+						(const unsigned short *)(mesh->vertices + mesh->numverts),
+						mesh->numindices, strstr(mod->name, "/v_") != NULL);
+				}
 #endif
 			};
 			break;
@@ -302,6 +309,16 @@ Mod_LoadSubmodels (model_t *loadmodel, byte *mod_base, lump_t *l)
 		out->firstnode = LittleLong (in->headnode);
 		out->firstmodelsurface = LittleLong (in->firstface);
 		out->nummodelsurfaces = LittleLong (in->numfaces);
+#ifdef YQ2_OPENFPGA
+		out->of_seethrough = false;
+		for (j = 0; j < out->nummodelsurfaces && out->firstmodelsurface + j < loadmodel->numsurfaces; j++)
+		{
+			if (loadmodel->surfaces[out->firstmodelsurface + j].texinfo->flags & (SURF_TRANS33 | SURF_TRANS66))
+			{
+				out->of_seethrough = true;
+			}
+		}
+#endif
 		// visleafs
 		out->numleafs = 0;
 		//  check limits
@@ -668,7 +685,21 @@ Mod_NumClusters(const byte *mod_base, const lump_t *l)
 	return (Q_min(Q_max(clusters, 0), MAX_MAP_LEAFS) + 7) & ~7;
 }
 
-/* The leafs of every cluster, for R_MarkLeaves */
+/* The leafs that are not solid */
+static int
+Mod_NumOpenLeafs(const byte *mod_base, const lump_t *l)
+{
+	const dleaf_t *in = (const void *)(mod_base + l->fileofs);
+	int open = 0;
+
+	for (int i = l->filelen / sizeof(*in); i > 0; i--, in++)
+	{
+		open += LittleLong(in->contents) != CONTENTS_SOLID;
+	}
+	return open;
+}
+
+/* The leafs of every cluster, for R_MarkNodes */
 static void
 Mod_ListClusterLeafs(model_t *loadmodel, int clusters)
 {
@@ -802,6 +833,10 @@ Mod_LoadBrushModel(model_t *mod, void *buffer, int modfilelen)
 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_FACES], sizeof(dface_t), sizeof(short), 0);
 	hunkSize += Mod_CalcLumpHunkSize(&header->lumps[LUMP_FACES], sizeof(dface_t), sizeof(of_draw_t), 0);
 	hunkSize += (Mod_NumClusters(mod_base, &header->lumps[LUMP_VISIBILITY]) + 1) * sizeof(int) + 31;
+	hunkSize += R_WalkBytes(header->lumps[LUMP_NODES].filelen / sizeof(dnode_t),
+		Mod_NumOpenLeafs(mod_base, &header->lumps[LUMP_LEAFS]),
+		header->lumps[LUMP_FACES].filelen / sizeof(dface_t),
+		Mod_NumClusters(mod_base, &header->lumps[LUMP_VISIBILITY]));
 	hunkSize += 3 * 32; /* surfaces, leafs and nodes start on a cache line */
 #endif
 
@@ -860,6 +895,7 @@ Mod_LoadBrushModel(model_t *mod, void *buffer, int modfilelen)
 			}
 		}
 	}
+	R_ListWalk(mod, Mod_NumOpenLeafs(mod_base, &header->lumps[LUMP_LEAFS]), mod->of_numclusters);
 #endif
 	Mod_LoadSubmodels (mod, mod_base, &header->lumps[LUMP_MODELS]);
 	mod->numframes = 2; /* regular and alternate animation */
@@ -953,12 +989,19 @@ RI_RegisterModel(const char *name)
 	return mod;
 }
 
+#ifdef YQ2_OPENFPGA
+void OFGL_LevelLoaded(void);
+#else
+#define OFGL_LevelLoaded() do { } while (0)
+#endif
+
 void
 RI_EndRegistration(void)
 {
 	int i;
 	model_t *mod;
 
+	OFGL_LevelLoaded();
 	if (Mod_HasFreeSpace() && R_ImageHasFreeSpace())
 	{
 		// should be enough space for load next maps

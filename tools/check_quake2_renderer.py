@@ -22,10 +22,12 @@ with tempfile.TemporaryDirectory(prefix="quake2-renderer-") as tmp:
         ("renderer", []),
         ("worldgeometry", []),
         ("worldedge", []),
+        ("worldbounds", []),
         ("texturebits", []),
         ("worldwalk", [str(GAME / "src/client/refresh/files/surf.c"),
                        str(GAME / "src/client/refresh/files/models.c"),
                        str(GAME / "src/common/shared/shared.c")]),
+        ("tested", []),
         ("flip", []),
         ("rng", []),
         ("particledirect", []),
@@ -46,7 +48,15 @@ with tempfile.TemporaryDirectory(prefix="quake2-renderer-") as tmp:
         ("network", []),
         ("videomenu", []),
         ("input", []),
+        # Like the game: the sanitizers would keep the division a division.
+        ("keystate", ["-O3", "-ffast-math", "-fno-sanitize=all"]),
         ("options", [str(GAME / "src/common/shared/shared.c")]),
+        ("statusbar", [str(GAME / "src/common/shared/shared.c")]),
+        ("collision", [str(GAME / "src/common/shared/shared.c")]),
+        ("collisiondeep", [str(GAME / "src/common/shared/shared.c")]),
+        ("areas", [str(GAME / "src/common/shared/shared.c")]),
+        ("clientlists", [str(GAME / "src/common/shared/shared.c")]),
+        ("names", [str(GAME / "src/common/shared/shared.c")]),
     ):
         exe = Path(tmp) / (name + "-test")
         subprocess.run(flags + extra + [

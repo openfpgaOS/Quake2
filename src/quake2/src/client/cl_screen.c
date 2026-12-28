@@ -982,6 +982,73 @@ DrawHUDString(char *string, int x, int y, int centerwidth, int xor)
 	DrawHUDStringScaled(string, x, y, centerwidth, xor, 1.0f);
 }
 
+/* The program of the status bar reads the stats, the blinking of a low number
+ * and some strings. While these stay as they are, its pictures and texts are
+ * drawn from this list and the program does not run. Words that draw from
+ * something else (the scores of other players) end the listing. */
+static struct
+{
+	qboolean listing;	/* the program runs, everything it drew so far is here */
+	qboolean good;
+	int count;
+	struct
+	{
+		int x, y;
+		const char *name;
+		qboolean text;	/* name is a string to draw */
+	} pics[32];
+	dirty_t area;		/* of its SCR_AddDirtyPoints */
+
+	/* what it was made with */
+	short stats[MAX_STATS];
+	unsigned strings;
+	int blink, width, height;
+	float scale;
+} scr_bar;
+
+static void
+SCR_AddDirtyArea(const dirty_t *area)
+{
+	scr_dirty.x1 = scr_dirty.x1 < area->x1 ? scr_dirty.x1 : area->x1;
+	scr_dirty.y1 = scr_dirty.y1 < area->y1 ? scr_dirty.y1 : area->y1;
+	scr_dirty.x2 = scr_dirty.x2 > area->x2 ? scr_dirty.x2 : area->x2;
+	scr_dirty.y2 = scr_dirty.y2 > area->y2 ? scr_dirty.y2 : area->y2;
+}
+
+static void
+SCR_BarDraw(int x, int y, const char *name, qboolean text, float scale)
+{
+	if (text)
+	{
+		DrawStringScaled(x, y, name, scale);
+	}
+	else
+	{
+		Draw_PicScaled(x, y, name, scale);
+	}
+}
+
+/* name: has to stay where it is */
+static void
+SCR_BarAdd(int x, int y, const char *name, qboolean text, float scale)
+{
+	SCR_BarDraw(x, y, name, text, scale);
+
+	if (scr_bar.listing)
+	{
+		if (scr_bar.count == ARRLEN(scr_bar.pics))
+		{
+			scr_bar.listing = false;
+			return;
+		}
+		scr_bar.pics[scr_bar.count].x = x;
+		scr_bar.pics[scr_bar.count].y = y;
+		scr_bar.pics[scr_bar.count].name = name;
+		scr_bar.pics[scr_bar.count].text = text;
+		scr_bar.count++;
+	}
+}
+
 void
 SCR_DrawFieldScaled(int x, int y, int color, int width, int value, float factor)
 {
@@ -1041,7 +1108,7 @@ SCR_DrawFieldScaled(int x, int y, int color, int width, int value, float factor)
 			frame = *ptr - '0';
 		}
 
-		Draw_PicScaled(x, y, sb_nums[color][frame], factor);
+		SCR_BarAdd(x, y, sb_nums[color][frame], false, factor);
 		x += CHARACTER_WIDTH * factor;
 		ptr++;
 		l--;
@@ -1193,7 +1260,7 @@ SCR_ExecuteLayoutString(char *s)
 				Draw_GetPicSize(&w, &h, text);
 				SCR_AddDirtyPoint(x, y);
 				SCR_AddDirtyPoint(x + (w - 1) * scale, y + (h - 1) * scale);
-				Draw_PicScaled(x, y, text, scale);
+				SCR_BarAdd(x, y, text, false, scale);
 			}
 
 			continue;
@@ -1201,6 +1268,8 @@ SCR_ExecuteLayoutString(char *s)
 
 		if (TOKEN_IS("client"))
 		{
+			scr_bar.listing = false;
+
 			/* draw a deathmatch client block */
 			int score, ping, time, value;
 			clientinfo_t *ci;
@@ -1249,6 +1318,8 @@ SCR_ExecuteLayoutString(char *s)
 
 		if (TOKEN_IS("ctf"))
 		{
+			scr_bar.listing = false;
+
 			/* draw a ctf client block */
 			int score, ping, value;
 			clientinfo_t *ci;
@@ -1302,6 +1373,8 @@ SCR_ExecuteLayoutString(char *s)
 		{
 			int w, h;
 
+			scr_bar.listing = false;
+
 			/* draw a pic from a name */
 			token = COM_Parse(&s);
 			Draw_GetPicSize(&w, &h, token);
@@ -1347,7 +1420,7 @@ SCR_ExecuteLayoutString(char *s)
 
 			if (cl.frame.playerstate.stats[STAT_FLASHES] & 1)
 			{
-				Draw_PicScaled(x, y, "field_3", scale);
+				SCR_BarAdd(x, y, "field_3", false, scale);
 			}
 
 			SCR_DrawFieldScaled(x, y, color, width, value, scale);
@@ -1377,7 +1450,7 @@ SCR_ExecuteLayoutString(char *s)
 
 			if (cl.frame.playerstate.stats[STAT_FLASHES] & 4)
 			{
-				Draw_PicScaled(x, y, "field_3", scale);
+				SCR_BarAdd(x, y, "field_3", false, scale);
 			}
 
 			SCR_DrawFieldScaled(x, y, color, width, value, scale);
@@ -1401,7 +1474,7 @@ SCR_ExecuteLayoutString(char *s)
 
 			if (cl.frame.playerstate.stats[STAT_FLASHES] & 2)
 			{
-				Draw_PicScaled(x, y, "field_3", scale);
+				SCR_BarAdd(x, y, "field_3", false, scale);
 			}
 
 			SCR_DrawFieldScaled(x, y, color, width, value, scale);
@@ -1431,12 +1504,13 @@ SCR_ExecuteLayoutString(char *s)
 				continue;
 			}
 
-			DrawStringScaled(x, y, cl.configstrings[index], scale);
+			SCR_BarAdd(x, y, cl.configstrings[index], true, scale);
 			continue;
 		}
 
 		if (TOKEN_IS("cstring"))
 		{
+			scr_bar.listing = false;
 			token = COM_Parse(&s);
 			DrawHUDStringScaled(token, x, y, 320, 0, scale); // FIXME: or scale 320 here?
 			continue;
@@ -1444,6 +1518,7 @@ SCR_ExecuteLayoutString(char *s)
 
 		if (TOKEN_IS("string"))
 		{
+			scr_bar.listing = false;
 			token = COM_Parse(&s);
 			DrawStringScaled(x, y, token, scale);
 			continue;
@@ -1451,6 +1526,7 @@ SCR_ExecuteLayoutString(char *s)
 
 		if (TOKEN_IS("cstring2"))
 		{
+			scr_bar.listing = false;
 			token = COM_Parse(&s);
 			DrawHUDStringScaled(token, x, y, 320, 0x80, scale); // FIXME: or scale 320 here?
 			continue;
@@ -1458,6 +1534,7 @@ SCR_ExecuteLayoutString(char *s)
 
 		if (TOKEN_IS("string2"))
 		{
+			scr_bar.listing = false;
 			token = COM_Parse(&s);
 			DrawAltStringScaled(x, y, token, scale);
 			continue;
@@ -1511,7 +1588,56 @@ SCR_ExecuteLayoutString(char *s)
 static void
 SCR_DrawStats(void)
 {
+	const short *stats = cl.frame.playerstate.stats;
+	const int blink = (cl.frame.serverframe >> 2) & 1;
+	const float scale = SCR_GetHUDScale();
+	dirty_t before;
+	int changed;
+
+	if ((cls.state != ca_active) || !cl.refresh_prepped)
+	{
+		return;
+	}
+
+	changed = !scr_bar.good | (scr_bar.strings != cl_strings_changed) |
+		(scr_bar.blink != blink) | (scr_bar.scale != scale) |
+		(scr_bar.width != viddef.width) | (scr_bar.height != viddef.height);
+
+	for (int i = 0; i < MAX_STATS; i++)
+	{
+		changed |= scr_bar.stats[i] ^ stats[i];
+	}
+
+	if (!changed)
+	{
+		for (int i = 0; i < scr_bar.count; i++)
+		{
+			SCR_BarDraw(scr_bar.pics[i].x, scr_bar.pics[i].y, scr_bar.pics[i].name,
+					scr_bar.pics[i].text, scale);
+		}
+		SCR_AddDirtyArea(&scr_bar.area);
+		return;
+	}
+
+	memcpy(scr_bar.stats, stats, sizeof(scr_bar.stats));
+	scr_bar.strings = cl_strings_changed;
+	scr_bar.blink = blink;
+	scr_bar.scale = scale;
+	scr_bar.width = viddef.width;
+	scr_bar.height = viddef.height;
+
+	before = scr_dirty;
+	scr_dirty.x1 = scr_dirty.y1 = 9999;
+	scr_dirty.x2 = scr_dirty.y2 = -9999;
+	scr_bar.count = 0;
+	scr_bar.listing = true;
+
 	SCR_ExecuteLayoutString(cl.configstrings[CS_STATUSBAR]);
+
+	scr_bar.good = scr_bar.listing;
+	scr_bar.listing = false;
+	scr_bar.area = scr_dirty;
+	SCR_AddDirtyArea(&before);
 }
 
 #define STAT_LAYOUTS 13

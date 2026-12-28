@@ -7,13 +7,17 @@
  *  - a command list keeps its words until the GPU has read it
  *  - the kernel never waits for a flip that is still in the software queue
  *  - no more than one picture is with the GPU besides the new one
- *  - every picture reaches the screen, in order. */
+ *  - every picture reaches the screen, in order.
+ * Then the same functions with a clock and known loads (Orders): the way of
+ * drawing that OFGL_FarToNear chooses has to be about as fast as the best one
+ * of the three. */
 #include "../../src/quake2/openfpga/of_gl1.c"
 #define OFGL_SOURCE "../../src/quake2/openfpga/of_world.h"	/* included above */
 /* The recording GPU of the renderer test gives way to the model below. */
 #define OFQ2_Supports recording_Supports
 #define OFQ2_QueueFrame recording_QueueFrame
 #define OFQ2_QueueMark recording_QueueMark
+#define OFQ2_RoomWaited recording_RoomWaited
 #define OFQ2_QueueDrainTo recording_QueueDrainTo
 #define of_video_acquire_next recording_acquire_next
 #define of_video_buffer_addr recording_buffer_addr
@@ -37,6 +41,7 @@
 #undef OFQ2_Supports
 #undef OFQ2_QueueFrame
 #undef OFQ2_QueueMark
+#undef OFQ2_RoomWaited
 #undef OFQ2_QueueDrainTo
 #undef of_video_acquire_next
 #undef of_video_buffer_addr
@@ -78,6 +83,13 @@ static int queued;				/* the software queue is on */
 static int began_ahead, waits, cpu_writes, lists, streamed;
 static uint32_t rng = 1;
 static uint16_t before[3][WATCHED];
+static int timed;				/* Orders: finished[] says when a flip is reached */
+static uint32_t finished[4], started, gpu_us;
+/* Orders: words that queue and ring hold, those of this picture and of the one
+ * before with the GPU's time for them; how long the CPU waited for room */
+enum { QUEUE = 49152 + 4096 };
+static int words, last_words;
+static uint32_t last_us, waited_us;
 
 static unsigned
 Random(unsigned n)
@@ -175,6 +187,7 @@ Time(unsigned steps)
 static void
 Write(kind_t kind, int buffer, uint32_t flip, const uint32_t *list, unsigned count)
 {
+	if (timed) return;
 	Watch();
 	assert(written - executed < COMMANDS && buffer >= 0 && buffer < 3);
 	commands[written++ % COMMANDS] = (command_t){kind, buffer, flip,
@@ -205,6 +218,12 @@ Free(void)
 int
 of_video_acquire_next(int index, uint32_t fence)
 {
+	if (timed)
+	{
+		if (index < 0) return 0;
+		if ((int32_t)(finished[fence & 3] - now_us) > 0) now_us = finished[fence & 3];
+		return (index + 1) % 3;
+	}
 	Sync();
 	if (index < 0) return Free();
 	waits += (int32_t)(reached - fence) < 0;
@@ -232,6 +251,12 @@ void OFQ2_QueueFrame(int drain)
 	else began_ahead++;
 }
 uint32_t OFQ2_QueueMark(void) { return written; }
+uint32_t OFQ2_RoomWaited(void)
+{
+	const uint32_t us = waited_us;
+	waited_us = 0;
+	return us;
+}
 void OFQ2_QueueDrainTo(uint32_t mark)
 {
 	assert((int32_t)(written - mark) >= 0);
@@ -246,6 +271,26 @@ void OFQ2_Kick(void) { }
 void OFQ2_KickNow(void) { }
 uint32_t OFQ2_FlipTo(int index)
 {
+	if (timed)
+	{
+		/* The GPU starts when the first command comes and the last picture
+		 * is done, and cannot finish before the CPU has written the last. */
+		const uint32_t last = finished[flips & 3], from = (int32_t)(last - started) > 0 ? last : started;
+		/* The CPU gets rid of the last word when no more than the queue holds
+		 * is left, of this picture or of the one before as well. */
+		const int over = words - QUEUE;
+		const uint32_t room = over > 0 ? from + (uint32_t)((uint64_t)gpu_us * over / words) :
+			last_words ? last - (uint32_t)((uint64_t)last_us * -over / last_words) : now_us;
+
+		if ((int32_t)(room - now_us) > 0)
+		{
+			waited_us += room - now_us;
+			now_us = room;
+		}
+		last_us = gpu_us; last_words = words;
+		finished[++flips & 3] = (int32_t)(from + gpu_us - now_us) > 0 ? from + gpu_us : now_us;
+		return flips;
+	}
 	/* One picture waits at most; ahead, one more is with the GPU. */
 	if (ofgl_ahead_cv->value) assert(flips - reached <= 1);
 	else assert(waiting < 0);
@@ -254,6 +299,7 @@ uint32_t OFQ2_FlipTo(int index)
 }
 int OFQ2_FlipReached(uint32_t flip)
 {
+	if (timed) return (int32_t)(now_us - finished[flip & 3]) >= 0;
 	Time(Random(4));
 	return (int32_t)(reached - flip) >= 0;
 }
@@ -390,6 +436,134 @@ Run(int ahead)
 	RI_ShutdownContext();
 }
 
+/* Pictures 40 to 199 of a scene, in microseconds: the CPU works cpu + part, the
+ * GPU gpu; from far to near more[0] for the CPU, saved[0] for the GPU, with the
+ * exact way for particles more[1] and saved[1] on top. list: the words of a
+ * picture each way. pause: once the system menu is open for 5 s. order:
+ * ofgl_order; start: the way before the scene. Counts the pictures drawn each
+ * way. */
+static void
+Play(int order, int start, int cpu, int gpu, const int more[2], const int saved[2], const int list[3], int uneven,
+	int pause, int drawn[3], uint32_t *total)
+{
+	uint32_t from = 0;
+
+	flips = 0; now_us = 123; started = 0;
+	last_words = 0; last_us = waited_us = 0;
+	memset(finished, 0, sizeof(finished));
+	draw_buffer = 0;
+	assert(RI_InitContext(NULL) && ofgl_draw_index >= 0 && ofgl_ahead_cv->value == 1);
+	ofgl_order_cv->value = order;
+	ofgl_far_to_near = start; ofgl_lag = 0;
+	ofgl_vp_w = 640; ofgl_vp_h = 480;
+	for (int frame = 0; frame < 200; frame++)
+	{
+		const int c = cpu + (uneven ? (int)Random(2 * uneven + 1) - uneven : 0), way = OFGL_FarToNear();
+
+		assert(way >= 0 && way <= 2);
+		/* A small picture is always drawn from near to far. */
+		ofgl_vp_w = 320; ofgl_vp_h = 240;
+		assert(OFGL_FarToNear() == (order == 2 ? 2 : order == 4));
+		ofgl_vp_w = 640; ofgl_vp_h = 480;
+		if (frame == 40) { from = now_us; memset(drawn, 0, 3 * sizeof(int)); }
+		drawn[way]++;
+		if (frame == 100) now_us += pause;
+		now_us += c / 4;
+		ofgl_Clear(GL_DEPTH_BUFFER_BIT);
+		now_us += c / 20;
+		OFGL_WorldFrame(1);
+		now_us += c / 5;
+		(void)ofgl_fb();
+		started = now_us;
+		now_us += c - c / 4 - c / 20 - c / 5 + (way ? more[0] : 0) + (way == 2 ? more[1] : 0);
+		gpu_us = gpu - (way ? saved[0] : 0) - (way == 2 ? saved[1] : 0);
+		words = list[way];
+		RI_EndFrame();
+	}
+	*total = now_us - from - pause;
+	ofgl_order_cv->value = 1;
+	RI_ShutdownContext();
+}
+
+static void
+Orders(void)
+{
+	static const int small[3] = {8000, 7000, 5000}, large[3] = {24000, 21500, 13000}, largest[3] = {40000, 36000, 24000};
+	static const struct { int cpu, gpu, more[2], saved[2], uneven, pause, way, least; const int *list; } clear[] = {
+		/* The GPU has far too much to do, the CPU has. */
+		{12000, 30000, {1000, 1500}, {8000, 3000}, 0, 0, 2, 160},
+		{30000, 20000, {1000, 1500}, {4000, 1000}, 0, 0, 0, 160},
+		/* Balanced: going back would make the GPU the limit again. */
+		{20000, 24000, {1000, 1500}, {4000, 1000}, 0, 0, 1, 160},
+		{20000, 26000, {1000, 1500}, {8000, 1000}, 3000, 0, 1, 150},
+		{20000, 33000, {1000, 2000}, {6000, 3000}, 0, 0, 2, 160},
+		/* The GPU waits a little less than the exact way costs. */
+		{20000, 28500, {1000, 2000}, {6000, 3000}, 0, 0, 1, 160},
+		/* A system menu is forgotten after a few pictures. */
+		{30000, 20000, {1000, 1500}, {4000, 1000}, 0, 5000000, 0, 150},
+		{12000, 30000, {1000, 1500}, {8000, 3000}, 0, 5000000, 2, 150},
+		{20000, 24000, {1000, 1500}, {4000, 1000}, 0, 5000000, 1, 140},
+		/* The same with more commands than the queue holds: then the CPU
+		 * waits while it draws. */
+		{12000, 30000, {1000, 1500}, {8000, 3000}, 0, 0, 2, 160, large},
+		{12000, 30000, {1000, 1500}, {8000, 3000}, 0, 0, 2, 160, largest},
+		{30000, 20000, {1000, 1500}, {4000, 1000}, 0, 0, 0, 160, largest},
+		{20000, 24000, {1000, 1500}, {4000, 1000}, 0, 0, 1, 160, large},
+		{20000, 26000, {1000, 1500}, {8000, 1000}, 3000, 0, 1, 150, large},
+		{20000, 33000, {1000, 2000}, {6000, 3000}, 0, 0, 2, 160, large},
+		{20000, 28500, {1000, 2000}, {6000, 3000}, 0, 0, 1, 160, large}};
+	uint32_t rule, fixed[3], sum = 0, best = 0;
+	int drawn[3], scenes = 0;
+
+	timed = 1; queued = 0; gpu_fragment = 1;
+	for (int start = 0; start < 3; start++)
+	{
+		for (size_t i = 0; i < sizeof(clear) / sizeof(clear[0]); i++)
+		{
+			Play(1, start, clear[i].cpu, clear[i].gpu, clear[i].more, clear[i].saved, clear[i].list ? clear[i].list : small,
+				clear[i].uneven, clear[i].pause, drawn, &rule);
+			if (drawn[clear[i].way] < clear[i].least)
+			{
+				printf("FAILED: case %zu from way %d: %d %d %d pictures\n", i, start, drawn[0], drawn[1], drawn[2]);
+				exit(1);
+			}
+		}
+		/* The other settings do not ask. */
+		static const int more[2] = {1000, 1500}, saved[2] = {8000, 3000};
+		Play(2, start, 30000, 20000, more, saved, small, 0, 0, drawn, &rule); assert(drawn[2] == 160);
+		Play(3, start, 12000, 30000, more, saved, large, 0, 0, drawn, &rule); assert(drawn[0] == 160);
+		Play(4, start, 12000, 30000, more, saved, large, 0, 0, drawn, &rule); assert(drawn[1] == 160);
+	}
+	/* Slightly too much for the GPU: not worth the CPU's work */
+	Play(1, 0, 20000, 20500, clear[0].more, clear[0].saved, small, 0, 0, drawn, &rule); assert(drawn[0] == 160);
+	Play(1, 0, 20000, 20500, clear[0].more, clear[0].saved, large, 0, 0, drawn, &rule); assert(drawn[0] == 160);
+	for (int i = 0; i < 400; i++)
+	{
+		const int cpu = 8000 + Random(30000), uneven = Random(cpu / 4);
+		const int more[2] = {200 + Random(2300), 100 + Random(2400)}, saved[2] = {3000 + Random(7000), 200 + Random(2800)};
+		const int gpu = saved[0] + saved[1] + 6000 + Random(28000), most = 6000 + Random(30000);
+		const int list[3] = {most, most / 10 * 9, most / 10 * 6};
+		const uint32_t seed = rng;
+
+		Play(1, i % 3, cpu, gpu, more, saved, list, uneven, 0, drawn, &rule);
+		uint32_t least = UINT32_MAX;
+		for (int way = 0; way < 3; way++)
+		{
+			rng = seed;
+			Play(way == 2 ? 2 : way ? 4 : 3, 0, cpu, gpu, more, saved, list, uneven, 0, drawn, &fixed[way]);
+			if (fixed[way] < least) least = fixed[way];
+		}
+		/* At worst the CPU's extra work is for nothing, or it waits for a time
+		 * that the rule leaves alone. */
+		assert(rule <= least + least / 100 + 160 * 2500);
+		sum += rule / 160; best += least / 160; scenes++;
+	}
+	assert(sum <= best + best / 50);
+	printf("PASS: way of drawing in %d scenes: %u us a picture, the best fixed way each time: %u\n",
+		scenes, sum / scenes, best / scenes);
+	timed = 0;
+}
+
 int
 main(void)
 {
@@ -414,5 +588,6 @@ main(void)
 	printf("PASS: %d pictures in order on screen, %d of them begun ahead (waits of the kernel: %d, without: %d), "
 		"%d command lists, %d streamed instead, %d pieces drawn by the CPU\n",
 		all, ahead_of[1], waits_of[1], waits_of[0], lists, streamed, writes);
+	Orders();
 	return 0;
 }

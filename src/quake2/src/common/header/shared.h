@@ -247,6 +247,42 @@ extern vec3_t vec3_origin;
 // FIXME: use int instead of long, it's only used with int anyway?
 #define Q_ftol(f) (long)(f)
 
+/* openfpga: the next whole number below and above. One instruction each on
+   the device; what does not fit, and NaN, ends up at an end of the range. */
+static inline int
+Q_FloorToInt(float f)
+{
+#ifdef __riscv_flen
+	int i;
+
+	__asm__ ("fcvt.w.s %0, %1, rdn" : "=r" (i) : "f" (f));
+
+	return i;
+#else
+	f = floorf(f);
+
+	return !(f < 2147483648.0f) ? 0x7fffffff :
+		((f < -2147483648.0f) ? -0x7fffffff - 1 : (int)f);
+#endif
+}
+
+static inline int
+Q_CeilToInt(float f)
+{
+#ifdef __riscv_flen
+	int i;
+
+	__asm__ ("fcvt.w.s %0, %1, rup" : "=r" (i) : "f" (f));
+
+	return i;
+#else
+	f = ceilf(f);
+
+	return !(f < 2147483648.0f) ? 0x7fffffff :
+		((f < -2147483648.0f) ? -0x7fffffff - 1 : (int)f);
+#endif
+}
+
 #define DotProduct(x, y) (x[0] * y[0] + x[1] * y[1] + x[2] * y[2])
 #define VectorSubtract(a, b, c)	\
 	(c[0] = a[0] - b[0], c[1] = a[1] - b[1], c[2] =	\

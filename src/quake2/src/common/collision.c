@@ -25,6 +25,8 @@
  * =======================================================================
  */
 
+#include <limits.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "header/common.h"
@@ -55,7 +57,7 @@ typedef struct
 	int			contents;
 	unsigned int			numsides;
 	unsigned int			firstbrushside;
-	int			checkcount;	/* to avoid repeated testings */
+	int			offset;	/* in the tree, see CM_BuildTree */
 } cbrush_t;
 
 typedef struct
@@ -65,6 +67,73 @@ typedef struct
 	int		floodnum; /* if two areas have equal floodnums, they are connected */
 	int		floodvalid;
 } carea_t;
+
+/*
+ * openfpga: the collision tree in the form in which it is walked. The arrays
+ * above are what the map holds; CM_BuildTree makes the following from them.
+ *
+ * Most planes of a map are axial and lie at a whole distance. For those a
+ * node holds the distance as an integer, and a move is compared to it by the
+ * whole numbers around the space that it needs: only planes that come closer
+ * than a unit get the exact look. A node has 16 bytes on the device, four to
+ * a cache line, and qbsp has put the child in front of a node right behind it.
+ *
+ * A brush has everything a move needs to know in one piece: contents, box,
+ * and its sides.
+ */
+typedef struct
+{
+	int dist;          /* of an axial plane at a whole distance, else the
+	                      offset of the plane in map_planes */
+	int axis;          /* offset in cmaxis_t [4], the last for those others */
+	intptr_t child[2]; /* behind the plane, in front of it: the address of a
+	                      node, or a leaf (negative, see CM_LEAF) */
+} cmnode_t;
+
+typedef struct
+{
+	int first;      /* planes with a smaller distance lie behind all of it */
+	unsigned width; /* this many from there on may cut it */
+	float p1, p2;   /* the present part of the move */
+	float extent;
+} cmaxis_t;
+
+typedef struct
+{
+	int direction; /* offset in int [6] (x, y, z, -x, -y, -z) of an axial
+	                  plane at a whole distance, CM_OTHER else */
+	int dist;      /* as in cmnode_t */
+} cmside_t;
+
+typedef struct
+{
+	int contents;
+	int checkcount;            /* to avoid repeated testings */
+	short box[6];              /* see CM_BrushMissed */
+	int numsides;
+	const cbrushside_t *sides; /* for the plane and the surface that were hit */
+	cmside_t side[1];          /* numsides of them */
+} cmbrush_t;
+
+#define CM_OTHER ((int)(6 * sizeof(int)))
+#define CM_OTHER_AXIS ((int)(3 * sizeof(cmaxis_t)))
+#define CM_AXIS(axes, node) ((const cmaxis_t *)((const byte *)(axes) + (node)->axis))
+#define CM_PLANE(offset) ((const cplane_t *)((const byte *)map_planes + (offset)))
+
+/* A leaf as a child: its address, the sign, and 1 if it holds nothing. */
+#define CM_LEAF(ref) ((const cleaf_t *)((ref) & (INTPTR_MAX - 1)))
+#define CM_NOTHING(ref) (((ref) < 0) && ((ref) & 1))
+
+/* Whole numbers are used up to here: whoever is a unit away from a plane is
+   clear of it, whatever the errors of the exact look; those of CM_DEPTH parts
+   after one another add up to less than half a unit. */
+#define CM_RANGE 32768
+
+/* Parts of a move, or subtrees, that are waiting. With more than this the
+   functions call themselves. */
+#ifndef CM_DEPTH
+#define CM_DEPTH 64
+#endif
 
 static byte *cmod_base;
 static byte map_visibility[MAX_MAP_VISIBILITY];
@@ -80,6 +149,8 @@ static cbrush_t *box_brush;
 static cleaf_t *box_leaf;
 static cleaf_t	map_leafs[MAX_MAP_LEAFS];
 static cmodel_t map_cmodels[MAX_MAP_MODELS];
+static cmbrush_t **tree_leafbrushes;
+static cmnode_t *tree_nodes; /* NULL without a map */
 static cnode_t	map_nodes[MAX_MAP_NODES+6]; /* extra for box hull */
 static cplane_t *box_planes;
 static cplane_t map_planes[MAX_MAP_PLANES+12]; /* extra for box hull */
@@ -90,10 +161,6 @@ static int box_headnode;
 static int checkcount;
 static int emptyleaf, solidleaf;
 static int floodvalid;
-static float *leaf_mins, *leaf_maxs;
-static int leaf_count, leaf_maxcount;
-static int *leaf_list;
-static int leaf_topnode;
 static int numareaportals;
 static int numareas = 1;
 static int numbrushes;
@@ -107,16 +174,21 @@ static int numnodes;
 static int numplanes;
 int numtexinfo;
 static int numvisibility;
-static int trace_contents;
 mapsurface_t map_surfaces[MAX_MAP_TEXINFO];
 static mapsurface_t nullsurface;
 static qboolean portalopen[MAX_MAP_AREAPORTALS];
-static qboolean trace_ispoint; /* optimized case */
-static trace_t trace_trace;
 static unsigned short map_leafbrushes[MAX_MAP_LEAFBRUSHES];
-static vec3_t trace_start, trace_end;
-static vec3_t trace_mins, trace_maxs;
-static vec3_t trace_extents;
+
+/* The present move */
+static struct
+{
+	cmaxis_t axis[4];
+	int inside[6];     /* sides from this distance on have all of it behind them */
+	int lo[3], hi[3];  /* whole numbers around the space it needs */
+	const float *start, *end;
+	const float *mins, *maxs;
+	int contents;
+} move;
 
 #ifndef DEDICATED_ONLY
 int		c_pointcontents;
@@ -274,44 +346,51 @@ CM_ReadPortalState(fileHandle_t f)
 	FloodAreaConnections();
 }
 
+static inline intptr_t
+CM_Ref(int num)
+{
+	const cleaf_t *leaf;
+
+	if (num >= 0)
+	{
+		return (intptr_t)&tree_nodes[num];
+	}
+
+	leaf = &map_leafs[-1 - num];
+
+	return INTPTR_MIN | (intptr_t)leaf | !leaf->contents;
+}
+
 /*
  * Returns true if any leaf under headnode has a cluster that
  * is potentially visible
  */
-qboolean
-CM_HeadnodeVisible(int nodenum, const byte *visbits)
+static qboolean
+CM_RefVisible(intptr_t ref, const byte *visbits)
 {
-	const cnode_t *node;
+	int cluster;
 
-	if (nodenum < 0)
+	while (ref >= 0)
 	{
-		int leafnum1;
-		int cluster;
+		const cmnode_t *node = (const cmnode_t *)ref;
 
-		leafnum1 = -1 - nodenum;
-		cluster = map_leafs[leafnum1].cluster;
-
-		if (cluster == -1)
-		{
-			return false;
-		}
-
-		if (visbits[cluster >> 3] & (1 << (cluster & 7)))
+		if (CM_RefVisible(node->child[1], visbits))
 		{
 			return true;
 		}
 
-		return false;
+		ref = node->child[0];
 	}
 
-	node = &map_nodes[nodenum];
+	cluster = CM_LEAF(ref)->cluster;
 
-	if (CM_HeadnodeVisible(node->children[0], visbits))
-	{
-		return true;
-	}
+	return (cluster != -1) && (visbits[cluster >> 3] & (1 << (cluster & 7)));
+}
 
-	return CM_HeadnodeVisible(node->children[1], visbits);
+qboolean
+CM_HeadnodeVisible(int nodenum, const byte *visbits)
+{
+	return CM_RefVisible(CM_Ref(nodenum), visbits);
 }
 
 /*
@@ -475,105 +554,36 @@ CM_BrushInBounds(const cbrush_t *brush, const float *mins, const float *maxs)
 /*
  * openfpga: brush boxes. For every map brush the box of its axial planes,
  * rounded outwards to whole units (-32768..32767 when unknown). A move whose
- * swept box stays more than CM_BRUSH_MARGIN clear of it along one axis has
- * both ends in front of that axial side by more than DIST_EPSILON, so
- * CM_ClipBoxToBrush (entering at a fraction >= 1, or not at all) and
- * CM_TestBoxInBrush leave the trace as it is: the clip is skipped.
+ * swept box stays a unit clear of it along one axis has both ends in front of
+ * that axial side by more than DIST_EPSILON, so CM_ClipBoxToBrush (entering
+ * at a fraction >= 1, or not at all) and CM_TestBoxInBrush leave the trace as
+ * it is: the clip is skipped.
  */
-#define CM_BRUSH_MARGIN 0.25f
-#define CM_BRUSH_LIMIT 16000.0f /* moves beyond are clipped normally */
-static short (*map_brushboxes)[6];
-static int map_numbrushboxes;
-/* whole-unit limits of the current move: a brush whose box ends below
-   trace_reject_lo[j] or starts above trace_reject_hi[j] is missed */
-static int trace_reject_lo[3], trace_reject_hi[3];
-
 static void
-CM_MakeBrushBoxes(void)
+CM_BrushBox(const cbrush_t *brush, short *box)
 {
-	int i, j;
-	size_t first = numbrushsides + 6; /* after the box hull's sides */
-	size_t need = (numbrushes * sizeof(*map_brushboxes) +
-			sizeof(map_brushsides[0]) - 1) / sizeof(map_brushsides[0]);
-
-	/* kept in the spare tail of map_brushsides: no memory of its own */
-	map_brushboxes = NULL;
-	map_numbrushboxes = 0;
-
-	if ((numbrushes < 1) || (first + need > MAX_MAP_BRUSHSIDES))
-	{
-		return;
-	}
-
-	map_brushboxes = (short (*)[6])(void *)&map_brushsides[first];
-	map_numbrushboxes = numbrushes;
-
-	for (i = 0; i < numbrushes; i++)
-	{
-		float lo[3], hi[3];
-		short *box = map_brushboxes[i];
-		qboolean ok = map_brushes[i].numsides &&
-			CM_BrushAxialBox(&map_brushes[i], lo, hi);
-
-		for (j = 0; j < 3 && ok; j++)
-		{
-			ok = (lo[j] >= -30000.0f) && (hi[j] <= 30000.0f);
-		}
-
-		for (j = 0; j < 3; j++)
-		{
-			box[j] = ok ? (short)floorf(lo[j]) : -32768;
-			box[3 + j] = ok ? (short)ceilf(hi[j]) : 32767;
-		}
-	}
-}
-
-/* Set the swept box of the current trace: [lo, hi] holds every position of
-   the moving box. */
-static void
-CM_SetSweptBox(const float *lo, const float *hi)
-{
+	float lo[3], hi[3];
 	int j;
+	qboolean ok = (brush != box_brush) && CM_BrushAxialBox(brush, lo, hi);
+
+	for (j = 0; j < 3 && ok; j++)
+	{
+		ok = (lo[j] >= -30000.0f) && (hi[j] <= 30000.0f);
+	}
 
 	for (j = 0; j < 3; j++)
 	{
-		if (!(lo[j] >= -CM_BRUSH_LIMIT) || !(hi[j] <= CM_BRUSH_LIMIT))
-		{
-			break;
-		}
-
-		/* whole units at or below x and y (x, y > -65536; rounding up
-		   by under 0.01 is covered by the margin): box_hi < floor(x)
-		   implies box_hi < x, box_lo > floor(y) implies box_lo > y */
-		trace_reject_lo[j] = (int)(lo[j] - CM_BRUSH_MARGIN + 65536.0f) - 65536;
-		trace_reject_hi[j] = (int)(hi[j] + CM_BRUSH_MARGIN + 65536.0f) - 65536;
-	}
-
-	if (j < 3)
-	{
-		for (j = 0; j < 3; j++)
-		{
-			trace_reject_lo[j] = -65536; /* nothing is missed */
-			trace_reject_hi[j] = 65536;
-		}
+		box[j] = ok ? (short)floorf(lo[j]) : -32768;
+		box[3 + j] = ok ? (short)ceilf(hi[j]) : 32767;
 	}
 }
 
 static inline qboolean
-CM_BrushMissed(int brushnum)
+CM_BrushMissed(const short *box)
 {
-	const short *box;
-
-	if (brushnum >= map_numbrushboxes)
-	{
-		return false;
-	}
-
-	box = map_brushboxes[brushnum];
-
-	return (box[3] < trace_reject_lo[0]) || (box[0] > trace_reject_hi[0]) ||
-		(box[4] < trace_reject_lo[1]) || (box[1] > trace_reject_hi[1]) ||
-		(box[5] < trace_reject_lo[2]) || (box[2] > trace_reject_hi[2]);
+	return (box[3] < move.lo[0]) || (box[0] > move.hi[0]) ||
+		(box[4] < move.lo[1]) || (box[1] > move.hi[1]) ||
+		(box[5] < move.lo[2]) || (box[2] > move.hi[2]);
 }
 
 static qboolean
@@ -638,6 +648,271 @@ CM_ModelIsTight(const cmodel_t *model)
 	return (i > 0) && (i < numcmodels) && map_cmodel_tight[i];
 }
 
+static inline qboolean
+CM_Whole(float dist)
+{
+	return (fabsf(dist) <= 30000.0f) && ((float)(int)dist == dist);
+}
+
+/* The size of a brush in the tree; without one, only its size is found. */
+static size_t
+CM_BuildBrush(cmbrush_t *out, const cbrush_t *brush)
+{
+	const cbrushside_t *side = &map_brushsides[brush->firstbrushside];
+	unsigned i;
+
+	for (i = 0; out && (i < brush->numsides); i++)
+	{
+		const cplane_t *p = side[i].plane;
+		cmside_t *s = &out->side[i];
+		int j;
+
+		s->direction = CM_OTHER;
+		s->dist = (const byte *)p - (const byte *)map_planes;
+
+		for (j = 0; j < 3; j++)
+		{
+			if (((p->normal[j] == 1) || (p->normal[j] == -1)) &&
+				(p->normal[(j + 1) % 3] == 0) &&
+				(p->normal[(j + 2) % 3] == 0) && CM_Whole(p->dist))
+			{
+				s->direction = ((p->normal[j] < 0) ? j + 3 : j) * sizeof(int);
+				s->dist = (int)p->dist;
+			}
+		}
+	}
+
+	if (out)
+	{
+		/* without sides it is never clipped */
+		out->contents = brush->numsides ? brush->contents : 0;
+		out->checkcount = 0;
+		out->numsides = brush->numsides;
+		out->sides = side;
+		CM_BrushBox(brush, out->box);
+	}
+
+	/* whole halves of a cache line */
+	return (offsetof(cmbrush_t, side) + brush->numsides * sizeof(cmside_t) +
+			31) & ~(size_t)31;
+}
+
+/*
+ * The tree lies in the unused rest of map_planes, which has room for it with
+ * every map of the game; if not, in memory of its own.
+ */
+static void CM_ForgetPlaces(void);
+
+static void
+CM_BuildTree(void)
+{
+	static void *extra;
+	size_t need, room;
+	byte *mem;
+	int i;
+
+	need = 63 + (numnodes + 6) * sizeof(cmnode_t) +
+		(numleafbrushes + 1) * sizeof(cmbrush_t *) + 31;
+
+	for (i = 0; i <= numbrushes; i++)
+	{
+		need += CM_BuildBrush(NULL, &map_brushes[i]);
+	}
+
+	free(extra);
+	extra = NULL;
+	mem = (byte *)&map_planes[numplanes + 12];
+	room = (byte *)&map_planes[MAX_MAP_PLANES + 12] - mem;
+
+	if (need > room)
+	{
+		mem = extra = malloc(need);
+
+		if (!mem)
+		{
+			Com_Error(ERR_DROP, "%s: out of memory", __func__);
+		}
+	}
+
+	tree_nodes = (cmnode_t *)(((uintptr_t)mem + 63) & ~(uintptr_t)63);
+
+	for (i = 0; i < numnodes + 6; i++)
+	{
+		const cnode_t *in = &map_nodes[i];
+		cmnode_t *out = &tree_nodes[i];
+
+		if ((in->plane->type < 3) && CM_Whole(in->plane->dist))
+		{
+			out->dist = (int)in->plane->dist;
+			out->axis = in->plane->type * sizeof(cmaxis_t);
+		}
+		else
+		{
+			out->dist = (const byte *)in->plane - (const byte *)map_planes;
+			out->axis = CM_OTHER_AXIS;
+		}
+
+		out->child[0] = CM_Ref(in->children[1]);
+		out->child[1] = CM_Ref(in->children[0]);
+	}
+
+	tree_leafbrushes = (cmbrush_t **)&tree_nodes[numnodes + 6];
+	mem = (byte *)(((uintptr_t)&tree_leafbrushes[numleafbrushes + 1] + 31) &
+			~(uintptr_t)31);
+
+	/* first where each brush is, by its number, ... */
+	for (i = 0; i <= numbrushes; i++)
+	{
+		map_brushes[i].offset = mem - (byte *)tree_nodes;
+		mem += CM_BuildBrush((cmbrush_t *)mem, &map_brushes[i]);
+	}
+
+	/* ... then the lists of the leafs */
+	for (i = 0; i <= numleafbrushes; i++)
+	{
+		tree_leafbrushes[i] = (cmbrush_t *)((byte *)tree_nodes +
+				map_brushes[map_leafbrushes[i]].offset);
+	}
+
+	/* planes of the last kind always get the exact look */
+	move.axis[3].first = INT_MIN;
+	move.axis[3].width = UINT_MAX;
+
+	CM_ForgetPlaces();
+}
+
+/*
+ * Moves, boxes and points come in groups at the same place: the steps of a
+ * monster, the player's own move. For the last few places the node is kept
+ * down to which everything there takes the same way.
+ */
+#define CM_PLACES 4
+#define CM_PLACE_BORDER 48
+#define CM_PLACE_SIZE 512
+
+static struct cmplace_s
+{
+	int lo[3], hi[3];
+	intptr_t ref;
+} places[CM_PLACES];
+
+static void
+CM_ForgetPlaces(void)
+{
+	int i;
+
+	for (i = 0; i < CM_PLACES; i++)
+	{
+		places[i].lo[0] = INT_MAX;
+	}
+}
+
+static __attribute__((noinline)) intptr_t
+CM_NewPlace(const int *first, const int *last)
+{
+	static int next;
+	struct cmplace_s *p;
+	intptr_t ref = (intptr_t)tree_nodes;
+	int i;
+
+	for (i = 0; i < 3; i++)
+	{
+		if ((first[i] < -CM_RANGE) || (last[i] > CM_RANGE) ||
+			(last[i] - first[i] > CM_PLACE_SIZE))
+		{
+			return ref; /* large ones do not come far */
+		}
+	}
+
+	next = (next + 1) % CM_PLACES;
+	p = &places[next];
+
+	for (i = 0; i < 3; i++)
+	{
+		p->lo[i] = first[i] - CM_PLACE_BORDER;
+		p->hi[i] = last[i] + CM_PLACE_BORDER;
+	}
+
+	while (ref >= 0)
+	{
+		const cmnode_t *node = (const cmnode_t *)ref;
+
+		if (node->axis != CM_OTHER_AXIS)
+		{
+			int axis = (unsigned)node->axis / sizeof(cmaxis_t);
+
+			if (node->dist < p->lo[axis])
+			{
+				ref = node->child[1];
+			}
+			else if (node->dist >= p->hi[axis])
+			{
+				ref = node->child[0];
+			}
+			else
+			{
+				break;
+			}
+		}
+		else
+		{
+			const cplane_t *plane = CM_PLANE(node->dist);
+			float near_dist = -plane->dist, far_dist = -plane->dist;
+
+			for (i = 0; i < 3; i++)
+			{
+				float a = plane->normal[i] * (p->lo[i] - 1);
+				float b = plane->normal[i] * p->hi[i];
+
+				near_dist += (a < b) ? a : b;
+				far_dist += (a < b) ? b : a;
+			}
+
+			if (near_dist >= 1)
+			{
+				ref = node->child[1];
+			}
+			else if (far_dist <= -1)
+			{
+				ref = node->child[0];
+			}
+			else
+			{
+				break;
+			}
+		}
+	}
+
+	p->ref = ref;
+
+	return ref;
+}
+
+/* Where to start in the tree of the world for something that takes planes
+   from last on as behind, planes below first as in front. */
+static inline intptr_t
+CM_Place(int first0, int last0, int first1, int last1, int first2, int last2)
+{
+	const struct cmplace_s *p;
+
+	for (p = places; p < places + CM_PLACES; p++)
+	{
+		if ((first0 >= p->lo[0]) && (last0 <= p->hi[0]) &&
+			(first1 >= p->lo[1]) && (last1 <= p->hi[1]) &&
+			(first2 >= p->lo[2]) && (last2 <= p->hi[2]))
+		{
+			return p->ref;
+		}
+	}
+
+	{
+		int first[3] = { first0, first1, first2 };
+		int last[3] = { last0, last1, last2 };
+
+		return CM_NewPlace(first, last);
+	}
+}
+
 /*
  * To keep everything totally uniform, bounding boxes are turned into
  * small BSP trees instead of being compared directly.
@@ -645,52 +920,89 @@ CM_ModelIsTight(const cmodel_t *model)
 int
 CM_HeadnodeForBox(vec3_t mins, vec3_t maxs)
 {
-	box_planes[0].dist = maxs[0];
-	box_planes[1].dist = -maxs[0];
-	box_planes[2].dist = mins[0];
-	box_planes[3].dist = -mins[0];
-	box_planes[4].dist = maxs[1];
-	box_planes[5].dist = -maxs[1];
-	box_planes[6].dist = mins[1];
-	box_planes[7].dist = -mins[1];
-	box_planes[8].dist = maxs[2];
-	box_planes[9].dist = -maxs[2];
-	box_planes[10].dist = mins[2];
-	box_planes[11].dist = -mins[2];
+	cplane_t *plane = box_planes;
+	cmnode_t *node;
+	cmside_t *side;
+	int i;
+
+	if (!tree_nodes) /* map not loaded */
+	{
+		return 0;
+	}
+
+	node = &tree_nodes[box_headnode];
+	side = tree_leafbrushes[numleafbrushes]->side;
+
+	/* the planes maxs[0], mins[0], maxs[1] and so on, each with its opposite;
+	   the sides of the box use them and the opposites by turns */
+	for (i = 0; i < 6; i++, plane += 2, node++, side++)
+	{
+		float dist = (i & 1) ? mins[i >> 1] : maxs[i >> 1];
+
+		plane[0].dist = dist;
+		plane[1].dist = -dist;
+
+		if (CM_Whole(dist))
+		{
+			node->dist = (int)dist;
+			node->axis = (i >> 1) * sizeof(cmaxis_t);
+			side->dist = (i & 1) ? -(int)dist : (int)dist;
+			side->direction = ((i >> 1) + ((i & 1) ? 3 : 0)) * sizeof(int);
+		}
+		else
+		{
+			node->dist = (const byte *)&plane[0] - (const byte *)map_planes;
+			node->axis = CM_OTHER_AXIS;
+			side->dist = (const byte *)&plane[i & 1] - (const byte *)map_planes;
+			side->direction = CM_OTHER;
+		}
+	}
 
 	return box_headnode;
 }
 
-static int
-CM_PointLeafnum_r(const vec3_t p, int num)
+/* The leaf in which a point lies */
+static inline const cleaf_t *
+CM_PointLeaf(const vec3_t p, int num)
 {
-	float d;
-	cnode_t *node;
-	cplane_t *plane;
+	cmaxis_t axis[4];
+	int x = (int)(Q_FloorToInt(p[0]) + 1u);
+	int y = (int)(Q_FloorToInt(p[1]) + 1u);
+	int z = (int)(Q_FloorToInt(p[2]) + 1u);
+	intptr_t ref = num ? CM_Ref(num) : CM_Place(x, x, y, y, z, z);
 
-	while (num >= 0)
+	axis[0].first = x;
+	axis[1].first = y;
+	axis[2].first = z;
+	axis[3].first = INT_MIN;
+	axis[0].width = axis[1].width = axis[2].width = 0;
+	axis[3].width = UINT_MAX;
+
+	while (ref >= 0)
 	{
-		node = map_nodes + num;
-		plane = node->plane;
+		const cmnode_t *node = (const cmnode_t *)ref;
+		const cmaxis_t *a = CM_AXIS(axis, node);
+		int dist = node->dist, first = a->first;
 
-		if (plane->type < 3)
+		if ((unsigned)dist - (unsigned)first >= a->width)
 		{
-			d = p[plane->type] - plane->dist;
+			ref = node->child[dist < first];
 		}
-
 		else
 		{
-			d = DotProduct(plane->normal, p) - plane->dist;
-		}
+			const cplane_t *plane = CM_PLANE(dist);
+			float d;
 
-		if (d < 0)
-		{
-			num = node->children[1];
-		}
+			if (plane->type < 3)
+			{
+				d = p[plane->type] - plane->dist;
+			}
+			else
+			{
+				d = DotProduct(plane->normal, p) - plane->dist;
+			}
 
-		else
-		{
-			num = node->children[0];
+			ref = node->child[!(d < 0)];
 		}
 	}
 
@@ -698,113 +1010,198 @@ CM_PointLeafnum_r(const vec3_t p, int num)
 	c_pointcontents++; /* optimize counter */
 #endif
 
-	return -1 - num;
+	return CM_LEAF(ref);
 }
 
 int
 CM_PointLeafnum(const vec3_t p)
 {
-	if (!numplanes)
+	if (!tree_nodes)
 	{
 		return 0; /* sound may call this without map loaded */
 	}
 
-	return CM_PointLeafnum_r(p, 0);
+	return CM_PointLeaf(p, 0) - map_leafs;
 }
 
 /*
- * Fills in a list of all the leafs touched
+ * Finds the leafs that a box touches, in the order of the tree
  */
-static void
-CM_BoxLeafnums_r(int nodenum)
+typedef struct
 {
-	while (1)
-	{
-		cplane_t *plane;
-		cnode_t *node;
-		int s;
+	cmaxis_t axis[4];
+	const float *mins, *maxs;
+	int *list; /* offsets in map_leafs */
+	int count, maxcount;
+	int skip;  /* 1: leave out leafs that hold nothing */
+	int plain; /* mins <= maxs */
+	const cmnode_t *top; /* the first node with the box on both sides */
+} cmleafs_t;
 
-		if (nodenum < 0)
+static void
+CM_WalkBox(cmleafs_t *w, intptr_t ref)
+{
+	intptr_t waiting[CM_DEPTH];
+	int depth = 0;
+
+	for ( ; ; )
+	{
+		while (ref >= 0)
 		{
-			if (leaf_count >= leaf_maxcount)
+			const cmnode_t *node = (const cmnode_t *)ref;
+			const cmaxis_t *a = CM_AXIS(w->axis, node);
+			int dist = node->dist, first = a->first;
+
+			if ((unsigned)dist - (unsigned)first >= a->width)
 			{
-				return;
+				ref = node->child[dist < first];
+				continue;
 			}
 
-			leaf_list[leaf_count++] = -1 - nodenum;
+			if (node->axis == CM_OTHER_AXIS)
+			{
+				const cplane_t *plane = CM_PLANE(dist);
+				int s;
+
+				if (w->plain && (plane->type >= 3))
+				{
+					/* BoxOnPlaneSide: the corners by the signs of the normal,
+					   that is, the larger and the smaller products */
+					const float *normal = plane->normal;
+					float a0 = normal[0] * w->mins[0], b0 = normal[0] * w->maxs[0];
+					float a1 = normal[1] * w->mins[1], b1 = normal[1] * w->maxs[1];
+					float a2 = normal[2] * w->mins[2], b2 = normal[2] * w->maxs[2];
+					float d = plane->dist;
+
+					s = (fmaxf(a0, b0) + fmaxf(a1, b1) + fmaxf(a2, b2) >= d) |
+						(fminf(a0, b0) + fminf(a1, b1) + fminf(a2, b2) < d) << 1;
+				}
+				else
+				{
+					s = BoxOnPlaneSide(w->mins, w->maxs, plane);
+				}
+
+				if ((s == 1) || (s == 2))
+				{
+					ref = node->child[s & 1];
+					continue;
+				}
+			}
+
+			/* go down both */
+			if (!w->top)
+			{
+				w->top = node;
+			}
+
+			if (depth == CM_DEPTH)
+			{
+				CM_WalkBox(w, node->child[1]);
+				ref = node->child[0];
+				continue;
+			}
+
+			waiting[depth++] = node->child[0];
+			ref = node->child[1];
+		}
+
+		if (w->count >= w->maxcount)
+		{
 			return;
 		}
 
-		node = &map_nodes[nodenum];
-		plane = node->plane;
-		s = BOX_ON_PLANE_SIDE(leaf_mins, leaf_maxs, plane);
+		w->count++;
 
-		if (s == 1)
+		if (!(ref & w->skip))
 		{
-			nodenum = node->children[0];
+			*w->list++ = (const byte *)CM_LEAF(ref) - (const byte *)map_leafs;
 		}
 
-		else if (s == 2)
+		if (!depth)
 		{
-			nodenum = node->children[1];
+			return;
 		}
 
-		else
-		{
-			/* go down both */
-			if (leaf_topnode == -1)
-			{
-				leaf_topnode = nodenum;
-			}
-
-			CM_BoxLeafnums_r(node->children[0]);
-			nodenum = node->children[1];
-		}
+		ref = waiting[--depth];
 	}
 }
 
+/* Returns the number of leafs in the list. */
 static int
-CM_BoxLeafnums_headnode(vec3_t mins, vec3_t maxs, int *list,
-		int listsize, int headnode, int *topnode)
+CM_BoxLeafs(cmleafs_t *w, const vec3_t mins, const vec3_t maxs,
+		int *list, int listsize, int skip, int headnode)
 {
-	leaf_list = list;
-	leaf_count = 0;
-	leaf_maxcount = listsize;
-	leaf_mins = mins;
-	leaf_maxs = maxs;
+	int i, first[3], last[3];
 
-	leaf_topnode = -1;
+	w->top = NULL;
 
-	CM_BoxLeafnums_r(headnode);
-
-	if (topnode)
+	if (!tree_nodes) /* map not loaded */
 	{
-		*topnode = leaf_topnode;
+		return 0;
 	}
 
-	return leaf_count;
+	w->mins = mins;
+	w->maxs = maxs;
+	w->list = list;
+	w->count = 0;
+	w->maxcount = listsize;
+	w->skip = skip;
+	w->plain = 1;
+
+	for (i = 0; i < 3; i++)
+	{
+		/* BOX_ON_PLANE_SIDE: in front of a plane at dist <= mins, else
+		   behind it at dist >= maxs */
+		int a = (int)(Q_FloorToInt(mins[i]) + 1u), b = Q_CeilToInt(maxs[i]);
+
+		b = (b > a) ? b : a;
+		first[i] = a;
+		last[i] = b;
+		w->axis[i].first = a;
+		w->axis[i].width = (unsigned)b - (unsigned)a;
+		w->plain &= mins[i] <= maxs[i];
+	}
+
+	w->axis[3].first = INT_MIN;
+	w->axis[3].width = UINT_MAX;
+
+	CM_WalkBox(w, (headnode || !w->plain) ? CM_Ref(headnode) :
+			CM_Place(first[0], last[0], first[1], last[1], first[2], last[2]));
+
+	return w->list - list;
 }
 
 int
 CM_BoxLeafnums(vec3_t mins, vec3_t maxs, int *list, int listsize, int *topnode)
 {
-	return CM_BoxLeafnums_headnode(mins, maxs, list,
-			listsize, map_cmodels[0].headnode, topnode);
+	cmleafs_t walk;
+	int i, count;
+
+	count = CM_BoxLeafs(&walk, mins, maxs, list, listsize, 0,
+			map_cmodels[0].headnode);
+
+	for (i = 0; i < count; i++)
+	{
+		list[i] = (unsigned)list[i] / sizeof(cleaf_t);
+	}
+
+	if (topnode)
+	{
+		*topnode = walk.top ? (int)(walk.top - tree_nodes) : -1;
+	}
+
+	return count;
 }
 
 int
 CM_PointContents(const vec3_t p, int headnode)
 {
-	int l;
-
-	if (!numnodes) /* map not loaded */
+	if (!tree_nodes) /* map not loaded */
 	{
 		return 0;
 	}
 
-	l = CM_PointLeafnum_r(p, headnode);
-
-	return map_leafs[l].contents;
+	return CM_PointLeaf(p, headnode)->contents;
 }
 
 /*
@@ -818,7 +1215,11 @@ CM_TransformedPointContents(const vec3_t p, int headnode,
 	vec3_t p_l;
 	vec3_t temp;
 	vec3_t forward, right, up;
-	int l;
+
+	if (!tree_nodes) /* map not loaded */
+	{
+		return 0;
+	}
 
 	/* subtract origin offset */
 	VectorSubtract(p, origin, p_l);
@@ -835,97 +1236,99 @@ CM_TransformedPointContents(const vec3_t p, int headnode,
 		p_l[2] = DotProduct(temp, up);
 	}
 
-	l = CM_PointLeafnum_r(p_l, headnode);
-
-	return map_leafs[l].contents;
+	return CM_PointLeaf(p_l, headnode)->contents;
 }
 
-static void
-CM_ClipBoxToBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
-		vec3_t p2, trace_t *trace, const cbrush_t *brush)
+/*
+ * The distances of both ends of the move from a side that is not known to
+ * have them behind it. The plane is pushed out apropriately for mins/maxs.
+ */
+static inline void
+CM_SideDistances(const cmside_t *side, float *d1, float *d2)
 {
-	int i, j;
-	cplane_t *plane, *clipplane;
 	float dist;
-	float enterfrac, leavefrac;
-	vec3_t ofs;
-	float d1, d2;
-	qboolean getout, startout;
-	float f;
-	cbrushside_t *side, *leadside;
 
-	enterfrac = -1;
-	leavefrac = 1;
-	clipplane = NULL;
-
-	if (!brush->numsides)
+	if (side->direction < 3 * (int)sizeof(int))
 	{
-		return;
+		int j = side->direction / sizeof(int);
+
+		dist = (float)side->dist - move.mins[j];
+		*d1 = move.start[j] - dist;
+		*d2 = move.end[j] - dist;
 	}
+	else if (side->direction < CM_OTHER)
+	{
+		int j = side->direction / sizeof(int) - 3;
+
+		dist = (float)side->dist + move.maxs[j];
+		*d1 = -move.start[j] - dist;
+		*d2 = -move.end[j] - dist;
+	}
+	else
+	{
+		const cplane_t *plane = CM_PLANE(side->dist);
+		vec3_t ofs;
+		int j;
+
+		for (j = 0; j < 3; j++)
+		{
+			ofs[j] = (plane->normal[j] < 0) ? move.maxs[j] : move.mins[j];
+		}
+
+		dist = plane->dist - DotProduct(ofs, plane->normal);
+		*d1 = DotProduct(move.start, plane->normal) - dist;
+		*d2 = DotProduct(move.end, plane->normal) - dist;
+	}
+}
+
+static inline qboolean
+CM_BehindSide(const cmside_t *side)
+{
+	return (side->direction < CM_OTHER) && (side->dist >=
+			*(const int *)((const byte *)move.inside + side->direction));
+}
+
+static inline void
+CM_ClipBoxToBrush(trace_t *trace, const cmbrush_t *brush)
+{
+	const cmside_t *side = brush->side, *end = side + brush->numsides;
+	const cmside_t *lead = NULL;
+	qboolean getout = false, startout = false;
+	float enterfrac = -1, leavefrac = 1;
 
 #ifndef DEDICATED_ONLY
 	c_brush_traces++;
 #endif
 
-	getout = false;
-	startout = false;
-	leadside = NULL;
-
-	for (i = 0; i < brush->numsides; i++)
+	for ( ; side < end; side++)
 	{
-		side = &map_brushsides[brush->firstbrushside + i];
-		plane = side->plane;
+		float d1, d2, f;
 
-		if (!trace_ispoint)
+		if (CM_BehindSide(side))
 		{
-			/* general box case
-			   push the plane out
-			   apropriately for mins/maxs */
-			for (j = 0; j < 3; j++)
-			{
-				if (plane->normal[j] < 0)
-				{
-					ofs[j] = maxs[j];
-				}
+			continue;
+		}
 
-				else
-				{
-					ofs[j] = mins[j];
-				}
+		CM_SideDistances(side, &d1, &d2);
+
+		if (d1 > 0)
+		{
+			/* if completely in front of face, no intersection */
+			if (d2 >= d1)
+			{
+				return;
 			}
 
-			dist = DotProduct(ofs, plane->normal);
-			dist = plane->dist - dist;
+			startout = true;
 		}
-
-		else
+		else if (!(d2 > 0))
 		{
-			/* special point case */
-			dist = plane->dist;
+			continue;
 		}
-
-		d1 = DotProduct(p1, plane->normal) - dist;
-		d2 = DotProduct(p2, plane->normal) - dist;
 
 		if (d2 > 0)
 		{
 			getout = true; /* endpoint is not in solid */
-		}
-
-		if (d1 > 0)
-		{
-			startout = true;
-		}
-
-		/* if completely in front of face, no intersection */
-		if ((d1 > 0) && (d2 >= d1))
-		{
-			return;
-		}
-
-		if ((d1 <= 0) && (d2 <= 0))
-		{
-			continue;
 		}
 
 		/* crosses face */
@@ -937,11 +1340,9 @@ CM_ClipBoxToBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
 			if (f > enterfrac)
 			{
 				enterfrac = f;
-				clipplane = plane;
-				leadside = side;
+				lead = side;
 			}
 		}
-
 		else
 		{
 			/* leave */
@@ -967,70 +1368,38 @@ CM_ClipBoxToBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
 		return;
 	}
 
-	if (enterfrac < leavefrac)
+	if ((enterfrac < leavefrac) && (enterfrac > -1) &&
+		(enterfrac < trace->fraction))
 	{
-		if ((enterfrac > -1) && (enterfrac < trace->fraction))
+		const cbrushside_t *hit = &brush->sides[lead - brush->side];
+
+		if (enterfrac < 0)
 		{
-			if (enterfrac < 0)
-			{
-				enterfrac = 0;
-			}
-
-			if (clipplane == NULL)
-			{
-				Com_Error(ERR_FATAL, "%s: clipplane was NULL!\n", __func__);
-				return;
-			}
-
-			trace->fraction = enterfrac;
-			trace->plane = *clipplane;
-			trace->surface = &(leadside->surface->c);
-			trace->contents = brush->contents;
+			enterfrac = 0;
 		}
+
+		trace->fraction = enterfrac;
+		trace->plane = *hit->plane;
+		trace->surface = &(hit->surface->c);
+		trace->contents = brush->contents;
 	}
 }
 
-static void
-CM_TestBoxInBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
-		trace_t *trace, const cbrush_t *brush)
+static inline void
+CM_TestBoxInBrush(trace_t *trace, const cmbrush_t *brush)
 {
-	int i, j;
-	cplane_t *plane;
-	vec3_t ofs;
-	cbrushside_t *side;
+	const cmside_t *side = brush->side, *end = side + brush->numsides;
 
-	if (!brush->numsides)
+	for ( ; side < end; side++)
 	{
-		return;
-	}
+		float d1, d2;
 
-	for (i = 0; i < brush->numsides; i++)
-	{
-		float d1, dist;
-
-		side = &map_brushsides[brush->firstbrushside + i];
-		plane = side->plane;
-
-		/* general box case
-		   push the plane out
-		   apropriately for mins/maxs */
-		for (j = 0; j < 3; j++)
+		if (CM_BehindSide(side))
 		{
-			if (plane->normal[j] < 0)
-			{
-				ofs[j] = maxs[j];
-			}
-
-			else
-			{
-				ofs[j] = mins[j];
-			}
+			continue;
 		}
 
-		dist = DotProduct(ofs, plane->normal);
-		dist = plane->dist - dist;
-
-		d1 = DotProduct(p1, plane->normal) - dist;
+		CM_SideDistances(side, &d1, &d2);
 
 		/* if completely in front of face, no intersection */
 		if (d1 > 0)
@@ -1045,240 +1414,446 @@ CM_TestBoxInBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
 	trace->contents = brush->contents;
 }
 
-static void
-CM_TraceToLeaf(int leafnum)
+/* The brushes of a leaf: true if one blocks the move at its start. */
+static inline qboolean
+CM_BrushesInLeaf(trace_t *trace, const cleaf_t *leaf, qboolean test)
 {
-	const cleaf_t *leaf;
-	int k;
+	cmbrush_t **b, **end;
 
-	leaf = &map_leafs[leafnum];
-
-	if (!(leaf->contents & trace_contents))
+	if (!(leaf->contents & move.contents))
 	{
-		return;
+		return false;
 	}
 
-	/* trace line against all brushes in the leaf */
-	for (k = 0; k < leaf->numleafbrushes; k++)
+	b = &tree_leafbrushes[leaf->firstleafbrush];
+	end = b + leaf->numleafbrushes;
+
+	for ( ; b < end; b++)
 	{
-		int brushnum;
-		cbrush_t *b;
+		cmbrush_t *brush = *b;
 
-		brushnum = map_leafbrushes[leaf->firstleafbrush + k];
-		b = &map_brushes[brushnum];
-
-		if (b->checkcount == checkcount)
+		if (brush->checkcount == checkcount)
 		{
 			continue; /* already checked this brush in another leaf */
 		}
 
-		b->checkcount = checkcount;
+		brush->checkcount = checkcount;
 
-		if (!(b->contents & trace_contents))
+		if (!(brush->contents & move.contents) || CM_BrushMissed(brush->box))
 		{
 			continue;
 		}
 
-		if (CM_BrushMissed(brushnum))
+		if (test)
 		{
-			continue;
+			CM_TestBoxInBrush(trace, brush);
 		}
-
-		CM_ClipBoxToBrush(trace_mins, trace_maxs, trace_start,
-				trace_end, &trace_trace, b);
-
-		if (!trace_trace.fraction)
-		{
-			return;
-		}
-	}
-}
-
-static void
-CM_TestInLeaf(int leafnum)
-{
-	const cleaf_t *leaf;
-	int k;
-
-	leaf = &map_leafs[leafnum];
-
-	if (!(leaf->contents & trace_contents))
-	{
-		return;
-	}
-
-	/* trace line against all brushes in the leaf */
-	for (k = 0; k < leaf->numleafbrushes; k++)
-	{
-		int brushnum;
-		cbrush_t *b;
-
-		brushnum = map_leafbrushes[leaf->firstleafbrush + k];
-		b = &map_brushes[brushnum];
-
-		if (b->checkcount == checkcount)
-		{
-			continue; /* already checked this brush in another leaf */
-		}
-
-		b->checkcount = checkcount;
-
-		if (!(b->contents & trace_contents))
-		{
-			continue;
-		}
-
-		if (CM_BrushMissed(brushnum))
-		{
-			continue;
-		}
-
-		CM_TestBoxInBrush(trace_mins, trace_maxs, trace_start, &trace_trace, b);
-
-		if (!trace_trace.fraction)
-		{
-			return;
-		}
-	}
-}
-
-static void
-CM_RecursiveHullCheck(int num, float p1f, float p2f, const vec3_t p1, const vec3_t p2)
-{
-	cnode_t *node;
-	cplane_t *plane;
-	float t1, t2, offset;
-	float frac, frac2;
-	float idist;
-	int i;
-	vec3_t mid;
-	int side;
-	float midf;
-
-	if (trace_trace.fraction <= p1f)
-	{
-		return; /* already hit something nearer */
-	}
-
-	/* if < 0, we are in a leaf node */
-	if (num < 0)
-	{
-		CM_TraceToLeaf(-1 - num);
-		return;
-	}
-
-	/* find the point distances to the seperating plane
-	   and the offset for the size of the box */
-	node = map_nodes + num;
-	plane = node->plane;
-
-	if (plane->type < 3)
-	{
-		t1 = p1[plane->type] - plane->dist;
-		t2 = p2[plane->type] - plane->dist;
-		offset = trace_extents[plane->type];
-	}
-
-	else
-	{
-		t1 = DotProduct(plane->normal, p1) - plane->dist;
-		t2 = DotProduct(plane->normal, p2) - plane->dist;
-
-		if (trace_ispoint)
-		{
-			offset = 0;
-		}
-
 		else
 		{
-			offset = (float)fabs(trace_extents[0] * plane->normal[0]) +
-					 (float)fabs(trace_extents[1] * plane->normal[1]) +
-					 (float)fabs(trace_extents[2] * plane->normal[2]);
+			CM_ClipBoxToBrush(trace, brush);
+		}
+
+		if (!trace->fraction)
+		{
+			return true;
 		}
 	}
 
-	/* see which sides we need to consider */
-	if ((t1 >= offset) && (t2 >= offset))
-	{
-		CM_RecursiveHullCheck(node->children[0], p1f, p2f, p1, p2);
-		return;
-	}
-
-	if ((t1 < -offset) && (t2 < -offset))
-	{
-		CM_RecursiveHullCheck(node->children[1], p1f, p2f, p1, p2);
-		return;
-	}
-
-	/* put the crosspoint DIST_EPSILON pixels on the near side */
-	if (t1 < t2)
-	{
-		idist = 1.0f / (t1 - t2);
-		side = 1;
-		frac2 = (t1 + offset + DIST_EPSILON) * idist;
-		frac = (t1 - offset + DIST_EPSILON) * idist;
-	}
-
-	else if (t1 > t2)
-	{
-		idist = 1.0 / (t1 - t2);
-		side = 0;
-		frac2 = (t1 - offset - DIST_EPSILON) * idist;
-		frac = (t1 + offset + DIST_EPSILON) * idist;
-	}
-
-	else
-	{
-		side = 0;
-		frac = 1;
-		frac2 = 0;
-	}
-
-	/* move up to the node */
-	if (frac < 0)
-	{
-		frac = 0;
-	}
-
-	if (frac > 1)
-	{
-		frac = 1;
-	}
-
-	midf = p1f + (p2f - p1f) * frac;
-
-	for (i = 0; i < 3; i++)
-	{
-		mid[i] = p1[i] + frac * (p2[i] - p1[i]);
-	}
-
-	CM_RecursiveHullCheck(node->children[side], p1f, midf, p1, mid);
-
-	/* go past the node */
-	if (frac2 < 0)
-	{
-		frac2 = 0;
-	}
-
-	if (frac2 > 1)
-	{
-		frac2 = 1;
-	}
-
-	midf = p1f + (p2f - p1f) * frac2;
-
-	for (i = 0; i < 3; i++)
-	{
-		mid[i] = p1[i] + frac2 * (p2[i] - p1[i]);
-	}
-
-	CM_RecursiveHullCheck(node->children[side ^ 1], midf, p2f, mid, p2);
+	return false;
 }
 
-trace_t
-CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs,
-		int headnode, int brushmask)
+/*
+ * Moves the box through the tree: first what lies on the near side of each
+ * plane, then what lies on the far side. The present part of the move, from
+ * p1f to p2f, is in move.axis.
+ */
+static void CM_HullCheckDeep(trace_t *trace, intptr_t ref, float p1f, float p2f);
+
+static inline __attribute__((always_inline)) void
+CM_HullCheck(trace_t *trace, intptr_t ref, float p1f, float p2f)
 {
+	struct
+	{
+		intptr_t ref;
+		float p1f, p2f;
+		vec3_t p1, p2;
+	} waiting[CM_DEPTH + 1], *top = waiting;
+	cmaxis_t *const a = move.axis;
+	int i;
+
+	for ( ; ; )
+	{
+		while (ref >= 0)
+		{
+			const cmnode_t *node = (const cmnode_t *)ref;
+			const cmaxis_t *axis = CM_AXIS(a, node);
+			int whole = node->dist, first = axis->first;
+			float t1, t2, offset, frac, frac2;
+			intptr_t near_ref, far_ref;
+
+			if (__builtin_expect((unsigned)whole - (unsigned)first >= axis->width, 1))
+			{
+				ref = node->child[whole < first];
+				continue;
+			}
+
+			/* find the point distances to the seperating plane
+			   and the offset for the size of the box */
+			if (node->axis != CM_OTHER_AXIS)
+			{
+				t1 = axis->p1 - (float)whole;
+				t2 = axis->p2 - (float)whole;
+				offset = axis->extent;
+			}
+			else
+			{
+				const cplane_t *plane = CM_PLANE(whole);
+				const float *normal = plane->normal;
+
+				if (plane->type < 3)
+				{
+					t1 = a[plane->type].p1 - plane->dist;
+					t2 = a[plane->type].p2 - plane->dist;
+					offset = a[plane->type].extent;
+				}
+				else
+				{
+					t1 = normal[0] * a[0].p1 + normal[1] * a[1].p1 +
+						normal[2] * a[2].p1 - plane->dist;
+					t2 = normal[0] * a[0].p2 + normal[1] * a[1].p2 +
+						normal[2] * a[2].p2 - plane->dist;
+					offset = fabsf(a[0].extent * normal[0]) +
+						fabsf(a[1].extent * normal[1]) +
+						fabsf(a[2].extent * normal[2]);
+				}
+			}
+
+			/* see which sides we need to consider */
+			if ((t1 >= offset) && (t2 >= offset))
+			{
+				ref = node->child[1];
+				continue;
+			}
+
+			if ((t1 < -offset) && (t2 < -offset))
+			{
+				ref = node->child[0];
+				continue;
+			}
+
+			i = !(t1 < t2);
+			near_ref = node->child[i];
+			far_ref = node->child[i ^ 1];
+
+			if (CM_NOTHING(far_ref) && (near_ref < 0))
+			{
+				ref = near_ref;
+				break;
+			}
+
+			if (fmaxf(fabsf(t1), fabsf(t2) + 2 * DIST_EPSILON) <= offset)
+			{
+				/* the plane cuts the box all along the move: what follows
+				   would give 1 and 0 */
+				frac = 1;
+				frac2 = 0;
+			}
+
+			/* put the crosspoint DIST_EPSILON pixels on the near side */
+			else if (t1 < t2)
+			{
+				float idist = 1.0f / (t1 - t2);
+
+				frac2 = (t1 + offset + DIST_EPSILON) * idist;
+				frac = (t1 - offset + DIST_EPSILON) * idist;
+			}
+			else if (t1 > t2)
+			{
+				float idist = 1.0f / (t1 - t2);
+
+				frac2 = (t1 - offset - DIST_EPSILON) * idist;
+				frac = (t1 + offset + DIST_EPSILON) * idist;
+			}
+			else
+			{
+				frac = 1;
+				frac2 = 0;
+			}
+
+			if (!CM_NOTHING(far_ref))
+			{
+				/* past the node, once the near side is done */
+				float midf;
+
+				if (frac2 < 0)
+				{
+					frac2 = 0;
+				}
+
+				if (frac2 > 1)
+				{
+					frac2 = 1;
+				}
+
+				midf = p1f + (p2f - p1f) * frac2;
+
+				if (CM_NOTHING(near_ref))
+				{
+					ref = near_ref;
+
+					if (trace->fraction <= midf)
+					{
+						break; /* already hit something nearer */
+					}
+
+					ref = far_ref;
+					p1f = midf;
+
+					if (ref < 0)
+					{
+						break;
+					}
+
+					if (frac2 != 0)
+					{
+						for (i = 0; i < 3; i++)
+						{
+							a[i].p1 = a[i].p1 + frac2 * (a[i].p2 - a[i].p1);
+						}
+					}
+
+					continue;
+				}
+
+				top->ref = far_ref;
+				top->p1f = midf;
+				top->p2f = p2f;
+
+				if (far_ref >= 0)
+				{
+					for (i = 0; i < 3; i++)
+					{
+						top->p1[i] = a[i].p1 + frac2 * (a[i].p2 - a[i].p1);
+						top->p2[i] = a[i].p2;
+					}
+				}
+
+				top++;
+			}
+
+			/* move up to the node */
+			ref = near_ref;
+
+			if (ref < 0)
+			{
+				break;
+			}
+
+			if (frac < 0)
+			{
+				frac = 0;
+			}
+
+			if (frac > 1)
+			{
+				frac = 1;
+			}
+
+			p2f = p1f + (p2f - p1f) * frac;
+
+			for (i = 0; i < 3; i++)
+			{
+				a[i].p2 = a[i].p1 + frac * (a[i].p2 - a[i].p1);
+			}
+
+			if (top == waiting + CM_DEPTH + 1)
+			{
+				CM_HullCheckDeep(trace, ref, p1f, p2f);
+				ref = INTPTR_MIN | 1; /* done */
+			}
+		}
+
+		if (!CM_NOTHING(ref) && CM_BrushesInLeaf(trace, CM_LEAF(ref), false))
+		{
+			return; /* everything else lies behind */
+		}
+
+		do
+		{
+			if (top == waiting)
+			{
+				return;
+			}
+
+			top--;
+		}
+		while (trace->fraction <= top->p1f); /* already hit something nearer */
+
+		ref = top->ref;
+		p1f = top->p1f;
+		p2f = top->p2f;
+
+		if (ref >= 0)
+		{
+			for (i = 0; i < 3; i++)
+			{
+				a[i].p1 = top->p1[i];
+				a[i].p2 = top->p2[i];
+			}
+		}
+	}
+}
+
+static __attribute__((noinline)) void
+CM_HullCheckDeep(trace_t *trace, intptr_t ref, float p1f, float p2f)
+{
+	CM_HullCheck(trace, ref, p1f, p2f);
+}
+
+/*
+ * Whole numbers around the space that the move needs, see CM_RANGE; returns
+ * where to start in the tree: for the world, at the last node that takes all
+ * of it the same way.
+ *
+ * Everything is read before anything is written: the vectors might be the
+ * move's for all that the compiler knows.
+ */
+static inline __attribute__((always_inline)) intptr_t
+CM_SetMove(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs,
+		qboolean world)
+{
+	float s0 = start[0], s1 = start[1], s2 = start[2];
+	float e0 = end[0], e1 = end[1], e2 = end[2];
+	float m0 = mins[0], m1 = mins[1], m2 = mins[2];
+	float n0 = maxs[0], n1 = maxs[1], n2 = maxs[2];
+	float a0 = s0 < e0 ? s0 : e0, b0 = s0 < e0 ? e0 : s0;
+	float a1 = s1 < e1 ? s1 : e1, b1 = s1 < e1 ? e1 : s1;
+	float a2 = s2 < e2 ? s2 : e2, b2 = s2 < e2 ? e2 : s2;
+	float x0 = -m0 > n0 ? -m0 : n0;
+	float x1 = -m1 > n1 ? -m1 : n1;
+	float x2 = -m2 > n2 ? -m2 : n2;
+	float f0 = a0 - x0, f1 = a1 - x1, f2 = a2 - x2;
+	float g0 = b0 + x0, g1 = b1 + x1, g2 = b2 + x2;
+	float h0 = a0 + m0, h1 = a1 + m1, h2 = a2 + m2;
+	float i0 = b0 + n0, i1 = b1 + n1, i2 = b2 + n2;
+	float j0 = b0 + m0, j1 = b1 + m1, j2 = b2 + m2;
+	float k0 = a0 + n0, k1 = a1 + n1, k2 = a2 + n2;
+	unsigned first0 = Q_FloorToInt(f0), first1 = Q_FloorToInt(f1), first2 = Q_FloorToInt(f2);
+	unsigned last0 = Q_CeilToInt(g0), last1 = Q_CeilToInt(g1), last2 = Q_CeilToInt(g2);
+	unsigned lo0 = Q_FloorToInt(h0), lo1 = Q_FloorToInt(h1), lo2 = Q_FloorToInt(h2);
+	unsigned hi0 = Q_CeilToInt(i0), hi1 = Q_CeilToInt(i1), hi2 = Q_CeilToInt(i2);
+	unsigned in0 = Q_CeilToInt(j0), in1 = Q_CeilToInt(j1), in2 = Q_CeilToInt(j2);
+	unsigned in3 = Q_FloorToInt(k0), in4 = Q_FloorToInt(k1), in5 = Q_FloorToInt(k2);
+	int far;
+
+	move.start = start;
+	move.end = end;
+	move.mins = mins;
+	move.maxs = maxs;
+
+	last0++;
+	last1++;
+	last2++;
+
+	move.axis[0].first = first0;
+	move.axis[0].width = last0 - first0;
+	move.axis[0].p1 = s0;
+	move.axis[0].p2 = e0;
+	move.axis[0].extent = x0;
+	move.axis[1].first = first1;
+	move.axis[1].width = last1 - first1;
+	move.axis[1].p1 = s1;
+	move.axis[1].p2 = e1;
+	move.axis[1].extent = x1;
+	move.axis[2].first = first2;
+	move.axis[2].width = last2 - first2;
+	move.axis[2].p1 = s2;
+	move.axis[2].p2 = e2;
+	move.axis[2].extent = x2;
+
+	move.lo[0] = lo0;
+	move.lo[1] = lo1;
+	move.lo[2] = lo2;
+	move.hi[0] = hi0;
+	move.hi[1] = hi1;
+	move.hi[2] = hi2;
+	move.inside[0] = in0 + 1;
+	move.inside[1] = in1 + 1;
+	move.inside[2] = in2 + 1;
+	move.inside[3] = 1 - in3;
+	move.inside[4] = 1 - in4;
+	move.inside[5] = 1 - in5;
+
+	/* negative: far away, or the box is inside out */
+	far = (first0 + CM_RANGE) | (first1 + CM_RANGE) | (first2 + CM_RANGE) |
+		(CM_RANGE - last0) | (CM_RANGE - last1) | (CM_RANGE - last2) |
+		(hi0 - lo0) | (hi1 - lo1) | (hi2 - lo2) |
+		(last0 - first0) | (last1 - first1) | (last2 - first2);
+
+	if (__builtin_expect((far < 0) || !(x0 >= 0) || !(x1 >= 0) || !(x2 >= 0), 0))
+	{
+		int i;
+
+		/* look at everything */
+		for (i = 0; i < 3; i++)
+		{
+			move.axis[i].first = INT_MIN;
+			move.axis[i].width = UINT_MAX;
+			move.lo[i] = INT_MIN;
+			move.hi[i] = INT_MAX;
+			move.inside[i] = move.inside[i + 3] = INT_MAX;
+		}
+
+		return (intptr_t)tree_nodes;
+	}
+
+	return world ? CM_Place(first0, last0, first1, last1, first2, last2) :
+		(intptr_t)tree_nodes;
+}
+
+/* The box at one place: is it in a brush? */
+static __attribute__((noinline)) void
+CM_TestPosition(trace_t *trace, int headnode)
+{
+	int leafs[1024];
+	cmleafs_t walk;
+	vec3_t c1, c2;
+	int i, numleafs;
+
+	VectorAdd(move.start, move.mins, c1);
+	VectorAdd(move.start, move.maxs, c2);
+
+	for (i = 0; i < 3; i++)
+	{
+		c1[i] -= 1;
+		c2[i] += 1;
+	}
+
+	numleafs = CM_BoxLeafs(&walk, c1, c2, leafs, 1024, 1, headnode);
+
+	for (i = 0; i < numleafs; i++)
+	{
+		if (CM_BrushesInLeaf(trace, (const cleaf_t *)
+					((const byte *)map_leafs + leafs[i]), true))
+		{
+			break; /* all solid */
+		}
+	}
+
+	VectorCopy(move.start, trace->endpos);
+}
+
+/*
+ * openfpga: writes the result to where it is wanted. It must not be the
+ * place of one of the vectors.
+ */
+void
+CM_BoxTraceTo(trace_t *trace, const vec3_t start, const vec3_t end,
+		const vec3_t mins, const vec3_t maxs, int headnode, int brushmask)
+{
+	qboolean position;
+	intptr_t ref;
+
 	checkcount++; /* for multi-check avoidance */
 
 #ifndef DEDICATED_ONLY
@@ -1286,110 +1861,56 @@ CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_
 #endif
 
 	/* fill in a default trace */
-	memset(&trace_trace, 0, sizeof(trace_trace));
-	trace_trace.fraction = 1;
-	trace_trace.surface = &(nullsurface.c);
+	memset(trace, 0, sizeof(*trace));
+	trace->fraction = 1;
+	trace->surface = &(nullsurface.c);
 
-	if (!numnodes)  /* map not loaded */
+	if (!tree_nodes)  /* map not loaded */
 	{
-		return trace_trace;
+		return;
 	}
 
-	trace_contents = brushmask;
-	VectorCopy(start, trace_start);
-	VectorCopy(end, trace_end);
-	VectorCopy(mins, trace_mins);
-	VectorCopy(maxs, trace_maxs);
+	move.contents = brushmask;
+	position = (start[0] == end[0]) && (start[1] == end[1]) && (start[2] == end[2]);
+	ref = CM_SetMove(start, end, mins, maxs, !headnode && !position);
 
 	/* check for position test special case */
-	if ((start[0] == end[0]) && (start[1] == end[1]) && (start[2] == end[2]))
+	if (position)
 	{
-		int leafs[1024];
-		int i, numleafs;
-		vec3_t c1, c2;
-		int topnode;
-
-		VectorAdd(start, mins, c1);
-		VectorAdd(start, maxs, c2);
-
-		CM_SetSweptBox(c1, c2);
-
-		for (i = 0; i < 3; i++)
-		{
-			c1[i] -= 1;
-			c2[i] += 1;
-		}
-
-		numleafs = CM_BoxLeafnums_headnode(c1, c2, leafs, 1024,
-				headnode, &topnode);
-
-		for (i = 0; i < numleafs; i++)
-		{
-			CM_TestInLeaf(leafs[i]);
-
-			if (trace_trace.allsolid)
-			{
-				break;
-			}
-		}
-
-		VectorCopy(start, trace_trace.endpos);
-		return trace_trace;
-	}
-
-	/* check for point special case */
-	if ((mins[0] == 0) && (mins[1] == 0) && (mins[2] == 0) &&
-		(maxs[0] == 0) && (maxs[1] == 0) && (maxs[2] == 0))
-	{
-		trace_ispoint = true;
-		VectorClear(trace_extents);
-	}
-
-	else
-	{
-		trace_ispoint = false;
-		trace_extents[0] = -mins[0] > maxs[0] ? -mins[0] : maxs[0];
-		trace_extents[1] = -mins[1] > maxs[1] ? -mins[1] : maxs[1];
-		trace_extents[2] = -mins[2] > maxs[2] ? -mins[2] : maxs[2];
-	}
-
-	/* openfpga: the box swept by the move, for CM_BrushMissed */
-	{
-		vec3_t lo, hi;
-		int i;
-
-		for (i = 0; i < 3; i++)
-		{
-			float a = start[i] < end[i] ? start[i] : end[i];
-			float b = start[i] < end[i] ? end[i] : start[i];
-
-			lo[i] = a + mins[i];
-			hi[i] = b + maxs[i];
-		}
-
-		CM_SetSweptBox(lo, hi);
+		CM_TestPosition(trace, headnode);
+		return;
 	}
 
 	/* general sweeping through world */
-	CM_RecursiveHullCheck(headnode, 0, 1, start, end);
+	CM_HullCheck(trace, headnode ? CM_Ref(headnode) : ref, 0, 1);
 
-	if (trace_trace.fraction == 1)
 	{
-		VectorCopy(end, trace_trace.endpos);
-	}
+		float s0 = start[0], s1 = start[1], s2 = start[2];
+		float e0 = end[0], e1 = end[1], e2 = end[2];
+		float fraction = trace->fraction;
 
-	else
-	{
-		int i;
-
-		for (i = 0; i < 3; i++)
+		if (fraction != 1)
 		{
-			trace_trace.endpos[i] = start[i] + trace_trace.fraction *
-									(end[i] - start[i]);
+			e0 = s0 + fraction * (e0 - s0);
+			e1 = s1 + fraction * (e1 - s1);
+			e2 = s2 + fraction * (e2 - s2);
 		}
-	}
 
-	return trace_trace;
+		trace->endpos[0] = e0;
+		trace->endpos[1] = e1;
+		trace->endpos[2] = e2;
+	}
+}
+
+trace_t
+CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs,
+		int headnode, int brushmask)
+{
+	trace_t trace;
+
+	CM_BoxTraceTo(&trace, start, end, mins, maxs, headnode, brushmask);
+
+	return trace;
 }
 
 /*
@@ -1439,7 +1960,7 @@ CM_TransformedBoxTrace(const vec3_t start, const vec3_t end,
 	}
 
 	/* sweep the box through the model */
-	trace = CM_BoxTrace(start_l, end_l, mins, maxs, headnode, brushmask);
+	CM_BoxTraceTo(&trace, start_l, end_l, mins, maxs, headnode, brushmask);
 
 	if (rotated && (trace.fraction != 1.0))
 	{
@@ -2024,8 +2545,7 @@ CM_LoadMap(const char *name, qboolean clientload, unsigned *checksum)
 	numentitychars = 0;
 	map_entitystring[0] = 0;
 	map_name[0] = 0;
-	map_brushboxes = NULL; /* openfpga: rebuilt once the map is in */
-	map_numbrushboxes = 0;
+	tree_nodes = NULL; /* openfpga: rebuilt once the map is in */
 	memset(map_cmodel_tight, 0, sizeof(map_cmodel_tight));
 
 	if (!name[0])
@@ -2082,7 +2602,7 @@ CM_LoadMap(const char *name, qboolean clientload, unsigned *checksum)
 
 	CM_InitBoxHull();
 	CM_FindTightModels();
-	CM_MakeBrushBoxes();
+	CM_BuildTree();
 
 	memset(portalopen, 0, sizeof(portalopen));
 	FloodAreaConnections();

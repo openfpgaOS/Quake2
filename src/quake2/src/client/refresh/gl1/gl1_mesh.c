@@ -48,7 +48,7 @@ extern vec3_t lightspot;
 
 extern unsigned char minlight[256];
 
-static void
+void
 R_AliasVectors(const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up)
 {
 	/* Items and most actors only turn around the vertical axis. Avoid the
@@ -240,6 +240,13 @@ R_DrawAliasFrameLerp(entity_t *currententity, const model_t *model, dmdl_t *pali
 	{
 		static of_alias_pose_t pose; /* read by R_ApplyGLBuffer */
 		pose.front = (const uint8_t *)v; pose.back = (const uint8_t *)ov;
+		pose.num_normals = 0;
+		if (model->of_alias->normal_first)
+		{
+			const unsigned *first = &model->of_alias->normal_first[currententity->frame];
+			pose.normals = model->of_alias->normals + first[0];
+			pose.num_normals = first[1] - first[0];
+		}
 		VectorCopy(move, pose.move);
 		VectorCopy(frontv, pose.frontv);
 		VectorCopy(backv, pose.backv);

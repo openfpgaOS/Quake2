@@ -641,6 +641,8 @@ int CM_PointContents(const vec3_t p, int headnode);
 int CM_TransformedPointContents(const vec3_t p, int headnode,
 		vec3_t origin, vec3_t angles);
 
+void CM_BoxTraceTo(trace_t *trace, const vec3_t start, const vec3_t end,
+		const vec3_t mins, const vec3_t maxs, int headnode, int brushmask);
 trace_t CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins,
 		const vec3_t maxs, int headnode, int brushmask);
 trace_t CM_TransformedBoxTrace(const vec3_t start, const vec3_t end,

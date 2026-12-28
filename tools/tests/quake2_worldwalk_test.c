@@ -1,7 +1,8 @@
-/* The walk through the world without recursion (R_WalkWorld, R_MarkLeaves)
- * against the recursion it replaces, on random trees: the same surfaces in the
- * same order with the same lights, and a surface that is called inside a side
- * of the view (the tag for the backend) really is. */
+/* The walks through the world without recursion (R_WalkCompact with its tables,
+ * R_WalkWorld for the maps and views it leaves alone; R_MarkLeaves) against the
+ * recursion they replace, on random trees: the same surfaces in the same order
+ * with the same lights, and a surface that is called inside a side of the view
+ * (the tag for the backend) really is. */
 #include "../../src/quake2/src/client/refresh/gl1/gl1_surf.c"
 #include <assert.h>
 #include <stdarg.h>
@@ -19,8 +20,11 @@ gllightmapstate_t gl_lms;
 refdef_t r_newrefdef;
 model_t *r_worldmodel;
 cplane_t frustum[4];
-static cvar_t showtris, cull_cv = {.value = 1}, novis, lockpvs;
+static cvar_t showtris, cull_cv = {.value = 1}, novis, lockpvs, blendorder;
 cvar_t *gl_showtris = &showtris, *r_cull = &cull_cv, *r_novis = &novis, *r_lockpvs = &lockpvs;
+
+static cvar_t *Blendorder(const char *name, const char *value, int flags) { (void)value; (void)flags; assert(!strcmp(name, "of_blendorder")); return &blendorder; }
+refimport_t ri = {.Cvar_Get = Blendorder};
 
 void *Hunk_Alloc(int bytes) { void *p = calloc(1, bytes); assert(p); return p; }
 void Com_Error(int code, const char *fmt, ...) { (void)code; (void)fmt; abort(); }
@@ -49,6 +53,9 @@ static mleaf_t *leafs;
 static msurface_t *marksurfaces[MARKS];
 static float corner[SURFACES][CORNERS][3];
 static int numnodes, numleafs, numsurfaces, nummarks, numplanes;
+static int clustered;	/* every leaf that is not solid has a cluster */
+static int tidy;	/* leafs show what a map compiler gives them: surfaces above that look to their side */
+static int path_side[400];
 static byte pvs[2][(LEAFS + 7) / 8 + 4];
 static msurface_t *sky[SURFACES];
 static int skies;
@@ -76,7 +83,17 @@ static int Make(const float lo[3], const float hi[3], int depth, int chain, int 
 		leaf->area = Random(16);
 		for (int k = 0; k < 3; k++) { leaf->minmaxs[k] = (short)lo[k]; leaf->minmaxs[k + 3] = (short)hi[k]; }
 		leaf->firstmarksurface = marksurfaces + nummarks;
-		for (int n = Random(14); n && nummarks < MARKS && numsurfaces; n--)
+		for (int n = Random(14); n && nummarks < MARKS && numsurfaces && tidy && leaf->contents != CONTENTS_SOLID && length; n--)
+		{
+			const int above = length - 1 - Random(length < 8 ? length : 8);
+			const dnode_t *node = &disk[path[above]];
+			if (!node->numfaces) continue;
+			msurface_t *s = &surfaces[node->firstface + Random(node->numfaces)];
+			if (((s->flags & SURF_PLANEBACK) != 0) != path_side[above]) continue;
+			marksurfaces[nummarks++] = s;
+			leaf->nummarksurfaces++;
+		}
+		for (int n = Random(14); n && nummarks < MARKS && numsurfaces && !tidy; n--)
 		{
 			/* mostly the surfaces of the nodes above, as in a map */
 			const dnode_t *node = &disk[length && Random(5) ? path[length - 1 - Random(length < 8 ? length : 8)] : (int)Random(numnodes)];
@@ -163,8 +180,11 @@ static int Make(const float lo[3], const float hi[3], int depth, int chain, int 
 	path[length] = number;
 	int side = Random(2);
 	for (int i = 0; i < 2; i++, side ^= 1)
+	{
+		path_side[length] = side;
 		disk[number].children[side] = Make(box[side][0], box[side][1],
 			chain && i ? 0 : depth - 1, chain, path, length + 1);
+	}
 	return number;
 }
 
@@ -181,9 +201,25 @@ static void Load(int kind)
 	memset(leafs, 0, sizeof(mleaf_t) * LEAFS);
 	numnodes = numleafs = numsurfaces = nummarks = 0; numplanes = NODES;
 	assert(Make(lo, hi, kind == 2 ? 170 : kind ? 40 : 12, kind == 2, path, 0) == 0);
+	if (tidy && Random(2) && numnodes < NODES && numleafs + 2 <= LEAFS && nummarks + 2 <= MARKS && numsurfaces)
+	{
+		/* the tree of a door: not below the root, and its leafs show anything */
+		dnode_t *node = &disk[numnodes];
+		planes[numnodes] = planes[0];
+		*node = disk[0];
+		node->planenum = numnodes++;
+		for (int side = 0; side < 2; side++)
+		{
+			mleaf_t *leaf = &leafs[numleafs];
+			leaf->firstmarksurface = marksurfaces + nummarks;
+			leaf->nummarksurfaces = 1;
+			marksurfaces[nummarks++] = &surfaces[Random(numsurfaces)];
+			node->children[side] = -1 - numleafs++;
+		}
+	}
 	/* never more clusters than leafs */
 	for (int i = 0; i < numleafs; i++)
-		leafs[i].cluster = leafs[i].contents == CONTENTS_SOLID || Random(30) == 0 ? -1 :
+		leafs[i].cluster = leafs[i].contents == CONTENTS_SOLID || (!clustered && Random(30) == 0) ? -1 :
 			(int)Random(numleafs < CLUSTERS ? numleafs : CLUSTERS);
 	lump.filelen = numnodes * sizeof(dnode_t);
 	/* the production loader: children, bounds, containment, parents */
@@ -221,13 +257,17 @@ static void Load(int kind)
 		for (int i = 0; i < numleafs; i++) if (leafs[i].cluster == c) world.of_clusterleafs[n++] = i;
 	}
 	world.of_clusterfirst[world.of_numclusters] = n;
+	if (world.of_walk) { free(world.of_walk); }
+	int open = 0;
+	for (int i = 0; i < numleafs; i++) open += leafs[i].contents != CONTENTS_SOLID;
+	R_ListWalk(&world, open, world.of_numclusters);
 }
 
 /* ---- the original ---- */
 static byte ref_visible_node[NODES], ref_visible_leaf[LEAFS];
 static int ref_mark[SURFACES], ref_bits[SURFACES];
 static msurface_t *ref_drawn[SURFACES], *ref_sky[SURFACES], *ref_alpha[SURFACES];
-static int ref_draws, ref_skies, ref_alphas, deepest;
+static int ref_blended, ref_draws, ref_skies, ref_alphas, deepest;
 
 static void Visible(const mnode_t *node)
 {
@@ -278,7 +318,7 @@ static void Recursion(mnode_t *node, int depth)
 		if (ref_mark[s - surfaces] != r_framecount) continue;
 		if ((s->flags & SURF_PLANEBACK) != (side ? SURF_PLANEBACK : 0)) continue;
 		if (s->of_texflags & SURF_SKY) ref_sky[ref_skies++] = s;
-		else if (s->of_texflags & (SURF_TRANS33 | SURF_TRANS66)) ref_alpha[ref_alphas++] = s;
+		else if ((s->of_texflags & (SURF_TRANS33 | SURF_TRANS66)) && !ref_blended) ref_alpha[ref_alphas++] = s;
 		else ref_drawn[ref_draws++] = s;
 	}
 	Recursion(node->children[!side], depth + 1);
@@ -290,14 +330,20 @@ int main(void)
 	static lightstyle_t styles[MAX_LIGHTSTYLES];
 	static byte areabits[2];
 	unsigned total = 0, tagged[4] = {0}, untagged = 0, lit = 0, chained = 0, longest = 0, unknown = 0;
+	unsigned compact = 0, compact_total = 0, compact_lit = 0, compact_all = 0, trees = 0, still = 0;
 
 	r_worldmodel = &world;
 	r_newrefdef.lightstyles = styles;
 	r_newrefdef.dlights = dlights;
 	for (int i = 0; i < IMAGES; i++) { gltextures[i].registration_sequence = 1; info[i].image = &gltextures[i]; }
-	for (int tree = 0; tree < 60; tree++)
+	for (int tree = 0; tree < 120; tree++)
 	{
+		tidy = tree >= 30;
+		clustered = tree & 1;
 		Load(tree % 3);
+		/* without the right order of the leafs' surfaces it must stay away */
+		assert(tidy || !world.of_walk || nummarks < 20);
+		trees += world.of_walk != NULL;
 		if (tree % 5 == 1) { r_visframecount = 0; of_surfmark = 65520; }
 		for (int frame = 0; frame < 60; frame++)
 		{
@@ -327,6 +373,7 @@ int main(void)
 			if (Random(30) == 0) { frustum[Random(4)].signbits ^= 1; }	/* unexpected: every node is tested */
 			unknown += R_WorldPlaneMask() < 0;
 			cull_cv.value = Random(15) != 0;
+			blendorder.value = frame & 1;
 			/* few visible leafs there: old marks last until the short ones meet them */
 			const int sparse = tree % 5 == 1;
 			novis.value = !sparse && Random(15) == 0;
@@ -334,7 +381,7 @@ int main(void)
 			showtris.value = Random(25) == 0;
 			for (int i = 0; i < 2; i++) areabits[i] = Random(256) | Random(256);
 			r_newrefdef.areabits = Random(3) ? areabits : NULL;
-			for (int i = 0; i < 8; i++) styles[i].white = Random(3);
+			if (Random(3) == 0) for (int i = 0; i < 8; i++) styles[i].white = Random(3);
 			r_newrefdef.num_dlights = Random(3) ? (int)Random(9) : (int)Random(33);
 			for (int i = 0; i < r_newrefdef.num_dlights; i++)
 			{
@@ -367,8 +414,15 @@ int main(void)
 				}
 			}
 			R_MarkLeaves();
-			for (int i = 0; i < world.numnodes; i++) assert((world.nodes[i].visframe == r_visframecount) == ref_visible_node[i]);
-			for (int i = 0; i < numleafs; i++) assert((leafs[i].visframe == r_visframecount) == ref_visible_leaf[i]);
+			const int listed = world.of_walk && world.of_walk->listed == r_visframecount;
+			for (int i = 0; i < numleafs && listed; i++)
+			{
+				const int c = leafs[i].cluster;
+				if (c >= 0) assert((world.of_walk->next[c] == c) == ref_visible_leaf[i]);
+				else assert(of_all_visible || !ref_visible_leaf[i]);
+			}
+			for (int c = 0; c < world.of_numclusters && listed; c++)
+				assert(world.of_walk->next[c] == c || world.of_walk->next[c] == world.of_walk->next[c + 1]);
 
 			/* the walk, as R_DrawWorld starts it */
 			entity_t ent;
@@ -376,11 +430,22 @@ int main(void)
 			memset(gl_lms.lightmap_surfaces, 0, sizeof(gl_lms.lightmap_surfaces));
 			skies = 0; r_alpha_surfaces = NULL;
 			if (++of_surfmark == 0) { memset(world.of_surfmarks, 0, numsurfaces * sizeof(short)); of_surfmark = 1; }
+			const unsigned all_lights = r_newrefdef.num_dlights >= 32 ? ~0u : (1u << r_newrefdef.num_dlights) - 1;
 			R_WorldDrawBegin();
-			R_WalkWorld(&ent, world.nodes, R_WorldPlaneMask(),
-				r_newrefdef.num_dlights >= 32 ? ~0u : (1u << r_newrefdef.num_dlights) - 1);
+			const int done = R_WalkCompact(&ent, all_lights);
+			if (!done)
+			{
+				if (of_nodes_marked != r_visframecount) R_MarkNodes();
+				for (int i = 0; i < world.numnodes; i++) assert((world.nodes[i].visframe == r_visframecount) == ref_visible_node[i]);
+				for (int i = 0; i < numleafs; i++) assert((leafs[i].visframe == r_visframecount) == ref_visible_leaf[i]);
+				R_WalkWorld(&ent, world.nodes, R_WorldPlaneMask(), all_lights);
+			}
+			compact += done;
+			compact_all += done && of_all_visible;
 
 			ref_draws = ref_skies = ref_alphas = 0;
+			/* R_WalkCompact lists the translucent surfaces with the others, if asked to; R_WalkWorld never does */
+			ref_blended = done && blendorder.value != 0;
 			memset(ref_bits, 0, sizeof(ref_bits));
 			for (int i = 0; i < r_newrefdef.num_dlights; i++)
 				R_MarkLights(&dlights[i], (int)(1u << i), world.nodes, r_framecount, MarkSurfaceLights);
@@ -428,11 +493,28 @@ int main(void)
 				chained++;
 			}
 			for (int i = 0; i < MAX_LIGHTMAPS; i++) assert(!chain[i]);
+			/* most of the lightmaps are brought up to date (R_RegenAllLightmaps) */
+			for (int i = 0; i < ref_draws; i++)
+			{
+				msurface_t *s = ref_drawn[i];
+				if (Random(20) == 0) continue;
+				for (int k = 0; k < MAXLIGHTMAPS && s->styles[k] != 255; k++) s->cached_light[k] = styles[s->styles[k]].white;
+				s->dirty_lightmap = s->dlightframe == r_framecount;
+			}
+			if (done)
+			{
+				compact_total += ref_draws;
+				for (int i = 0; i < ref_draws; i++) compact_lit += ref_bits[ref_drawn[i] - surfaces] != 0;
+				for (int i = 0; i < numsurfaces; i++) still += (world.of_walk->faces[i].kind & WALK_STILL) != 0;
+			}
 			total += ref_draws;
 			if ((unsigned)ref_draws > longest) longest = ref_draws;
 		}
 	}
+	printf("tables for %u trees, %u views (%u without a PVS), %u surfaces, %u lit, %u times a lightmap was known to be up to date\n",
+		trees, compact, compact_all, compact_total, compact_lit, still);
 	assert(total > 100000 && deepest > 100 && lit > 1000 && chained > 1000 && unknown > 20);
+	assert(trees > 40 && compact > 2000 && compact_all > 20 && compact_total > 50000 && compact_lit > 1000 && still > 10000);
 	for (int f = 0; f < 4; f++) assert(tagged[f] > total / 50);
 	printf("PASS: %u surfaces in the order of the recursion (up to %u in a picture, %d levels, %u lit), "
 		"inside the left/right/lower/upper side: %u/%u/%u/%u\n", total, longest, deepest, lit,

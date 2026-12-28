@@ -3,6 +3,24 @@
 #include "quake2_texture_test.c"
 #undef main
 
+/* The SDK's 0x4A, its words recorded apart. */
+#include "extracted_sdk_state_type.inc"
+enum { OF_GPU_PARAM_ATTR_PERSP = 1, OF_GPU_PARAM_ATTR_PERSP_Q29 = 3, OF_GPU_PARAM_AXIS_X = 0, OF_GPU_PARAM_RECORD_U16V16_COUNT16 = 0,
+    OF_GPU_PARAM_Z_NONE = 0, OF_GPU_PARAM_Z_WRITE_ZI = 1, OF_GPU_PARAM_Z_TEST_ZI = 2, OF_GPU_PARAM_Z_TEST_WRITE = 3 };
+static uint32_t sdk_words[32];
+static unsigned sdk_states;
+static int _gpu_span_hdr_valid;
+#define GPU_CMD_SET_TRI_STATE 0x4A
+#define _gpu_cmd_header(command, words) (sdk_words[0] = (uint32_t)(command) << 24 | (words))
+#define _gpu_ring_claim() (sdk_words + 1)
+#define _gpu_ring_commit(words) (assert((words) == 17u), sdk_states++)
+#include "extracted_sdk_state.inc"
+#undef _gpu_cmd_header
+#undef _gpu_ring_claim
+#undef _gpu_ring_commit
+static of_gpu_tri_state_t ofq2_tristate_hw;
+uint32_t ofq2_stat_tristate;
+
 static uint32_t ring_words[1024];
 static unsigned reserved_words, committed_words, reservations, commits;
 static int fewer_words;	/* a packet may end before the room it asked for */
@@ -399,9 +417,93 @@ static void test_fetch_and_2d_state(void)
     ofq2_caps = 0;
 }
 
+/* Textures of one byte a texel: status bit 25 with the fragment state and a
+ * fast tier, their place, the palette, and the 0x4A that the SDK cannot send. */
+static void test_indexed_textures(void)
+{
+    for (unsigned k = 0; k < 8; k++)
+    {
+        setup(k & 1 ? 4096 : 0, 4);
+        caps.hw_features = OF_HW_GPU_SPAN | OF_HW_GPU_VERT_TRI | OF_HW_GPU_VCOLOR;
+        GPU_STATUS = (k & 2 ? 1u << 12 : 0) | (k & 4 ? 1u << 25 : 0);
+        assert(OFQ2_Init(640));
+        assert(!!OFQ2_Supports(OFQ2_CAP_PALETTE) == (k == 7));
+    }
+    /* The last one has the capability. 4,096 bytes: 15 pictures of 256 and a rest. */
+    uint32_t picture[64];
+    ofq2_texture_t t[18], none = {0};
+    for (unsigned i = 0; i < 64; i++) picture[i] = i * 0x01030507u;
+    OFQ2_TexCreate(&t[17], picture, 1, 100, 200);
+    for (unsigned i = 0; i < 16; i++)
+    {
+        memset(&t[i], 0, sizeof(t[i]));
+        int made = OFQ2_TexCreateIndexed(&t[i], (const uint8_t *)picture, 16, 16, i & 1);
+        assert(made == (i < 15));
+        if (!made) { assert(!memcmp(&t[i], &none, sizeof(none))); continue; }
+        assert(t[i].flags == (_OF_TEX_FAST | OFQ2_TEX_INDEXED | (i & 1 ? OFQ2_TEX_SECOND : 0)) && t[i].addr == 208 + 256 * i);
+        assert(t[i].width == 16 && t[i].height == 16 && !memcmp(fast_bytes + t[i].addr, picture, 256));
+    }
+    /* 48 bytes are left: too few for 49, enough for 47. */
+    assert(!OFQ2_TexCreateIndexed(&t[15], (const uint8_t *)picture, 7, 7, 0));
+    assert(OFQ2_TexCreateIndexed(&t[15], (const uint8_t *)picture, 1, 47, 0) && t[15].addr == 4048 && !of_texture_budget_free());
+    OFQ2_TexFree(&t[4], 256);
+    assert(OFQ2_TexCreateIndexed(&t[16], (const uint8_t *)picture, 16, 16, 1) && t[16].addr == 208 + 256 * 4 && (t[16].flags & OFQ2_TEX_SECOND));
+    assert(!OFQ2_TexCreateIndexed(NULL, (const uint8_t *)picture, 1, 1, 0) && !OFQ2_TexCreateIndexed(&t[4], NULL, 1, 1, 0));
+    uint16_t colors[256];
+    for (unsigned i = 0; i < 256; i++) colors[i] = (uint16_t)(i * 257u + 3u);
+    for (int palette = 0; palette < 2; palette++)
+    {
+        reset_ring();
+        assert(OFQ2_TexPalette(palette, colors) && commits == 1 && committed_words == 130 && ofq2_pending);
+        assert(ring_words[0] == 0x6d000081u && ring_words[1] == (palette ? 128u : 0u));
+        for (unsigned i = 0; i < 256; i++) assert((uint16_t)(ring_words[2 + i / 2] >> (i & 1 ? 16 : 0)) == colors[i]);
+    }
+    /* The same words as the SDK's, but for the bits of the format. */
+    unsigned random = 99;
+    for (int round = 0; round < 4000; round++)
+    {
+        ofq2_tri_state_t st;
+        unsigned char *raw = (unsigned char *)&st;
+        for (unsigned i = 0; i < sizeof(st); i++) raw[i] = (unsigned char)((random = random * 1103515245u + 12345u) >> 16);
+        st.z_mode &= 3; st.attr_q29 = st.mirror_s = st.mirror_t = st.cd_combine = 0; st.subpix_y &= 1; st.colormap_id = 0;
+        st.tex_format = 0;
+        ofq2_tristate_valid = false;
+        reset_ring(); sdk_states = 0;
+        assert(OFQ2_SetTriState(&st) && sdk_states == 1 && !commits);
+        assert(OFQ2_SetTriState(&st) && sdk_states == 1 && !commits);    /* nothing new */
+        const unsigned formats[3] = {OFQ2_TEX_INDEXED, OFQ2_TEX_INDEXED | OFQ2_TEX_SECOND, 0};
+        for (int f = 0; f < 3; f++)
+        {
+            reset_ring(); sdk_states = 0; _gpu_span_hdr_valid = 1;
+            st.tex_format = (uint8_t)formats[f];
+            assert(OFQ2_SetTriState(&st) && !_gpu_span_hdr_valid);    /* the format alone is something new */
+            if (!formats[f]) { assert(sdk_states == 1 && !commits); break; }
+            assert(commits == 1 && committed_words == 18 && !sdk_states);
+            for (int i = 0; i < 18; i++) assert(ring_words[i] == (i == 7 ? sdk_words[i] | formats[f] << 8 : sdk_words[i]));
+            reset_ring();
+            assert(OFQ2_SetTriState(&st) && !commits && !sdk_states);
+        }
+        /* Another texture at the same place, one byte a texel now. */
+        ofq2_texture_t tex = {.width = st.tex_width, .height = (uint16_t)(st.tex_h_mask + 1u), .addr = st.tex_addr, .flags = _OF_TEX_FAST};
+        ofq2_tristate_cur.tex_w_mask = (uint16_t)(tex.width - 1);
+        reset_ring(); sdk_states = 0;
+        assert(OFQ2_ChangeTriState(&tex, st.z_mode, st.clip_x0, st.clip_x1, st.clip_y0, st.clip_y1) && !commits && !sdk_states);
+        tex.flags |= formats[round & 1];
+        assert(OFQ2_ChangeTriState(&tex, st.z_mode, st.clip_x0, st.clip_x1, st.clip_y0, st.clip_y1) && commits == 1 && !sdk_states);
+        assert(ring_words[7] >> 8 == (((uint32_t)st.subpix_y << 31 | (uint32_t)st.z_mode << 24 | 1u << 12 | formats[round & 1] << 8 | st.flags) >> 8));
+        assert(ofq2_tristate_cur.tex_format == formats[round & 1]);
+        reset_ring();
+        assert(OFQ2_ChangeTriState(&tex, st.z_mode, st.clip_x0, st.clip_x1, st.clip_y0, st.clip_y1) && !commits && !sdk_states);
+    }
+    ofq2_caps = 0; reset_ring();
+    assert(!OFQ2_TexPalette(0, colors) && !OFQ2_TexCreateIndexed(&t[4], (const uint8_t *)picture, 1, 1, 0) && !reservations);
+    puts("PASS: one byte a texel: capability, placement, palettes, 0x4A words as the SDK's");
+}
+
 int main(void)
 {
     test_capabilities();
+    test_indexed_textures();
     test_extension_capabilities();
     test_fan_packets();
     test_clip_packets_unchanged();

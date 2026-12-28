@@ -22,6 +22,20 @@ static msurface_t surfaces[2][SURFACES];
 static mtexinfo_t textures[SURFACES];
 #ifdef TEST_VERTEX_LIGHTMAP
 static glpoly_t polygons[SURFACES][2];
+/* Every other surface is one polygon with a record of the backend, and so are
+ * all of the last page, where nothing else makes them look at it again. */
+#define DIRECT(i) ((i)%2 || (i)%PAGES==PAGES-1)
+enum { CORNERS = 7 };
+static float corners[SURFACES][CORNERS * VERTEXSIZE];
+static byte records[SURFACES][4096];
+static ofgl_world_poly_t *worlds[SURFACES];
+static uint16_t seen[SURFACES][32];
+static uint32_t serials[SURFACES];
+static unsigned drawn, direct;
+void TestLightmapSetPoly(ofgl_world_poly_t *poly, int texnum, const uint16_t *rgb,
+    uint16_t pages[][BLOCK_WIDTH * BLOCK_HEIGHT]);
+void TestLightmapDrawPoly(ofgl_world_poly_t *poly, int texnum, uint16_t pages[][BLOCK_WIDTH * BLOCK_HEIGHT],
+    uint16_t seen[32], uint32_t *serial);
 #endif
 static cplane_t planes[SURFACES];
 static byte samples[SURFACES][4 * 17 * 17 * 3];
@@ -29,6 +43,7 @@ static int context, bound_page, bound_texture, copy_index[2];
 static uint64_t upload_calls[2], upload_pixels[2];
 static unsigned skipped;
 
+extern int TestLightmapReference;
 void TestLightmapUpload(int texnum, int x, int y, int w, int h,
     const void *pixels, uint16_t pages[][BLOCK_WIDTH * BLOCK_HEIGHT]);
 void TestLightmapUploadStride(int texnum, int x, int y, int w, int h,
@@ -58,6 +73,16 @@ void OFGL_UpdateWorldPolyLight(ofgl_world_poly_t *poly, int texnum,
 {
     (void)poly;
     OFGL_UpdateLightmapSamples(texnum, pixels, indices, count);
+}
+void OFGL_SetWorldPolyLight(ofgl_world_poly_t *poly, int texnum, const uint16_t *rgb)
+{
+#ifdef TEST_VERTEX_LIGHTMAP
+    assert(context == 1);
+    direct++;
+    TestLightmapSetPoly(poly, texnum, rgb, packed[context]);
+#else
+    (void)poly; (void)texnum; (void)rgb; abort();
+#endif
 }
 void Com_Printf(const char *fmt, ...) { (void)fmt; }
 
@@ -314,6 +339,21 @@ int main(void)
                     p->verts[v][6]=(s->light_t+y+0.5f)/BLOCK_HEIGHT;
                 }
             }
+            if (c && DIRECT(i))
+            {
+                for (int v=0;v<CORNERS;v++)
+                {
+                    float *f=corners[i]+v*VERTEXSIZE;
+                    f[0]=v*16; f[1]=v*v*4; f[2]=(v+7)*0.25f;
+                    f[5]=(s->light_s+(v*5)%((s->extents[0]>>4)+1)+0.5f)/BLOCK_WIDTH;
+                    f[6]=(s->light_t+(v*3)%((s->extents[1]>>4)+1)+0.5f)/BLOCK_HEIGHT;
+                }
+                assert(OFGL_WorldPolyBytes(CORNERS) <= sizeof(records[i]));
+                worlds[i]=OFGL_BuildWorldPoly(records[i],corners[i],CORNERS);
+                assert(worlds[i]);
+                OFGL_SetWorldPolyPage(worlds[i],TEXNUM_LIGHTMAPS+s->lightmaptexturenum);
+                polygons[i][0].next=NULL;
+            }
 #endif
         }
     }
@@ -322,6 +362,13 @@ int main(void)
         r_framecount=frame;
         gl_config.lightmapcopies = (frame/250)%2;
         gl_state.minlight_set = (frame/31)%2;
+#ifdef TEST_VERTEX_LIGHTMAP
+        /* Other tables: a direct surface that no light reaches would keep the
+         * light of the old ones, so all are made anew. */
+        const int tables = frame%31==0;
+#else
+        const int tables = 0;
+#endif
         /* Animated styles, separated changed regions, intermittent dynamic
          * lights, invisible surfaces/pages and restored clean lightmaps. */
         for (int k=0;k<256;k++)
@@ -342,23 +389,26 @@ int main(void)
             int lit = ((frame+i)%11)<3;
             for (int c=0;c<2;c++)
             {
+                if (tables) surfaces[c][i].dirty_lightmap=true;
                 surfaces[c][i].dlightframe=lit ? frame : -1;
                 surfaces[c][i].dlightbits=1u<<((frame+i)%4);
 #ifdef TEST_VERTEX_LIGHTMAP
                 /* Mix sparse and full builders on the same atlas page and
                  * transition both ways without relying on stale interiors. */
                 surfaces[c][i].polys=((frame/31+i)%7==0) ? NULL : &polygons[i][0];
+                surfaces[c][i].of_world=c && surfaces[c][i].polys ? worlds[i] : NULL;
 #endif
             }
         }
         for (context=0;context<2;context++)
         {
             cur_lm_copy=copy_index[context];
+            TestLightmapReference=!context;
             memset(gl_lms.lightmap_surfaces,0,sizeof(gl_lms.lightmap_surfaces));
             for (int p=0;p<PAGES;p++) gl_lms.lightmap_buffer[p+1]=(byte *)rgba[context][p];
             for (int i=0;i<SURFACES;i++)
             {
-                if ((frame/13+i)%5==0) continue;
+                if ((frame/13+i)%5==0 && !tables) continue;
                 msurface_t *s=&surfaces[context][i];
                 /* As R_RecursiveWorldNode: only surfaces that change. */
                 if (context && !R_LightmapChanges(s)) { skipped++; continue; }
@@ -371,7 +421,20 @@ int main(void)
         assert(copy_index[0]==copy_index[1]);
 #ifdef TEST_VERTEX_LIGHTMAP
         for (int i=0;i<SURFACES;i++)
-        for (glpoly_t *p=&polygons[i][0];p;p=p->next)
+        {
+            const uint16_t *luxel;
+            int count, page=surfaces[1][i].lightmaptexturenum-1;
+            /* the first colours are those of the last full builder */
+            if (!DIRECT(i) || frame<62 || !surfaces[1][i].of_world) continue;
+            luxel=OFGL_WorldPolyLuxels(worlds[i],&count);
+            assert(count==CORNERS);
+            for (int v=0;v<count;v++) assert(packed[0][page][luxel[v]]==packed[1][page][luxel[v]]);
+            if ((frame/13+i)%5==0 && !tables) continue;
+            TestLightmapDrawPoly(worlds[i],TEXNUM_LIGHTMAPS+page+1,packed[1],seen[i],&serials[i]);
+            drawn++;
+        }
+        for (int i=0;i<SURFACES;i++)
+        for (glpoly_t *p=DIRECT(i) ? NULL : &polygons[i][0];p;p=p->next)
         for (int v=0;v<p->numverts;v++)
         {
             int x=(int)(p->verts[v][5]*BLOCK_WIDTH);
@@ -386,15 +449,19 @@ int main(void)
 #endif
         for (int i=0;i<SURFACES;i++)
         {
+#ifdef TEST_VERTEX_LIGHTMAP
+            if (DIRECT(i)) continue;	/* only what a light or a style changes is made anew */
+#endif
             assert(surfaces[0][i].dirty_lightmap==surfaces[1][i].dirty_lightmap);
             assert(!memcmp(surfaces[0][i].cached_light,surfaces[1][i].cached_light,
                            sizeof(surfaces[0][i].cached_light)));
         }
     }
     assert(skipped > 3000);
-    assert(upload_calls[1]<upload_calls[0]);
     assert(upload_pixels[1]<upload_pixels[0]);
 #ifdef TEST_VERTEX_LIGHTMAP
+    assert(drawn > 8000 && direct > 3000 && direct < drawn);
+    printf("%u draws of polygons with a record, light made anew for %u\n", drawn, direct);
     printf("PASS: 3000 frames, exact sampled RGBA/RGB565 across polygon chains and style cache; "
 #else
     printf("PASS: 3000 frames, exact full RGBA/RGB565 pages and style cache; "

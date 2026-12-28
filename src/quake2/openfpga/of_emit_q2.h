@@ -85,8 +85,14 @@ typedef struct ofq2_texture_s {
 	uint16_t height;
 	uint32_t addr;      /* GPU byte address (fast offset or SDRAM GPU addr) */
 	const void *src;
-	uint8_t  flags;
+	uint8_t  flags;     /* the SDK's bits 0 and 1, and OFQ2_TEX_FORMAT */
 } ofq2_texture_t;
+
+/* One byte a texel (OFQ2_CAP_PALETTE), and the second palette instead of the
+ * first: bits 14 and 11 of the 0x4A control word, eight places lower. */
+#define OFQ2_TEX_INDEXED 0x40u
+#define OFQ2_TEX_SECOND  0x08u
+#define OFQ2_TEX_FORMAT  (OFQ2_TEX_INDEXED | OFQ2_TEX_SECOND)
 
 /* Mirror of of_gpu_tri_state_t — sticky per-skin surface state for the
  * hardware vertex-triangle path (CMD_SET_TRI_STATE / CMD_DRAW_VERT_TRI).
@@ -137,6 +143,7 @@ typedef struct ofq2_tri_state_s {
 	uint8_t cd_combine;		/* 1 = clamp(texel*C + D); needs the 22-word 0x4E
 					 * and OFQ2_CAP_COMBINE (absent on standard os30) */
 	uint8_t subpix_y;		/* 1 = vertex y is Q12.4, not an integer scanline */
+	uint8_t tex_format;		/* the texture's flags & OFQ2_TEX_FORMAT */
 } ofq2_tri_state_t;
 
 #define OFQ2_CAP_SPAN             (1u << 0)
@@ -173,6 +180,19 @@ typedef struct ofq2_tri_state_s {
 #define OFQ2_CAP_SHADER           (1u << 24)
 /* 0x60 control bit 6: one colour mixed over every pixel (status bit 22). */
 #define OFQ2_CAP_TINT             (1u << 25)
+/* Vertices without texture coordinates (0x6A, 0x6C), which come from a command
+ * list (0x6B), one 0x5B for several triangles, 0x60 with its first word alone,
+ * and the depth factor of 0x50 (status bit 23). Implies INDEXED_FETCH. */
+#define OFQ2_CAP_BARE             (1u << 26)
+/* A clear with OFQ2_CLEAR_GPU_ONLY takes no time if its rows are whole 64-byte
+ * lines without a gap: up to 15 a row and 255 rows. The cores that can do that
+ * have no bit for it, but they came with bit 22. */
+#define OFQ2_CAP_QUICK_CLEAR      OFQ2_CAP_TINT
+/* The same for 20 lines a row and 511 rows (status bit 24). */
+#define OFQ2_CAP_LARGE_CLEAR      (1u << 27)
+/* Textures of one byte a texel: an entry of a palette of 512 RGB565 colours in
+ * the GPU (0x6D, status bit 25). Here it is two palettes of 256. */
+#define OFQ2_CAP_PALETTE          (1u << 28)
 
 /* Mirror of of_gpu_shader_t (of_gpu_shader.h): per pixel
  *   c = texel (times the vertex colour unless RAW)
@@ -266,6 +286,17 @@ void OFQ2_WideBatchCommit(void);
  * needs OFQ2_CAP_INDEXED_FETCH. */
 uint32_t *OFQ2_WideListBegin(unsigned count);
 void OFQ2_WideListCommit(const uint32_t *list, unsigned words);
+/* The same without texture coordinates (OFQ2_CAP_BARE): the list brings them,
+ * {0x6B000000 | 2 * count, s0, t0, s1, t1, ...}, in front of the triangles.
+ * vertex_words 2: Y << 16 | X, RGB565 << 16 | Z, signed 8.8 object units, for
+ * the slots 0 to count-1 in order. vertex_words 4: the first four words of a
+ * wide vertex. The result is that of the wide vertex. */
+#define OFQ2_TEXCOORDS(count) (0x6b000000u | 2u * (count))
+#define OFQ2_TRIANGLES(count) (0x5b000000u | (count))	/* up to 127 */
+uint32_t *OFQ2_BareListBegin(unsigned count, unsigned vertex_words);
+/* Triangles (slot0 | slot1 << 5 | slot2 << 10 | cull << 15, up to 127) between
+ * corners that are in the slots already (OFQ2_CAP_BARE). */
+int OFQ2_DrawSlots(const uint32_t *triangles, unsigned count);
 
 /* Eight words per changed slot: slot, clip X/Y/W, S/T, RGB565, depth.
  * The packed index word includes the two hardware winding-rejection bits. */
@@ -282,6 +313,9 @@ typedef struct {
 	uint8_t rows;		/* 3 (alias) or 5 (world) */
 	uint8_t q29_en;		/* world: Q29-scale the derived planes */
 	uint8_t q29_shift;	/* CPU conservative magnitude shift (0..31) */
+	uint8_t depth_256;	/* depth of raw vertices * 256 (OFQ2_CAP_BARE), at most
+				 * 0x7fffff00: of a camera space 16 times as large, the
+				 * depth of a weapon (OFGL depth scale 16) */
 	uint32_t serial;	/* not sent: 0, or a number that names these contents */
 } ofq2_object_state_t;
 
@@ -291,6 +325,8 @@ int OFQ2_Supports(uint32_t cap);
 /* 1 if the GPU has dedicated fast texture memory (CRAM); 0 = SDRAM-only, where
  * GPU textures consume the app heap in place. */
 int OFQ2_HasFastTexMem(void);
+/* Dithered texture filter for the 3D view; waits for the GPU on a change. */
+void OFQ2_TextureFilter(int on);
 
 void OFQ2_BindFramebuffer(uint8_t *fb, int stride);
 void OFQ2_Kick(void);
@@ -298,6 +334,8 @@ void OFQ2_Kick(void);
 void OFQ2_KickNow(void);
 void OFQ2_Finish(void);
 void OFQ2_QueueFrame(int drain);
+/* Microseconds that the CPU waited for room for its commands since the last call */
+uint32_t OFQ2_RoomWaited(void);
 uint32_t OFQ2_QueueMark(void);
 void OFQ2_QueueDrainTo(uint32_t mark);
 void OFQ2_PrepareForCPU(void);
@@ -347,6 +385,13 @@ void OFQ2_TexInit(void);
  * stale handles can be detected and lazily re-created. Call after D_FlushCaches. */
 void OFQ2_TexReset(void);
 
+/* Give back the fast memory of a texture that was created with nbytes and
+ * clear its handle; textures in SDRAM are the caller's. The caller has waited
+ * for the draws that use it. OFQ2_TexRoom: the fast memory that is free now,
+ * in all (0 on a target without it). */
+void OFQ2_TexFree(ofq2_texture_t *t, uint32_t nbytes);
+uint32_t OFQ2_TexRoom(void);
+
 /* Current generation; image_t stores the gen its ftex was built in so a
  * cache-hit image whose gen is stale can be re-created (R_FindImage). */
 uint32_t OFQ2_TexGeneration(void);
@@ -356,6 +401,16 @@ uint32_t OFQ2_TexGeneration(void);
  * (pixels must stay resident). Idempotent to call again after a reset. */
 void OFQ2_TexCreate(ofq2_texture_t *t, const void *pixels,
 		uint16_t w, uint16_t h, uint32_t nbytes);
+
+/* The same with one byte a texel and the colours of a palette (0 or 1), for fast
+ * memory only; index is aligned to four bytes. Returns 0 and leaves t alone
+ * without OFQ2_CAP_PALETTE or without room. */
+int OFQ2_TexCreateIndexed(ofq2_texture_t *t, const uint8_t *index,
+		uint16_t w, uint16_t h, int palette);
+
+/* Set the 256 colours of a palette, for the draws that follow. A colour of 0 is
+ * the transparent texel. Returns 0 without OFQ2_CAP_PALETTE. */
+int OFQ2_TexPalette(int palette, const uint16_t *colors);
 
 /* Set the active colormap (palookup); co-locates it in fast + SDRAM and
  * programs GPU_PALOOKUP_BASE for the active domain. Replaces OFQ2_PalookupUpload
@@ -395,6 +450,9 @@ void OFQ2_TexDomainSDRAM(void);
  * without drawing although it still sets OF_HW_GPU_VERT_TRI for 0x4A/0x4E;
  * the gl1 renderer draws every triangle with 0x4E or the geometry worker. */
 int OFQ2_SetTriState(const ofq2_tri_state_t *st);
+/* The state that is set, for another texture, depth mode and clip rectangle.
+ * 0: none is, use OFQ2_SetTriState. */
+int OFQ2_ChangeTriState(const ofq2_texture_t *tex, uint8_t z_mode, int16_t x0, int16_t x1, int16_t y0, int16_t y1);
 int OFQ2_DrawVertTri(const int16_t x[3], const int16_t y[3],
 		const int32_t s[3], const int32_t t[3],
 		const int32_t zi[3], const uint8_t light[3]);
@@ -430,9 +488,14 @@ int OFQ2_DrawVertTriRGBPacked(const uint32_t words[17]);
  * one, which the caller writes too. Commit both numbers. */
 uint32_t *OFQ2_WideVerticesBegin(unsigned max_count, unsigned max_words);
 void OFQ2_WideVerticesCommit(unsigned count, unsigned words);
+/* The same with OFQ2_CAP_BARE and four words a vertex: the slots keep the
+ * texture coordinates of the last 0x6B. */
+uint32_t *OFQ2_BareVerticesBegin(unsigned max_count, unsigned max_words);
+void OFQ2_BareVerticesCommit(unsigned count, unsigned words);
 /* The command (four words) of OFQ2_SetBlendAlpha for a caller that changes
  * the alpha within its own packet: w[1] is for alpha 0, add alpha << 8. Set an
- * alpha the usual way first, and tell which one was the last in the end. */
+ * alpha the usual way first, and tell which one was the last in the end. With
+ * OFQ2_CAP_BARE {0x60000001, w[1]} does the same: the rest stays in the GPU. */
 void OFQ2_BlendAlphaWords(uint32_t w[4]);
 void OFQ2_BlendAlphaSent(int alpha);
 int OFQ2_VertTriReady(void);

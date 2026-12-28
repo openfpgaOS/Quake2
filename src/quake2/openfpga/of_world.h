@@ -27,11 +27,63 @@ void OFGL_WorldFrame(int covers);
 /* The low bits of a pointer name sides of the view that the polygon is known
  * to be inside of: 1 left, 2 right, 4 bottom, 8 top. */
 void OFGL_DrawWorldPolys(ofgl_world_poly_t *const *polys, int count);
+/* The same with a texture for each of them; the first one's is bound. */
+void OFGL_DrawWorldMixed(ofgl_world_poly_t *const *polys, const unsigned short *textures, int count);
+/* Can the backend do that? switches: the most times that it may have to
+ * change between the two memories for textures, which stops the GPU. */
+int OFGL_WorldMixed(const unsigned short *textures, int count, int switches);
 /* The depth test of the next solid draws: nonzero = only nearer than what is
  * there, 0 = as near or nearer (GL_LEQUAL, the test of all other draws).
  * Returns 0 and changes nothing if the GPU has only the normal one or
  * ofgl_order is 0. */
 int OFGL_StrictDepth(int strict);
+
+/* The world from far to near (of_tested.h): nonzero if the GPU can and
+ * ofgl_order asks for it, 2: with the exact way for particles. */
+int OFGL_FarToNear(void);
+/* Starts the list of what is drawn after the world with a depth test. sky: no
+ * point of the sky is nearer to the eye along the view. The polygons of the
+ * world from near to far are given by the first of their pointers (as in
+ * OFGL_DrawWorldPolys, or NULL), which lie `stride` bytes apart; they are to
+ * be drawn the other way round. */
+void OFGL_TestedBegin(const float eye[3], const float right[3], const float up[3],
+	const float forward[3], float sky, ofgl_world_poly_t *const *polys, size_t stride, int count);
+/* Another surface of the world, for a pointer that is NULL: a box, and the
+ * plane normal * x = dist it lies in, the normal on the eye's side */
+/* The place on the screen of a box along the axes of the world, box: of a thing, else of
+ * a surface. They are apart unless (surface - thing) has all bits of 0x80808080. False: not in front of the eye */
+int OFGL_TestedPlace(const float center[3], const float extent[3], int box, unsigned *place);
+void OFGL_TestedSurface(int number, const float center[3], const float extent[3],
+	const float normal[3], float dist);
+/* Adds the points center + a * half[0] + b * half[1] + ... with a, b, ... from
+ * -1 to 1 and `margin` units around them. Nonzero: they are all behind the
+ * world or outside of the view, and what they stand for must not be drawn.
+ * always: it is drawn in any case. */
+/* always -1: only asks whether it is hidden, nothing gets its depth for it */
+int OFGL_TestedBox(const float center[3], const float half[][3], int halves, float margin, int always);
+/* The particles, their origins `stride` bytes apart, as OFGL_DrawParticleBillboards
+ * draws them. Returns how many are left without those outside of the view, -1:
+ * it cannot tell. exact: without those behind the world too, and with less
+ * depth to draw, for more work of the CPU */
+int OFGL_TestedParticles(const float *origins, size_t stride, int count, int exact);
+/* The same for what has a depth of its own, always in front of the world, and
+ * is drawn in any case. scale: how much larger its picture is than with the
+ * view's projection, negative if it is mirrored. */
+void OFGL_TestedFront(const float center[3], const float half[][3], int halves, float margin, float scale);
+/* sky: a part of it is in the view. Returns whether something may be behind it:
+ * then it must write its depth. */
+int OFGL_TestedEnd(int sky);
+/* The depth that such a surface needs */
+int OFGL_TestedNeeds(int number);
+/* The depth of the next solid draws */
+enum
+{
+	OFGL_DEPTH_GL,		/* as GL says */
+	OFGL_DEPTH_NONE,	/* neither tested nor written */
+	OFGL_DEPTH_WRITE,	/* written without a test */
+	OFGL_DEPTH_WORLD	/* OFGL_DrawWorldPolys looks what each polygon needs */
+};
+void OFGL_SolidDepth(int mode);
 
 /* An 8-bit picture for the bound texture: palette indices and the 256 final
  * RGBA colours, alpha 255 except for index 255 (0). Gives the texels that
@@ -49,6 +101,8 @@ void OFGL_UpdateLightmapSamples(int texnum, const uint32_t *rgba_page,
  * vertex colours, not everything on the page. */
 void OFGL_UpdateWorldPolyLight(ofgl_world_poly_t *poly, int texnum,
     const uint32_t *rgba_page, const uint16_t *indices, int count);
+/* The same for all its corners, in their order and as rgb565. */
+void OFGL_SetWorldPolyLight(ofgl_world_poly_t *poly, int texnum, const uint16_t *rgb);
 
 /* Per-pixel lightmaps (GPU lightmap unit + material shader, cvar ofgl_shader).
  * Call once per frame before updating lightmaps. 0: lighting stays per vertex
@@ -118,8 +172,10 @@ int OFGL_AliasPositionsEnabled(void);
 typedef struct of_alias_pose_s
 {
 	const uint8_t *front, *back;	/* the frame of now and the one before */
+	const uint8_t *normals;	/* the normals that occur in front, each once ... */
+	unsigned num_normals;	/* ... or 0: not listed */
 	float move[3], frontv[3], backv[3];	/* move + back * backv + front * frontv */
-	const float *shadedots;	/* light per normal */
+	const float *shadedots;	/* light per normal: 0 to 2 */
 	float shadelight[3];
 	const uint8_t *minlight, *gamma;	/* 256 entries; minlight may be NULL */
 	const uint16_t (*rgb565)[256];	/* gamma[minlight[v]] as bits of rgb565: red, green, blue */
@@ -130,17 +186,22 @@ typedef struct of_alias_pose_s
 } of_alias_pose_t;
 void OFGL_DrawAliasPose(const of_alias_pose_t *pose, void **slot, const void *vertices,
 	int numverts, const unsigned short *indices, int count);
+/* Optional, while a level loads: makes what the first drawing would make.
+ * ordered: for the weapon in the player's hand, else 0. */
+void OFGL_PrepareAliasPlan(void **slot, const void *vertices, int numverts,
+	const unsigned short *indices, int count, int ordered);
 void OFGL_FreeAliasPlan(void *plan);
 void OFGL_DrawAliasElements(const int *source_indices, int index_stride,
     const float *positions, const unsigned short *indices, int count);
 
 /* Strided particle fields are consumed synchronously. Uses the same ordered
  * clipping and emission as the generic arrays, with constant UV/color per
- * billboard. Returns zero when the caller should use its ordinary GL path. */
+ * billboard. tested: only those that OFGL_TestedParticles has left of the same list.
+ * Returns zero when the caller should use its ordinary GL path. */
 int OFGL_DrawParticleBillboards(const float *origins, const int *colours,
     const float *alphas, size_t stride, int count, const float up[3],
     const float right[3], const float view_origin[3], const float forward[3],
-    const uint32_t palette[256], const uint8_t gamma[256]);
+    const uint32_t palette[256], const uint8_t gamma[256], int tested);
 
 
 #endif

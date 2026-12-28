@@ -37,6 +37,8 @@ int cur_lm_copy;	// which lightmap copy to use (when lightmapcopies=on)
 static GLushort vtx_ptr, idx_ptr;	// pointers for array positions in gl_buf
 #ifdef YQ2_OPENFPGA
 static ofgl_world_poly_t *world_polys[128];
+static unsigned short world_textures[128];
+static qboolean world_mixed;	/* with a texture each */
 static int world_count;
 static const of_alias_mesh_t *alias_direct;
 static const float *alias_positions;
@@ -69,6 +71,25 @@ R_BufferWorld(int texnum, int lightmap, struct ofgl_world_poly_s *poly)
 		gl_buf.flags = 0;
 		gl_buf.alpha = 1;
 	}
+	world_polys[world_count++] = poly;
+}
+
+/* The same without a draw per texture either, see OFGL_WorldMixed. */
+void
+R_BufferWorldMixed(int texnum, int lightmap, struct ofgl_world_poly_s *poly)
+{
+	if (!world_mixed || !world_count || world_count == 128 ||
+		(gl_buf.texture[1] != lightmap && OFGL_WorldPagesApart()))
+	{
+		R_ApplyGLBuffer();
+		gl_buf.type = buf_mtex;
+		gl_buf.texture[0] = texnum;
+		gl_buf.texture[1] = lightmap;
+		gl_buf.flags = 0;
+		gl_buf.alpha = 1;
+		world_mixed = true;
+	}
+	world_textures[world_count] = texnum;
 	world_polys[world_count++] = poly;
 }
 
@@ -336,7 +357,15 @@ R_ApplyGLBuffer(void)
 		gl_buf.type == buf_mtex || gl_buf.type == buf_alpha);
 	if (world_count)
 	{
-		OFGL_DrawWorldPolys(world_polys, world_count);
+		if (world_mixed)
+		{
+			OFGL_DrawWorldMixed(world_polys, world_textures, world_count);
+		}
+		else
+		{
+			OFGL_DrawWorldPolys(world_polys, world_count);
+		}
+		world_mixed = false;
 		world_count = 0;
 	}
 	else if (alias_direct && alias_pose)

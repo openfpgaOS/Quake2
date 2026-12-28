@@ -87,6 +87,7 @@ cvar_t *cl_vwep;
 
 client_static_t cls;
 client_state_t cl;
+unsigned cl_strings_changed;
 
 /* initialize the entities array to at least this many entities */
 #define ALLOC_ENTITIES_MIN 32
@@ -399,6 +400,7 @@ CL_ClearState(void)
 
 	/* wipe the entire cl structure */
 	memset(&cl, 0, sizeof(cl));
+	cl_strings_changed++;
 	CL_ClearEntities();
 
 	SZ_Clear(&cls.netchan.message);

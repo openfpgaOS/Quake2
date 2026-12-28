@@ -376,7 +376,6 @@ IN_Impulse(void)
 static float
 CL_KeyState(kbutton_t *key)
 {
-	float val;
 	int msec;
 
 	key->state &= 1; /* clear impulses */
@@ -391,19 +390,20 @@ CL_KeyState(kbutton_t *key)
 		key->downtime = sys_frame_time;
 	}
 
-	val = (float)msec / frame_msec;
-
-	if (val < 0)
+	/* The compiler may divide by multiplying with 1.0f / frame_msec
+	   (-ffast-math). For some lengths of a frame that leaves a key that was
+	   down all the time a little below 1, and 200 units per second at 199. */
+	if (msec >= (int)frame_msec)
 	{
-		val = 0;
+		return 1;
 	}
 
-	if (val > 1)
+	if (msec <= 0)
 	{
-		val = 1;
+		return 0;
 	}
 
-	return val;
+	return (float)msec / frame_msec;
 }
 
 cvar_t *cl_upspeed;

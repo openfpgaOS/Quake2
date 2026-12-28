@@ -49,6 +49,7 @@ void R_SetCacheState(msurface_t *surf);
 void R_BuildLightMap(msurface_t *surf, byte *dest, int stride);
 #ifdef YQ2_OPENFPGA
 int R_BuildVertexLightMap(msurface_t *surf, byte *dest, int stride, uint16_t *indices);
+int R_LightWorldSurface(msurface_t *surf, int texnum);
 #ifdef YQ2_OPENFPGA
 void R_BuildLightMap565(msurface_t *surf, uint16_t *dest, int stride, int dlights);
 #endif
@@ -775,6 +776,19 @@ R_RegenAllLightmaps()
 		{
 			int map;
 
+#ifdef YQ2_OPENFPGA
+			/* The usual kind: one polygon, lit at its corners. */
+			if (surf->of_world && !per_pixel)
+			{
+				const int fresh = R_LightWorldSurface(surf, gl_state.lightmap_textures + i + lmtex);
+
+				if (fresh >= 0)
+				{
+					affected_lightmap |= fresh;
+					continue;
+				}
+			}
+#endif
 			if (surf->texinfo->flags & (SURF_SKY | SURF_TRANS33 | SURF_TRANS66 | SURF_WARP))
 			{
 				continue;
@@ -857,11 +871,19 @@ dynamic_surf:
 			else if (count < 0)
 				;
 			else
-#endif
 			{
+				/* Alone: the RGBA page does not hold the light of its
+				 * neighbours (R_LightWorldSurface). */
 				R_BuildLightMap(surf, base, BLOCK_WIDTH * LIGHTMAP_BYTES);
-				R_JoinAreas(&current, &best);
+				R_Bind(gl_state.lightmap_textures + i + lmtex);
+				OFGL_UpdateLightmapRect(gl_state.lightmap_textures + i + lmtex,
+					current.left, current.top, current.right - current.left,
+					current.bottom - current.top, (const uint32_t *)base, BLOCK_WIDTH);
 			}
+#else
+			R_BuildLightMap(surf, base, BLOCK_WIDTH * LIGHTMAP_BYTES);
+			R_JoinAreas(&current, &best);
+#endif
 
 			surf->dirty_lightmap = (surf->dlightframe == r_framecount);
 #ifdef YQ2_OPENFPGA
@@ -893,19 +915,11 @@ dynamic_surf:
 
 #ifdef YQ2_OPENFPGA
 		/* The OpenFPGA backend folds every texture copy onto the same
-		 * synchronous CPU RGB565 page. Previous frames' changed rows are
-		 * already current there; replaying them only repeats conversion and
-		 * invalidates cached vertex lighting. Keep this frame's changed
-		 * rectangle and the existing lightstyle/cache decisions above. */
-		if (!affected_lightmap)
-		{
-			continue;
-		}
-		if (best.right <= best.left)
+		 * synchronous CPU RGB565 page, and all of it was sent above. */
+		if (affected_lightmap)
 		{
 			/* Match upload binding state even when only scattered samples changed. */
 			R_Bind(gl_state.lightmap_textures + i + lmtex);
-			continue;
 		}
 #else
 		if (!gl_config.lightmapcopies && !affected_lightmap)
@@ -940,7 +954,6 @@ dynamic_surf:
 				continue;
 			}
 		}
-#endif
 
 #ifndef YQ2_GL1_GLES
 		if (!pixelstore_set)
@@ -953,13 +966,7 @@ dynamic_surf:
 		// upload changes
 		base = gl_lms.lightmap_buffer[i];
 
-#ifdef YQ2_OPENFPGA
-		base += (best.top * BLOCK_WIDTH + best.left) * LIGHTMAP_BYTES;
-		R_Bind(gl_state.lightmap_textures + i + lmtex);
-		OFGL_UpdateLightmapRect(gl_state.lightmap_textures + i + lmtex,
-			best.left, best.top, best.right - best.left, best.bottom - best.top,
-			(const uint32_t *)base, BLOCK_WIDTH);
-#elif defined(YQ2_GL1_GLES)
+#ifdef YQ2_GL1_GLES
 		base += (best.top * BLOCK_WIDTH) * LIGHTMAP_BYTES;
 
 		R_Bind(gl_state.lightmap_textures + i + lmtex);
@@ -975,6 +982,7 @@ dynamic_surf:
 		glTexSubImage2D(GL_TEXTURE_2D, 0, best.left, best.top,
 			best.right - best.left, best.bottom - best.top,
 			GL_LIGHTMAP_FORMAT, GL_UNSIGNED_BYTE, base);
+#endif
 #endif
 	}
 
@@ -995,7 +1003,7 @@ static unsigned of_draw_count;
 static qboolean of_draw_cached;	/* draw from the cached polygons */
 static struct
 {
-	unsigned short first, last;	/* places in of_draws + 1 */
+	unsigned short first, last;	/* places in of_draws + 1; last 0: none in this picture */
 } of_draw_chain[MAX_GLTEXTURES];
 
 /* The images with surfaces in the list: [0] of the usual kind, [1] water. */
@@ -1008,7 +1016,17 @@ R_WorldDrawBegin(void)
 	of_draws = r_worldmodel->of_draws;
 	of_draw_count = 0;
 	of_draw_cached = gl_config.multitexture && OFGL_WorldPolysEnabled();
-	memset(of_draw_images, 0, sizeof(of_draw_images));
+	for (int word = 0; word < IMAGE_WORDS; word++)
+	{
+		/* the images of the last picture */
+		unsigned bits = of_draw_images[0][word] | of_draw_images[1][word];
+
+		of_draw_images[0][word] = of_draw_images[1][word] = 0;
+		for (; bits; bits &= bits - 1)
+		{
+			of_draw_chain[word * 32 + __builtin_ctz(bits)].last = 0;
+		}
+	}
 }
 
 static inline void
@@ -1022,7 +1040,7 @@ R_WorldDrawAdd(int image, const msurface_t *surf, unsigned inside)
 	draw->surf = surf - r_worldmodel->surfaces;
 	draw->next = 0;
 
-	if ((of_draw_images[0][word] | of_draw_images[1][word]) & bit)
+	if (of_draw_chain[image].last)
 	{
 		of_draws[of_draw_chain[image].last - 1].next = of_draw_count;
 	}
@@ -1056,6 +1074,8 @@ R_LightmapChanges(const msurface_t *surf)
 }
 
 /* Draw the surfaces of an image, either its water or the others. */
+static inline qboolean R_Translucent(unsigned surf);
+
 static void
 R_DrawImageSurfaces(int number, qboolean water, qboolean pages_apart)
 {
@@ -1089,6 +1109,10 @@ R_DrawImageSurfaces(int number, qboolean water, qboolean pages_apart)
 		}
 
 		s = &r_worldmodel->surfaces[draw->surf];
+		if (R_Translucent(draw->surf))
+		{
+			continue;	/* R_BlendAllLater */
+		}
 		if (!gl_config.multitexture)	// classic path
 		{
 			R_UpdateGLBuffer(buf_singletex, image->texnum, 0, s->flags, 1);
@@ -1766,6 +1790,12 @@ R_WalkWorldDeep(entity_t *currententity, mnode_t *node, unsigned planes, unsigne
 	(void)planes;	/* all sides are tested again */
 	R_WalkWorld(currententity, node, R_WorldPlaneMask(), lights);
 }
+
+static int of_nodes_marked;	/* the r_visframecount of the last R_MarkNodes */
+static void R_MarkNodes(void);
+
+#include "of_walk.h"
+#include "of_painter.h"
 #else
 static void
 R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int plane_mask
@@ -2040,12 +2070,26 @@ R_DrawWorld(void)
 	R_WorldDrawBegin();
 #endif
 #ifdef YQ2_OPENFPGA
-	R_WalkWorld(&ent, r_worldmodel->nodes, R_WorldPlaneMask(), R_WorldLights());
+	if (!R_WalkCompact(&ent, R_WorldLights()))
+	{
+		if (of_nodes_marked != r_visframecount)
+		{
+			R_MarkNodes();
+		}
+		R_WalkWorld(&ent, r_worldmodel->nodes, R_WorldPlaneMask(), R_WorldLights());
+	}
 #else
 	R_RecursiveWorldNode(&ent, r_worldmodel->nodes, R_WorldPlaneMask());
 #endif
 	R_GetBrushesLighting();
 	R_RegenAllLightmaps();
+#ifdef YQ2_OPENFPGA
+	if (R_DrawWorldFarToNear(&ent))
+	{
+		return;
+	}
+	R_BlendAllLater();
+#endif
 	R_DrawTextureChains();
 #ifdef YQ2_OPENFPGA
 	R_DrawGPUDlights();
@@ -2055,6 +2099,148 @@ R_DrawWorld(void)
 	R_DrawTriangleOutlines();
 }
 
+#ifdef YQ2_OPENFPGA
+static qboolean of_all_visible;	/* the last R_MarkLeaves found no PVS to go by */
+
+/* The PVS row for the clusters of the last R_MarkLeaves, both when there are two */
+static const byte *
+R_ViewPVS(int fatvis[(MAX_MAP_LEAFS + 31) / 32])
+{
+	const byte *vis = Mod_ClusterPVS(r_oldviewcluster, r_worldmodel);
+
+	/* may have to combine two clusters because of solid water boundaries */
+	if (r_oldviewcluster2 != r_oldviewcluster)
+	{
+		memcpy(fatvis, vis, (r_worldmodel->numleafs + 7) / 8);
+		vis = Mod_ClusterPVS(r_oldviewcluster2, r_worldmodel);
+
+		for (int i = 0; i < (r_worldmodel->numleafs + 31) / 32; i++)
+		{
+			fatvis[i] |= ((const int *)vis)[i];
+		}
+
+		vis = (const byte *)fatvis;
+	}
+	return vis;
+}
+
+/* For R_WalkWorld: marks the visible leafs and the nodes above them, and tells
+ * the parents. */
+static void
+R_MarkNodes(void)
+{
+	int fatvis[(MAX_MAP_LEAFS + 31) / 32];
+	const int *first = r_worldmodel->of_clusterfirst;
+	const byte *vis;
+	int i, c, cluster;
+
+	of_nodes_marked = r_visframecount;
+
+	if (of_all_visible)
+	{
+		for (i = 0; i < r_worldmodel->numleafs; i++)
+		{
+			r_worldmodel->leafs[i].visframe = r_visframecount;
+		}
+
+		for (i = 0; i < r_worldmodel->numnodes; i++)
+		{
+			r_worldmodel->nodes[i].visframe = r_visframecount;
+			r_worldmodel->nodes[i].of_childvis[0] = r_visframecount;
+			r_worldmodel->nodes[i].of_childvis[1] = r_visframecount;
+		}
+
+		return;
+	}
+
+	vis = R_ViewPVS(fatvis);
+
+	/* Only the leafs of the visible clusters: most of a PVS row is zero */
+	for (cluster = 0; cluster < r_worldmodel->of_numclusters; cluster += 8)
+	{
+		unsigned visible = vis[cluster >> 3];
+
+		for (c = cluster; visible; c++, visible >>= 1)
+		{
+			if (!(visible & 1))
+			{
+				continue;
+			}
+
+			for (i = first[c]; i < first[c + 1]; i++)
+			{
+				mnode_t *node = (mnode_t *)(r_worldmodel->leafs + r_worldmodel->of_clusterleafs[i]);
+
+				while (node->visframe != r_visframecount)
+				{
+					mnode_t *parent = node->parent;
+
+					node->visframe = r_visframecount;
+					if (!parent)
+					{
+						break;
+					}
+					parent->of_childvis[parent->children[1] == node] = r_visframecount;
+					node = parent;
+				}
+			}
+		}
+	}
+}
+
+/*
+ * Lists the clusters in the PVS of the current one for R_WalkCompact, or marks
+ * the leaves and nodes in it for R_WalkWorld
+ */
+void
+R_MarkLeaves(void)
+{
+	struct of_walk_s *walk;
+
+	if ((r_oldviewcluster == r_viewcluster) &&
+		(r_oldviewcluster2 == r_viewcluster2) &&
+		!r_novis->value &&
+		(r_viewcluster != -1))
+	{
+		return;
+	}
+
+	/* development aid to let you run around
+	   and see exactly where the pvs ends */
+	if (r_lockpvs->value)
+	{
+		return;
+	}
+
+	r_visframecount++;
+	r_oldviewcluster = r_viewcluster;
+	r_oldviewcluster2 = r_viewcluster2;
+	of_all_visible = r_novis->value || (r_viewcluster == -1) || !r_worldmodel->vis;
+
+	/* The parents keep the low half of their children's visframe. */
+	if (!(r_visframecount & 0xffff))
+	{
+		r_visframecount++;
+		for (int i = 0; i < r_worldmodel->numnodes; i++)
+		{
+			r_worldmodel->nodes[i].of_childvis[0] = r_worldmodel->nodes[i].of_childvis[1] = 0;
+		}
+	}
+
+	walk = r_worldmodel->of_walk;
+	if (walk && (!of_all_visible || walk->everything))
+	{
+		int fatvis[(MAX_MAP_LEAFS + 31) / 32];
+
+		R_ListVisibleClusters(walk, of_all_visible ? NULL : R_ViewPVS(fatvis));
+		walk->listed = r_visframecount;
+	}
+	else
+	{
+		R_MarkNodes();
+	}
+}
+#else
 /*
  * Mark the leaves and nodes that are
  * in the PVS for the current cluster
@@ -2088,17 +2274,6 @@ R_MarkLeaves(void)
 	r_oldviewcluster = r_viewcluster;
 	r_oldviewcluster2 = r_viewcluster2;
 
-#ifdef YQ2_OPENFPGA
-	/* The parents keep the low half of their children's visframe. */
-	if (!(r_visframecount & 0xffff))
-	{
-		r_visframecount++;
-		for (i = 0; i < r_worldmodel->numnodes; i++)
-		{
-			r_worldmodel->nodes[i].of_childvis[0] = r_worldmodel->nodes[i].of_childvis[1] = 0;
-		}
-	}
-#endif
 
 	if (r_novis->value || (r_viewcluster == -1) || !r_worldmodel->vis)
 	{
@@ -2111,10 +2286,6 @@ R_MarkLeaves(void)
 		for (i = 0; i < r_worldmodel->numnodes; i++)
 		{
 			r_worldmodel->nodes[i].visframe = r_visframecount;
-#ifdef YQ2_OPENFPGA
-			r_worldmodel->nodes[i].of_childvis[0] = r_visframecount;
-			r_worldmodel->nodes[i].of_childvis[1] = r_visframecount;
-#endif
 		}
 
 		return;
@@ -2137,42 +2308,6 @@ R_MarkLeaves(void)
 		vis = fatvis;
 	}
 
-#ifdef YQ2_OPENFPGA
-	/* Only the leafs of the visible clusters: most of a PVS row is zero */
-	const int *first = r_worldmodel->of_clusterfirst;
-
-	for (cluster = 0; cluster < r_worldmodel->of_numclusters; cluster += 8)
-	{
-		unsigned visible = vis[cluster >> 3];
-
-		for (c = cluster; visible; c++, visible >>= 1)
-		{
-			if (!(visible & 1))
-			{
-				continue;
-			}
-
-			for (i = first[c]; i < first[c + 1]; i++)
-			{
-				leaf = r_worldmodel->leafs + r_worldmodel->of_clusterleafs[i];
-				node = (mnode_t *)leaf;
-
-				while (node->visframe != r_visframecount)
-				{
-					mnode_t *parent = node->parent;
-
-					node->visframe = r_visframecount;
-					if (!parent)
-					{
-						break;
-					}
-					parent->of_childvis[parent->children[1] == node] = r_visframecount;
-					node = parent;
-				}
-			}
-		}
-	}
-#else
 	for (i = 0, leaf = r_worldmodel->leafs;
 		 i < r_worldmodel->numleafs;
 		 i++, leaf++)
@@ -2201,5 +2336,5 @@ R_MarkLeaves(void)
 			while (node);
 		}
 	}
-#endif
 }
+#endif

@@ -83,10 +83,10 @@ def route(steps, frames, start=10, period=30):
     return "".join(lines)
 
 
-def live(map_name, sound, frames, steps):
+def live(map_name, sound, frames, steps, settings=""):
     """Live play on MAP for about FRAMES presented frames, then quit."""
     waits = "w100;" * (frames * 2 // 100)  # about two command-buffer passes per frame
-    return dict(config=LIVE + f'set s_initsound {sound}\nalias d1 "map {map_name}; {waits} quit"\n',
+    return dict(config=LIVE + settings + f'set s_initsound {sound}\nalias d1 "map {map_name}; {waits} quit"\n',
                 route=route(steps, frames + 200))
 
 
@@ -99,7 +99,17 @@ WORKLOADS = {
     "demo1_turn": live("demo1", 1, 600, TURN),
     # demo2 played live (the measured demo replays a recording of this map).
     "demo2_live": live("demo2", 0, 700, WANDER),
+    # The world from far to near: the port takes that order only while the CPU
+    # waits for the GPU, which never happens in the simulator.
+    "demo1_large": live("demo1", 0, 400, WANDER, "set of_mode 2\nset ofgl_order 4\n"),
+    "demo3_large": live("demo3", 0, 400, TURN, "set of_mode 1\nset ofgl_order 2\n"),
 }
+# Models and particles take other loops on a core whose geometry worker reads
+# vertices without texture coordinates (GPU status bit 23). Every workload is
+# played for both kinds of core. A simulator that does not know the variable
+# counts the same paths twice, which changes nothing.
+WORKLOADS = {name + suffix: dict(spec, env=env) for suffix, env in
+             (("", {}), ("_short", {"QSIM_GEOM_SHORT": "1", "QSIM_TEX_PALETTE": "1"})) for name, spec in WORKLOADS.items()}
 
 
 def app_profile(elf, cross="riscv64-elf-"):
@@ -171,7 +181,7 @@ def play(args, elf, folder, name, frames=None):
            "--mem", "strict", "--seed-mem", "197", "--gpu-sched", "eager", "--label", name,
            "--frames", str(frames or 2000), "--max-insns", "200000000000"]
     with (work / "qsim.log").open("w") as log:
-        subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=7200)
+        subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=7200, env={**os.environ, **spec["env"]})
     summary = json.loads((work / "run/summary.json").read_text())
     console = (work / "run/console.log").read_text(errors="replace")
     errors = [l for l in console.splitlines() if "Error:" in l or "ERROR:" in l or "unable to allocate" in l]

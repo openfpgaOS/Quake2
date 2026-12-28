@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def function(text, name):
-    match = re.search(r"(?m)^(?:static )?(?:void|int|uint32_t \*)\n" + re.escape(name) + r"\([^;]*?\)\n\{", text)
+    match = re.search(r"(?m)^(?:static )?(?:void|int|uint32_t(?: \*)?)\n" + re.escape(name) + r"\([^;]*?\)\n\{", text)
     if not match:
         raise ValueError("Function not found: " + name)
     # Mask comments/string literals without altering offsets before brace scan.
@@ -37,7 +37,8 @@ def main():
     emit_path = root / "src/quake2/openfpga/of_emit_q2.c"
     source = emit_path.read_text()
     names = ["ofq2_texture_route_sdram", "OFQ2_Init", "OFQ2_TexInit", "OFQ2_TexReset",
-             "OFQ2_TexCreate", "OFQ2_TexBindDomain", "OFQ2_Shutdown"]
+             "ofq2_tex_hole_remove", "ofq2_tex_hole_for", "OFQ2_TexFree", "OFQ2_TexRoom",
+             "ofq2_tex_create", "OFQ2_TexCreate", "OFQ2_TexBindDomain", "OFQ2_Shutdown"]
     extracted = "\n".join(function(source, name) for name in names)
     with tempfile.TemporaryDirectory(prefix="quake2-texture-") as temp:
         work = Path(temp)

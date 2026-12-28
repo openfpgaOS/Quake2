@@ -93,8 +93,9 @@ RDraw_LookupPic(const char *name)
 		char name[20];
 		image_t *image;
 		unsigned freed;		/* r_images_freed when it was found */
-	} found[64];
+	} found[128];			/* a name is in one of two places */
 	unsigned hash = 0;
+	image_t *image;
 	int n;
 
 	for (n = 0; name[n]; n++)
@@ -105,21 +106,31 @@ RDraw_LookupPic(const char *name)
 		}
 		hash = hash * 33 + (unsigned char)name[n];
 	}
-	hash = (hash ^ (hash >> 6)) & 63;
-	if (found[hash].freed != r_images_freed || strcmp(found[hash].name, name))
+	hash = (hash ^ (hash >> 7)) & 127;
+	for (int way = 0; way < 2; way++, hash ^= 1)
 	{
-		image_t *image = R_FindPic(name, (findimage_t)R_FindImage);
-
-		if (!image)
+		image = found[hash].image;
+		if (image && found[hash].freed == r_images_freed && !strcmp(found[hash].name, name))
 		{
-			return NULL;
+			image->registration_sequence = registration_sequence;
+			return image;
 		}
-		memcpy(found[hash].name, name, n + 1);
-		found[hash].image = image;
-		found[hash].freed = r_images_freed;
 	}
-	found[hash].image->registration_sequence = registration_sequence;
-	return found[hash].image;
+
+	image = R_FindPic(name, (findimage_t)R_FindImage);
+	if (!image)
+	{
+		return NULL;
+	}
+	if (found[hash].image && found[hash].freed == r_images_freed)
+	{
+		hash ^= 1;
+	}
+	memcpy(found[hash].name, name, n + 1);
+	found[hash].image = image;
+	found[hash].freed = r_images_freed;
+	image->registration_sequence = registration_sequence;
+	return image;
 }
 
 image_t *

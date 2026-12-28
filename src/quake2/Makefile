@@ -250,6 +250,13 @@ ifneq ($(PGO),generate)
 DATA_PLACES := openfpga/data-places.txt
 endif
 
+# Places of the functions in the profile build (`make pgo`), so that most sets of
+# the instruction cache hold only two busy lines.
+# Names that no longer exist are ignored. FUNC_ORDER= builds without them.
+ifeq ($(PGO),use)
+FUNC_ORDER ?= openfpga/function-places.txt
+endif
+
 # Declare default target before sdk.mk's rules
 .DEFAULT_GOAL := all
 

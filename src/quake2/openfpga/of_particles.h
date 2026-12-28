@@ -14,7 +14,8 @@
  *
  * With the geometry worker (ofgl_particles_worker) the GPU transforms the
  * corners. The CPU's point only tells which particles are in the view; what
- * crosses its edge is clipped by the edge walker. */
+ * crosses its edge is clipped by the edge walker. With OFQ2_CAP_BARE the
+ * texture coordinates, the same for all, come from memory once. */
 
 /* rgb565 << 16 of the 256 particle colours. The low half names the draw a
  * colour was made for. */
@@ -122,10 +123,31 @@ ofgl_particle_limits(ofgl_particle_limits_t *l, const float up[3], const float r
 
 #define OFGL_PARTICLE_BATCH 10	/* three of the 32 vertex slots each */
 
+/* The texture coordinates of a full batch as a command list. */
+static uint32_t ofgl_particle_coords[1 + 6 * OFGL_PARTICLE_BATCH] __attribute__((aligned(64)));
+
+static int __attribute__((noinline))
+ofgl_particles_load_coords(uint32_t s0, uint32_t s1, uint32_t t0, uint32_t t2)
+{
+	uint32_t *c = ofgl_particle_coords;
+	if (!c[0] || c[1] != s0 || c[2] != t0 || c[3] != s1 || c[6] != t2)
+	{
+		OFGL_WorldStorageRelease();	/* the GPU may still have to read them */
+		*c++ = OFQ2_TEXCOORDS(3 * OFGL_PARTICLE_BATCH);
+		for (int i = 0; i < OFGL_PARTICLE_BATCH; i++, c += 6)
+		{
+			c[0] = s0; c[1] = t0; c[2] = s1; c[3] = t0; c[4] = s0; c[5] = t2;
+		}
+		OFQ2_CacheClean(ofgl_particle_coords, sizeof(ofgl_particle_coords));
+	}
+	return OFQ2_DrawCommandList(ofgl_particle_coords, 1 + 6 * OFGL_PARTICLE_BATCH);
+}
+
 /* The triangles of a batch, w: right behind its vertices. Nearly every
  * particle has an alpha of its own. */
-static void __attribute__((noinline))
-ofgl_particles_send(uint32_t *restrict w, unsigned count, const uint8_t alpha[OFGL_PARTICLE_BATCH])
+static inline void __attribute__((always_inline))
+ofgl_particles_send(uint32_t *restrict w, unsigned count, const uint8_t alpha[OFGL_PARTICLE_BATCH],
+	const int bare)
 {
 	uint32_t *const first = w, blend[4];
 	uint32_t triangle = 0u | 1u << 5 | 2u << 10;
@@ -136,13 +158,15 @@ ofgl_particles_send(uint32_t *restrict w, unsigned count, const uint8_t alpha[OF
 		if (alpha[i] != last)
 		{
 			last = alpha[i];
-			w[0] = blend[0]; w[1] = blend[1] + (last << 8); w[2] = blend[2]; w[3] = blend[3];
-			w += 4;
+			w[0] = bare ? 0x60000001u : blend[0]; w[1] = blend[1] + (last << 8);
+			if (!bare) { w[2] = blend[2]; w[3] = blend[3]; }
+			w += bare ? 2 : 4;
 		}
 		w[0] = 0x5b000001u; w[1] = triangle;
 		w += 2;
 	}
-	OFQ2_WideVerticesCommit(3 * count, (unsigned)(w - first));
+	if (bare) OFQ2_BareVerticesCommit(3 * count, (unsigned)(w - first));
+	else OFQ2_WideVerticesCommit(3 * count, (unsigned)(w - first));
 	if (last != (unsigned)ofgl_batch_alpha)
 	{
 		ofgl_batch_alpha = (int)last;
@@ -150,14 +174,31 @@ ofgl_particles_send(uint32_t *restrict w, unsigned count, const uint8_t alpha[OF
 	}
 }
 
+static void __attribute__((noinline))
+ofgl_particles_send_wide(uint32_t *w, unsigned count, const uint8_t alpha[OFGL_PARTICLE_BATCH])
+{
+	ofgl_particles_send(w, count, alpha, 0);
+}
+static void __attribute__((noinline))
+ofgl_particles_send_bare(uint32_t *w, unsigned count, const uint8_t alpha[OFGL_PARTICLE_BATCH])
+{
+	ofgl_particles_send(w, count, alpha, 1);
+}
+
 /* Every particle in the view and from 16 to 4096 units away, the range of
- * the worker's reciprocal. The others go the general way. */
-static void
+ * the worker's reciprocal. The others go the general way. bare: vertices
+ * without texture coordinates (OFQ2_CAP_BARE). shown: those that
+ * OFGL_TestedParticles has left, NULL: it was not asked. */
+static inline void __attribute__((always_inline))
 ofgl_particles_worker(const ofgl_particle_limits_t *l, const float *origins,
 	ptrdiff_t to_colour, ptrdiff_t to_alpha, size_t stride, int count,
 	const float up[3], const float right[3], const uint32_t palette[256],
-	const uint8_t gamma[256], float tw, float th)
+	const uint8_t gamma[256], float tw, float th, const ofgl_shown_t *shown, const int bare)
 {
+	void (*const send)(uint32_t *, unsigned, const uint8_t *) =
+		bare ? ofgl_particles_send_bare : ofgl_particles_send_wide;
+	const unsigned words = bare ? 4 : 6;	/* a vertex */
+	int loaded = 0;	/* the vertex slots hold the texture coordinates */
 	/* The point in the view, x and y in units in which the sides of the view
 	 * are at distance z: outside is |x| - z > side_x or |y| - z > side_y. */
 	const float *mv = OFGL_MV;
@@ -176,25 +217,33 @@ ofgl_particles_worker(const ofgl_particle_limits_t *l, const float *origins,
 	unsigned n = 0;
 	int solid = 0;
 
-	for (const byte *p = (const byte *)origins, *end = p + (size_t)count * stride; p != end; p += stride)
+	for (int i = 0; i < count; i++)
 	{
+		const byte *const p = (const byte *)origins + (size_t)(shown ? shown[i].number : i) * stride;
 		const float *origin = (const float *)p;
 		const float wx = origin[0], wy = origin[1], wz = origin[2];
-		float x = x0 * wx, y = y0 * wx, z = z0 * wx;
-		x = x + x1 * wy; y = y + y1 * wy; z = z + z1 * wy;
-		x = x + x2 * wz; y = y + y2 * wz; z = z + z2 * wz;
-		x = x + x3; y = y + y3; z = z + z3;
-		/* Without branches between them the sums and the tests overlap. */
-		if ((z < near_out) | (fabsf(x) - z > side_x) | (fabsf(y) - z > side_y)) continue;
+		float z;
+		if (shown) z = shown[i].z;	/* the same as below */
+		else
+		{
+			float x = x0 * wx, y = y0 * wx;
+			z = z0 * wx;
+			x = x + x1 * wy; y = y + y1 * wy; z = z + z1 * wy;
+			x = x + x2 * wz; y = y + y2 * wz; z = z + z2 * wz;
+			x = x + x3; y = y + y3; z = z + z3;
+			/* Without branches between them the sums and the tests overlap. */
+			if ((z < near_out) | (fabsf(x) - z > side_x) | (fabsf(y) - z > side_y)) continue;
+		}
 
 		const unsigned alpha = (uint8_t)(*(const float *)(p + to_alpha) * 255.0f);
 		const float scale = z < 20.0f ? 1.0f : 1.0f + z * 0.004f;
 		const uint32_t rgb = ofgl_particle_colour(*(const unsigned *)(p + to_colour), palette, gamma);
 		if (__builtin_expect(!(z >= 16.25f && z <= 4095.0f), 0))
 		{
-			if (w) ofgl_particles_send(w, n, alphas);
+			if (w) send(w, n, alphas);
 			w = NULL; n = 0;
 			ofgl_particle_edge(origin, scale, up, right, rgb, (int)alpha, tw, th);
+			loaded = 0;
 			continue;
 		}
 		if (alpha == 0) continue;
@@ -202,7 +251,7 @@ ofgl_particles_worker(const ofgl_particle_limits_t *l, const float *origins,
 		 * needs another state, which must not come within a packet. */
 		if (__builtin_expect(w && solid != (alpha == 255), 0))
 		{
-			ofgl_particles_send(w, n, alphas);
+			send(w, n, alphas);
 			w = NULL; n = 0;
 		}
 		if (!w)
@@ -210,42 +259,48 @@ ofgl_particles_worker(const ofgl_particle_limits_t *l, const float *origins,
 			solid = alpha == 255;
 			if (solid ? ofgl_batch_alpha != 255 : (unsigned)ofgl_batch_alpha - 1u >= 254u)
 				ofgl_batch_set_alpha((int)alpha);
-			if (!(w = OFQ2_WideVerticesBegin(3 * OFGL_PARTICLE_BATCH, 6 * OFGL_PARTICLE_BATCH))) return;
+			if (bare && !loaded && !(loaded = ofgl_particles_load_coords(s0w, s1w, t0w, t2w))) return;
+			w = bare ? OFQ2_BareVerticesBegin(3 * OFGL_PARTICLE_BATCH, 4 * OFGL_PARTICLE_BATCH) :
+				OFQ2_WideVerticesBegin(3 * OFGL_PARTICLE_BATCH, 6 * OFGL_PARTICLE_BATCH);
+			if (!w) return;
 		}
 		const float k = scale * 256.0f;
 		const float fx = wx * 256.0f, fy = wy * 256.0f, fz = wz * 256.0f;
 		const float dux = ux * k, duy = uy * k, duz = uz * k, drx = rx * k, dry = ry * k, drz = rz * k;
 		const int32_t ix = (int32_t)lrintf(fx), iy = (int32_t)lrintf(fy), iz = (int32_t)lrintf(fz);
 		const uint32_t corner = rgb | 3 * n;
+		uint32_t *restrict u = w + words, *restrict v = u + words;
 		w[0] = corner; w[1] = (uint32_t)ix; w[2] = (uint32_t)iy; w[3] = (uint32_t)iz;
-		w[4] = s0w; w[5] = t0w;
-		w[6] = corner + 1;
-		w[7] = (uint32_t)(ix + (int32_t)lrintf(dux));
-		w[8] = (uint32_t)(iy + (int32_t)lrintf(duy));
-		w[9] = (uint32_t)(iz + (int32_t)lrintf(duz));
-		w[10] = s1w; w[11] = t0w;
-		w[12] = corner + 2;
-		w[13] = (uint32_t)(ix + (int32_t)lrintf(drx));
-		w[14] = (uint32_t)(iy + (int32_t)lrintf(dry));
-		w[15] = (uint32_t)(iz + (int32_t)lrintf(drz));
-		w[16] = s0w; w[17] = t2w;
-		w += 18;
+		if (!bare) { w[4] = s0w; w[5] = t0w; }
+		u[0] = corner + 1;
+		u[1] = (uint32_t)(ix + (int32_t)lrintf(dux));
+		u[2] = (uint32_t)(iy + (int32_t)lrintf(duy));
+		u[3] = (uint32_t)(iz + (int32_t)lrintf(duz));
+		if (!bare) { u[4] = s1w; u[5] = t0w; }
+		v[0] = corner + 2;
+		v[1] = (uint32_t)(ix + (int32_t)lrintf(drx));
+		v[2] = (uint32_t)(iy + (int32_t)lrintf(dry));
+		v[3] = (uint32_t)(iz + (int32_t)lrintf(drz));
+		if (!bare) { v[4] = s0w; v[5] = t2w; }
+		w += 3 * words;
 		alphas[n] = (uint8_t)alpha;
 		if (++n == OFGL_PARTICLE_BATCH)
 		{
-			ofgl_particles_send(w, n, alphas);
+			send(w, n, alphas);
 			w = NULL; n = 0;
 		}
 	}
-	if (w) ofgl_particles_send(w, n, alphas);
+	if (w) send(w, n, alphas);
 }
 
 int
 OFGL_DrawParticleBillboards(const float *origins, const int *colours,
 	const float *alphas, size_t stride, int count, const float up[3],
 	const float right[3], const float view_origin[3], const float forward[3],
-	const uint32_t palette[256], const uint8_t gamma[256])
+	const uint32_t palette[256], const uint8_t gamma[256], int tested)
 {
+	const ofgl_shown_t *shown = tested ? ofgl_shown : NULL;
+
 	if (!origins || !colours || !alphas || !up || !right ||
 		!view_origin || !forward || !palette || !gamma || count < 1 ||
 		!ofgl_draw_enabled(OFGL_DRAW_ARRAYS) || !ofgl_tex2d_enabled ||
@@ -288,14 +343,22 @@ OFGL_DrawParticleBillboards(const float *origins, const int *colours,
 		ofgl_world_prepare();
 		if (ofgl_world_raw_matrix && OFQ2_SetObjectState(&ofgl_world_object))
 		{
-			ofgl_particles_worker(&l, origins, to_colour, to_alpha, stride, count,
-				up, right, palette, gamma, tw, th);
+			if (!OFQ2_Supports(OFQ2_CAP_BARE))
+				ofgl_particles_worker(&l, origins, to_colour, to_alpha, stride, count,
+					up, right, palette, gamma, tw, th, shown, 0);
+			else if (!shown)	/* a loop of its own, without the list */
+				ofgl_particles_worker(&l, origins, to_colour, to_alpha, stride, count,
+					up, right, palette, gamma, tw, th, NULL, 1);
+			else
+				ofgl_particles_worker(&l, origins, to_colour, to_alpha, stride, count,
+					up, right, palette, gamma, tw, th, ofgl_shown, 1);
 			count = 0;
 		}
 	}
 
-	for (const byte *p = (const byte *)origins, *end = p + (size_t)count * stride; p != end; p += stride)
+	for (int i = 0; i < count; i++)
 	{
+		const byte *const p = (const byte *)origins + (size_t)(shown ? shown[i].number : i) * stride;
 		const float *origin = (const float *)p;
 		const float wx = origin[0], wy = origin[1], wz = origin[2];
 		float distance = (wx - view_origin[0]) * forward[0] +

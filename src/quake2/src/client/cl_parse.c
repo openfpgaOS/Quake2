@@ -1138,6 +1138,7 @@ CL_ParseConfigString(void)
 
 	cs = cl.configstrings[i];
 	cs_changed = strcmp(s, cs) != 0;
+	cl_strings_changed += cs_changed;
 
 	length = strlen(s);
 

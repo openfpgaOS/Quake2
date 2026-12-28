@@ -1,0 +1,1723 @@
+R_DrawAliasModel 0x80
+CM_BoxTraceTo 0x22c0
+SP_monster_brain
+ofgl_world_cut 0x2dc0
+PowerArmorType 0x4780
+__ledf2 0x4840
+MSG_WriteChar 0x4900
+G_RunFrame 0x49c0
+ai_range 0x7280
+HelpComputerMessage
+ai_checkattack 0x7480
+SV_ClipMoveToEntities 0x7840
+SP_info_player_start
+OFQ2_Finish 0x7e80
+libc.a:malloc.o(.text.__malloc_allzerop) 0x7f40
+swimmonster_start_go
+libc.a:fread.o(.text.fread) 0x8140
+ai_charge 0x8240
+libc.a:calloc.o(.text.calloc) 0x82c0
+CM_TestPosition.constprop.0 0x83c0
+Con_CheckResize 0x8a40
+libc.a:strcmp.o(.text.strcmp) 0x8c80
+parasite_stand 0x8cc0
+R_SetBufferIndices.constprop.2 0x8d40
+Key_SetBinding
+SZ_Write 0x8f00
+ai_move 0x9000
+Cbuf_Execute 0x9080
+R_LightScaleTexture
+CM_TestPosition 0x9f00
+SP_trigger_once
+R_SetPerspective 0xa380
+brain_hit_left
+PF_StartSound 0xb180
+PCX_RLE_Decode
+ofgl_emit_ctri.isra.0 0xb580
+MSG_WriteDeltaEntity 0xbbc0
+G_UseTargets 0xca40
+float32_unpack
+CM_HeadnodeForBox 0xcdc0
+JoinServer_MenuKey
+CM_BoxTraceTo.constprop.0 0xd2c0
+M_droptofloor
+Pmove 0xe5c0
+Touch_Item 0x10380
+libc.a:scalbnf.o(.text.scalbnf) 0x10400
+stbi__stdio_write
+soldier_run 0x10540
+Use_Target_Speaker 0x10600
+fire_blaster 0x106c0
+Draw_TileClear.constprop.0
+libc.a:shgetc.o(.text.__shlim) 0x10900
+OFQ2_Sinf 0x109c0
+Use_Multi
+G_TouchTriggers 0x10b00
+Netchan_OutOfBandPrint.constprop.0
+libc.a:usleep.o(.text.usleep) 0x10f80
+ChangeWeapon 0x10fc0
+CM_TransformedBoxTrace 0x111c0
+fire_rail.part.0
+AngleVectors.constprop.0 0x116c0
+Netchan_Transmit 0x117c0
+OGG_InitTrackList
+_gpu_swq_auto_decide 0x12000
+_gpu_stream_reserve_words_slow 0x12140
+ConsoleFunc
+OFQ2_BareListBegin.constprop.0 0x131c0
+SP_monster_chick
+CM_BrushesInLeaf.constprop.0 0x135c0
+CL_AddEntities 0x13a40
+libc.a:memset.o(.text.memset) 0x14cc0
+R_Buffer2DQuad 0x14e00
+path_corner_touch 0x15040
+ofgl_mat_postmul 0x152c0
+libc.a:__stdio_read.o(.text.__stdio_read) 0x15840
+frandk 0x15900
+ferror_file_func
+M_MoveToGoal 0x15a00
+fseek64_file_func
+randk 0x15fc0
+Move_Done 0x16040
+Qcommon_Init.constprop.0 0x160c0
+ftell64_file_func
+libc.a:strlen.o(.text.strlen) 0x18e00
+CL_TeleportParticles
+V_AddLight 0x19140
+getn
+ofgl_alias_pose_parts 0x19280
+SelectNext
+libc.a:stpcpy.o(.text.__stpcpy) 0x1b1c0
+Think_AccelMove
+soldier_pain 0x1b5c0
+SCR_DrawFieldScaled 0x1b780
+ofgl_world_retexture 0x1b9c0
+ofgl_cut_flush 0x1c200
+PM_CatagorizePosition 0x1c8c0
+gunner_idlesound 0x1cfc0
+libc.a:clock_nanosleep.o(.text.__clock_nanosleep) 0x1d080
+libc.a:free.o(.text.free) 0x1d100
+libc.a:memcmp.o(.text.memcmp) 0x1d140
+Q_sort_stricmp
+libc.a:free.o(.text.get_meta) 0x1d200
+infantry_footstep 0x1d340
+parasite_refidget 0x1d440
+fclose_file_func
+OFQ2_SetObjectState.constprop.0 0x1d580
+SP_misc_teleporter
+Move_Calc 0x1dd80
+CL_AllocExplosion 0x1df00
+stbiw__writef.constprop.0
+libc.a:atof.o(.text.atof) 0x1e040
+crandk 0x1e080
+CL_Skins_f
+R_TexEnv.constprop.1 0x1e200
+IN_Update 0x1e2c0
+fwrite_file_func
+M_CheckAttack 0x1f140
+floater_fire_blaster
+OFGL_SetDrawBounds.constprop.0 0x1f500
+VectorMA 0x1f540
+stbi__build_huffman
+libc.a:free.o(.text.__libc_free) 0x1fa40
+SV_PointContents 0x1fb40
+vectoyaw 0x207c0
+drop_temp_touch
+SV_RecordDemoMessage 0x20940
+Weapon_Chaingun
+CL_AllocDlight 0x20bc0
+S_RawSamples
+OFQ2_SetTriState.constprop.0.isra.0 0x21340
+SP_target_lightramp
+PM_StepSlideMove_ 0x21940
+flymonster_start_go
+libgcc.a:divdf3.o(.text.__divdf3) 0x22440
+Options_MenuInit
+SZ_GetSpace.constprop.1 0x235c0
+ClientEndServerFrame 0x23680
+vectoangles 0x25740
+tank_reattack_blaster
+G_ProjectSource 0x25a00
+ofq2_fragment_emit 0x25b00
+libc.a:strerror.o(.text.strerror)
+S_StartSound.constprop.1 0x25dc0
+CL_AllocEntity 0x25e00
+CL_PMTrace
+libgcc.a:_ctzsi2.o(.text.__ctzsi2) 0x26300
+ControllerButtons_MenuKey
+soldier_fire1 0x26680
+get8
+R_TexEnv.constprop.0 0x267c0
+ofgl_particles_load_coords 0x26880
+Weapon_BFG
+CL_DiminishingTrail 0x26a80
+libc.a:memmove.o(.text.memmove) 0x26f40
+soldier_fire 0x27080
+mutant_jump_touch
+libc.a:strcpy.o(.text.strcpy) 0x27540
+DMFlagCallback
+R_Bind 0x27ac0
+S_LoadSound 0x27b80
+CL_Shutdown
+__floatsidf 0x28a00
+Pickup_Health
+libc.a:__toread.o(.text.__toread) 0x28c00
+Con_DrawConsole
+OFQ2_BlendAlphaSent 0x296c0
+SV_Impact 0x29740
+PF_WriteLong
+S_StartSound.constprop.0 0x29940
+Mod_ClusterPVS 0x299c0
+Cvar_Toggle_f
+Draw_CharScaled 0x2a040
+PF_WriteAngle
+libc.a:lite_malloc.o(.text.default_malloc) 0x2a200
+PM_SnapPosition 0x2a240
+libc.a:malloc.o(.text.__libc_malloc_impl) 0x2a8c0
+SV_Loadgame_f
+SV_LinkEdict 0x2b600
+RI_BeginFrame 0x2c5c0
+func_timer_think 0x2d340
+OF_SaveFS_FindNext
+infront 0x2d600
+Touch_Multi 0x2d740
+MSG_ReadByte.constprop.0 0x2d8c0
+MegaHealth_think
+T_RadiusDamage 0x2da40
+Weapon_Shotgun
+SV_ModelIndex 0x2de40
+teleporter_touch
+RI_EndFrame 0x2e340
+GetBSPEntitySoundOrigin.constprop.0 0x2ef00
+stbir__resample_horizontal_upsample
+R_ViewPVS 0x2fb40
+CL_SmokeAndFlash 0x2fc40
+ofgl_particles_send_bare.constprop.0 0x2fd00
+DrawStringScaled 0x30000
+libc.a:__syscall_cp.o(.text.sccp) 0x30140
+Weapon_Machinegun
+S_RegisterSound 0x30200
+CM_NewPlace 0x30440
+decode_residue
+FS_FRead.constprop.1 0x31700
+SelectPrev.isra.0
+ofgl_begin3d 0x31ac0
+SCR_UpdateScreen 0x32a80
+MSG_ReadPos.constprop.0 0x35a40
+CL_DeltaEntity.constprop.0 0x35b40
+soldier_cock 0x35e80
+R_BuildVertexLightMap.constprop.0
+CM_ClusterPVS 0x367c0
+libc.a:fabsf.o(.text.fabsf) 0x36840
+ofgl_particle_new_colour.constprop.0 0x36880
+__truncdfsf2 0x36940
+ai_walk 0x36a80
+AngleVectors 0x36b80
+R_ApplyGLBuffer 0x36d00
+ofq2_wait_hook
+RDraw_CharScaled 0x3a8c0
+VectorNormalize 0x3aa00
+OF_SND_VoiceVolume 0x3aac0
+stb_vorbis_get_samples_short_interleaved
+flyer_sight
+SV_StartSound 0x3b600
+__muldf3 0x3bc00
+CL_BaseMove 0x3bd80
+ofgl_hud_gpu_blit 0x3c5c0
+_gpu_ring_write 0x3d0c0
+SP_FixCoopSpots
+parasite_scratch 0x3d340
+G_PickTarget 0x3d3c0
+SP_func_rotating
+FoundTarget 0x3d640
+R_RotateForEntity 0x3d800
+WriteEdict
+ClientEndServerFrames 0x3de40
+NoAmmoWeaponChange
+MSG_WriteShort 0x3e800
+libc.a:nanosleep.o(.text.nanosleep) 0x3e900
+AngleVectors.constprop.1 0x3e940
+VectorScale 0x3ea80
+StartCalibration 0x3eb00
+ofgl_Frustumf 0x3eb40
+PocketVideoApply
+MSG_ReadDir.constprop.0 0x3fbc0
+CL_LogoutEffect
+R_LightTablesCheck 0x3ff80
+SCR_SizeUp_f
+libc.a:strcasecmp.o(.text.strcasecmp) 0x40240
+CL_ShowNetCmd 0x402c0
+libc.a:__lock.o(.text.__unlock) 0x40380
+FS_FOpenFile
+SCR_AddDirtyPoint 0x41780
+tdefl_compress
+Move_Begin 0x42440
+OFQ2_Kick 0x42580
+ofq2_trig_reuse 0x425c0
+ofgl_GenTextures
+R_MarkLights.constprop.0 0x42900
+R_BuildLightMap
+libc.a:free.o(.text.nontrivial_free) 0x43600
+ofgl_alias_lists.part.0 0x43940
+R_WalkUnsure.isra.0 0x43b00
+_gpu_stream_reserve_words_slow.constprop.0 0x43c40
+CL_AddMuzzleFlash2 0x445c0
+ofgl_tri3d 0x44c40
+stbi__tga_read_rgb16
+M_CheckGround 0x44e40
+CM_LeafCluster 0x450c0
+supertank_pain
+misc_banner_think 0x45340
+VectorCompare 0x453c0
+CL_ClearState
+ClipVelocity.isra.0 0x45680
+SV_NextDownload_f
+fire_lead.constprop.0 0x45a80
+tank_die
+OFQ2_Supports 0x46800
+libc.a:__syscall_cp.o(.text.__syscall_cp) 0x46880
+libc.a:syscall_ret.o(.text.__syscall_ret) 0x468c0
+SCR_DirtyScreen
+ofgl_alias_brief_records 0x469c0
+ofgl_particles_send_bare 0x46d40
+parasite_tap 0x46e80
+Weapon_HyperBlaster
+__extendsfdf2 0x46f80
+SV_Gamemode_f
+Key_Unbindall_f
+PF_StartSound.constprop.0 0x48280
+libgcc.a:_clzsi2.o(.text.__clzsi2) 0x48300
+ofgl_batch_set_alpha 0x483c0
+stbi__create_png_image_raw
+libc.a:__tz.o(.text.do_tzset)
+CM_LeafArea 0x4a440
+libc.a:__errno_location.o(.text.__errno_location) 0x4a4c0
+OF_SND_StopChannelVoice 0x4a500
+Key_KeynumToString
+visible 0x4a680
+jorg_die
+libc.a:mmap.o(.text.__mmap) 0x4a940
+PocketVideoDefaults
+OFQ2_CacheClean 0x4b600
+libc.a:floatscan.o(.text.decfloat) 0x4b740
+AdjustToWeapon
+libc.a:strtod.o(.text.strtod) 0x4cfc0
+flyer_slash_right
+ai_run 0x4d380
+SP_trigger_push
+ofgl_world_prepare 0x4dbc0
+ReadGame
+OFQ2_SetBlendAlpha 0x4ee40
+berserk_fidget 0x4eec0
+ofgl_PopMatrix 0x4efc0
+RI_Init
+ofgl_PushMatrix 0x50340
+StartServerActionFunc
+SVC_DirectConnect
+FindTarget 0x52480
+R_RecursiveLightPoint 0x527c0
+CM_HullCheckDeep
+SZ_GetSpace.constprop.0 0x53600
+SV_SendClientMessages 0x536c0
+UpdateChaseCam
+libc.a:strncmp.o(.text.strncmp) 0x55380
+R_SubdividePolygon.isra.0
+Rcon_Validate
+VectorLength 0x55e80
+stbir__encode_scanline
+ofgl_clipped_tri 0x57000
+CM_LoadMap
+ReadField.isra.0
+target_laser_think 0x5a700
+libgcc.a:_divdi3.o(.text.__divdi3) 0x5a9c0
+SV_ServerRecord_f
+SV_ServerCommand_f
+CL_Frame 0x5b640
+Mod_LoadBrushModel.isra.0
+stbi__process_marker
+door_hit_bottom
+__fixdfsi 0x62700
+Use_PowerArmor
+ofgl_lm_page 0x62980
+tdefl_start_dynamic_block
+R_WalkLit 0x63640
+ofgl_setup_tri_state 0x64380
+ClientThink 0x64580
+codebook_decode_deinterleave_repeat
+soldier_walk1_random 0x65380
+start_decoder
+SpawnEntities
+stbir__decode_scanline
+flyer_idle
+soldier_fire4 0x6a700
+inverse_mdct
+RDraw_LookupPic 0x6b640
+tank_idle
+ofgl_acquire 0x6ba40
+R_DrawSkyPolygon 0x6c800
+trigger_relay_use 0x6cb80
+stbiw__jpg_processDU.constprop.1
+libgcc.a:addtf3.o(.text.__addtf3)
+libgcc.a:subtf3.o(.text.__subtf3)
+ofgl_TexImage2D
+R_WalkWorld
+CL_Pause_f
+SHOWNET 0x72700
+Con_ToggleConsole_f
+PM_trace 0x73640
+CL_ParseServerMessage 0x738c0
+stbi__parse_png_file.constprop.0
+FS_ListFiles2.constprop.1
+infantry_swing
+Weapon_Blaster 0x7a740
+PlayerConfig_MenuInit
+COM_Parse 0x7b640
+R_DrawParticles2.constprop.0 0x7b800
+ClientCommand
+stbi__load_and_postprocess_8bit.constprop.0
+MediumGameFunc
+MSG_ReadShort.constprop.0 0x82740
+DMOptions_MenuInit
+ChickSlash
+light_use 0x83640
+G_SetStats 0x83700
+Z_Malloc 0x83cc0
+ofgl_alias_colours 0x83d80
+_gpu_stream_reserve_words_slow.constprop.1 0x84140
+CM_WalkBox 0x84ac0
+CL_Rcon_f
+turret_breach_think
+FS_AddDirToSearchPath
+SaveGame_MenuInit
+misc_deadsoldier_die
+ofgl_DrawArrays
+stbi__gif_load.constprop.0
+Default_MenuKey
+LoadPCX
+CL_Record_f
+stbiw__outfile.constprop.0
+SV_CopySaveGame
+SV_InitGame
+libc.a:strftime.o(.text.__strftime_fmt_1)
+HardGameFunc
+Drop_Ammo
+__gedf2 0x8b640
+R_LightPoint 0x8b700
+tank_windup
+SCR_ExecuteLayoutString 0x8bd00
+FS_ListFiles2.constprop.2
+Key_Console
+FS_ListFiles2.constprop.0
+unz64local_GetCurrentFileInfoInternal.constprop.0
+PutClientInServer
+libgcc.a:divtf3.o(.text.__divtf3)
+M_Menu_Main_f
+Cmd_ExecuteString
+libc.a:vfprintf.o(.text.printf_core)
+R_BuildAliasMesh
+R_LightWorldSurface 0x93680
+randk_fill 0x94880
+R_SubdividePolygon.constprop.0
+RDraw_StretchRaw
+unzOpenInternal.constprop.0
+CL_RequestNextDownload
+ofgl_alias_gpu.constprop.0
+JoinServer_MenuInit
+CL_DrawInventory
+barrel_explode
+M_DrawTextBox
+commander_body_die
+SP_worldspawn
+M_Menu_Stick_f
+Boss2Rocket
+S_StartSound.part.0 0x9b680
+_gpu_stream_reserve_words_slow.constprop.2 0x9bb40
+SV_Trace 0x9c4c0
+Weapon_Generic 0x9c740
+R_WalkOdd 0x9cb40
+EasyGameFunc
+PlayerConfig_MenuDraw
+DownloadCallback
+HardpGameFunc
+unzReadCurrentFile
+OFQ2_Shutdown
+GetMapsList.constprop.0
+ofgl_TexSubImage2D
+monster_think
+SV_Nextserver_f
+DoMD4
+Com_VPrintf
+stbi__zbuild_huffman
+LoadSTB
+tdefl_flush_block
+Con_Dump_f
+CrosshairColorFunc
+flipper_bite
+SDL_Spatialize 0xa3680
+libgcc.a:trunctfdf2.o(.text.__trunctfdf2) 0xa3840
+R_MarkLeaves 0xa3bc0
+libc.a:atan2f.o(.text.atan2f) 0xa3ec0
+SCR_DrawConsole 0xa4080
+CL_AddPacketEntities.constprop.0 0xa4400
+VID_WriteScreenshot
+R_ListWalk.constprop.0
+stbiw__writefv
+R_ClipSkyPolygon 0xab6c0
+ofgl_cvert 0xabe00
+train_wait 0xac540
+ofgl_cached_tri 0xac6c0
+stbir__calculate_filters
+stbiw__jpg_processDU.constprop.0
+vorbis_decode_packet_rest.isra.0
+R_BuildLightMap565.constprop.0
+Cmd_Say_f
+ControlsResetDefaultsFunc
+ofgl_world_edge
+insane_footstep
+CM_RefVisible.constprop.0 0xb36c0
+CL_PMpointcontents 0xb3a80
+OF_SND_AddLoopSounds 0xb4040
+use_target_splash 0xb4a80
+add_rare 0xb4bc0
+vorbis_find_page
+body_die
+SCR_PlayCinematic
+stbir__resample_horizontal_downsample
+player_die
+libc.a:__rem_pio2_large.o(.text.__rem_pio2_large)
+DownloadOptions_MenuInit
+ControlsSetMenuItemValues
+R_RenderBrushPoly
+R_LoadImage.constprop.0
+ofgl_Orthof
+SV_Trace.constprop.0 0xbb6c0
+__adddf3 0xbb8c0
+libc.a:malloc.o(.text.alloc_slot) 0xbbb80
+libc.a:vfprintf.o(.text.pad.part.0)
+libc.a:log2f.o(.text.log2f) 0xbc440
+RotatePointAroundVector 0xbc5c0
+Cvar_Inc_f
+randk_seed
+stbir__calculate_memory
+MoveClientToIntermission
+StartNetworkServerFunc
+bfg_think
+M_Menu_Multiplayer_f
+ofgl_lm_store_stride.constprop.0
+CL_ParseHeatBeam
+stbi__create_png_alpha_expand8
+SV_Map
+SV_StatusString
+RI_BeginRegistration
+AddressBookFunc
+weapon_supershotgun_fire
+M_Menu_Keys_f
+ClientConnect
+QuitFunc
+M_Menu_Options_f
+OptionsFunc
+JoinNetworkServerFunc
+InfantryMachineGun
+M_Menu_DMOptions_f
+MultiplayerFunc
+LoadGameFunc
+M_Menu_AddressBook_f
+ExecDeleteSaveFunc
+M_Menu_ControllerButtons_f
+M_Menu_Joy_f
+M_Menu_Mods_f
+GameFunc
+MultplayerCustomizeControlsFunc
+PlayerModelFree
+ModsFunc
+VideoFunc
+FS_Path_f
+M_CheckBottom
+misc_viper_bomb_use
+mul_rare 0xc36c0
+R_MarkSurfaceLights 0xc38c0
+tank_thud
+libc.a:floatscan.o(.text.__floatscan) 0xc3a40
+SV_movestep.constprop.0 0xc4600
+SCR_LoadHiColor.constprop.0
+ofgl_alias_pose_cpu
+ofgl_TexImage2D.constprop.0
+OFGL_DrawDynamicLight.constprop.0
+libc.a:vfscanf.o(.text.vfscanf)
+MSG_WriteDeltaEntity.constprop.0
+libgcc.a:multf3.o(.text.__multf3)
+Gyro_MenuInit
+R_DrawBeam
+Cbuf_InsertText 0xcb6c0
+SV_ImageIndex.constprop.0 0xcb7c0
+R_DrawWorld 0xcbac0
+R_Upload32Soft
+stbiw__encode_png_line
+SP_target_earthquake
+libc.a:__cosdf.o(.text.__cosdf) 0xd36c0
+libc.a:strtol.o(.text.strtol) 0xd3800
+PF_WriteShort 0xd38c0
+libc.a:memcpy.o(.text.memcpy) 0xd3980
+CL_ParseDelta 0xd3e00
+door_use_areaportals
+of_gpu_finish 0xd4440
+CL_ParticleEffect 0xd4580
+libc.a:sinf.o(.text.sinf) 0xd4740
+CM_DecompressVis 0xd4940
+OFGL_SetDrawBounds.part.0 0xd4ac0
+S_Shutdown.part.0
+func_explosive_explode.part.0
+SV_BeginDownload_f
+stbi__convert_format
+ofgl_alias_clipped
+IconOfSkinExists
+InitGame
+stbi__convert_format16.constprop.0
+RI_GetProcAddress
+Cmd_Players_f
+libc.a:__tz.o(.text.__secs_to_zone)
+weapon_grenade_fire
+R_Upload8
+Game_MenuInit
+CL_Setenv_f
+SV_WriteLevelFile
+SVC_RemoteCommand
+M_PopMenu
+Pickup_Pack
+misc_viper_use
+brain_hit_right
+G_Spawn 0xdb6c0
+libc.a:__rem_pio2f.o(.text.__rem_pio2f) 0xdb740
+Q_strcasecmp 0xdb980
+libc.a:intscan.o(.text.__intscan) 0xdba40
+R_DrawBrushModel 0xdc0c0
+Cmd_TokenizeString
+Use_Plat
+R_TextureMode
+SaveGame_MenuDraw
+codebook_decode_start
+SP_monster_medic
+M_Menu_LoadGame_f
+button_killed
+SV_Savegame_f
+stbi__jpeg_decode_block_prog_dc
+plat_go_up
+M_Menu_Multiplayer_Keys_f
+ofgl_alias_cvert_miss
+CL_Reconnect_f
+ReadStruct.constprop.0
+DrawHUDStringScaled.constprop.0
+button_return
+_gpu_swq_wait_space
+M_Main_Draw
+plat_go_down
+libgcc.a:trunctfsf2.o(.text.__trunctfsf2)
+ofgl_alias_records
+AddressBook_MenuInit
+Options_MenuDraw
+weapon_bfg_fire
+PF_centerprintf
+trigger_key_use
+M_Menu_JoinServer_f
+M_Menu_Quit_f
+supertankRocket
+CustomizeJoyFunc
+OFQ2_SetShader.isra.0
+button_use
+button_touch
+LM_UploadBlock
+Touch_Item.part.0
+TankRocket
+OnSameTeam
+Pickup_Weapon
+SP_func_water
+SV_SoundIndex 0xe3700
+tank_footstep
+R_AddSkySurface.isra.0 0xe3a40
+R_MakeSkyVec 0xe4080
+ofgl_alias_part_tri 0xe4240
+multi_wait 0xe4840
+libc.a:cosf.o(.text.cosf) 0xe48c0
+Touch_DoorTrigger 0xe4ac0
+libc.a:qsort.o(.text.__qsort_r)
+SP_monster_mutant
+SP_monster_flyer
+FS_Link_f
+CL_RegisterSounds
+makron_die
+BoxOnPlaneSide
+of_gpu_queue_drain
+Create_Savestrings
+turret_driver_link
+bfg_explode
+CL_ParseDownload
+Key_WriteConsoleHistory
+door_secret_move2
+stbi__out_gif_code
+JoinServer_MenuDraw
+Use_Breather
+SV_GameMap_f
+SV_Shutdown
+ofgl_lmu_upload.part.0
+SP_monster_floater
+AddressBook_MenuKey
+SP_monster_jorg
+medic_fire_blaster
+CL_Disconnect
+CL_Connect_f
+Con_ToggleChat_f
+R_ExpandAliasPose
+get_seek_page_info
+R_Upload32
+Weapon_HyperBlaster_Fire
+SV_CheckForSavegame
+Use_Envirosuit
+monster_start_go
+misc_viper_bomb_prethink
+door_secret_move4
+SP_monster_tank
+door_secret_move6
+M_PushMenu
+weapon_railgun_fire
+Pickup_Armor
+Weapon_RocketLauncher_Fire
+Drop_General
+SP_trigger_hurt
+R_WalkLightmap 0xeb700
+SV_ImageIndex 0xeb840
+libgcc.a:extenddftf2.o(.text.__extenddftf2) 0xebb40
+R_RenderView 0xebd40
+tinfl_decompress
+stbi__bmp_load.constprop.0
+init_blocksize
+PF_WritePos 0xf3700
+ofgl_alias_find_normals
+M_walkmove 0xf3840
+ofs_drop_dir
+OFQ2_SetObjectState 0xf3a40
+RDraw_PicScaled 0xf3f40
+MSG_WritePos.constprop.0 0xf47c0
+_gpu_flush_cmd_stream 0xf4880
+RI_ShutdownContext
+ofgl_resample_565
+M_PushMenu.part.0
+_gpu_swq_pump_locked.constprop.0
+SV_SetMaster_f
+Machinegun_Fire
+stb_vorbis_stream_length_in_samples
+infantry_smack
+Mod_LoadMD2.constprop.0
+Com_BlockChecksum
+FixFileExt.constprop.0
+codebook_decode_scalar_raw
+ThrowGib.constprop.0
+hurt_use
+LoadSave_AdjustPage
+S_Play
+Mods_MenuInit
+start_page_no_capturepattern.part.0
+stbi__jpeg_decode_block
+ControllerAltButtons_MenuKey
+SP_func_door_rotating
+SV_ConSay_f
+R_DrawNullModel
+ofgl_alias_colliding_tri
+ThrowHead.part.0
+LoadGame_MenuInit
+rocket_touch
+LoadGameCallback
+SP_monster_gladiator
+HuntTarget 0xfb740
+soldier_idle 0xfb840
+ofgl_alias_make_set 0xfb900
+R_DrawGLPoly.isra.0 0xfc8c0
+R_WalkLights.constprop.0 0xfca40
+door_secret_use
+libc.a:realloc.o(.text.__libc_realloc)
+S_SoundList
+OGG_Cmd
+libgcc.a:_umoddi3.o(.text.__umoddi3)
+SP_func_plat
+ofgl_lm_put_samples
+MultiplayerKeys_MenuKey
+R_BlendLightmaps.part.0
+DrawControllerButtonBindingFunc
+DrawControllerAltButtonBindingFunc
+JoinServerFunc
+VID_LoadRenderer
+SCR_TimeRefresh_f
+M_Menu_ControllerAltButtons_f
+GetMapsInFolderList.constprop.0
+SP_func_door
+PlayerConfig_MenuKey
+SCR_ReadNextFrame
+door_secret_die
+infantry_fire
+func_clock_think
+FS_Dir_f
+CL_ParticleSteamEffect2
+OGG_PlayTrack
+SP_misc_insane
+ControllerButtons_MenuInit
+FS_LoadPAK
+get32_packet
+ModsApplyActionFunc
+Keys_MenuKey
+ofgl_Translatef
+PF_WriteDir 0x103740
+Mod_SetParent
+CM_BoxLeafs 0x103a40
+V_Viewpos_f
+CL_CalcViewValues 0x103d40
+train_use
+R_EnableMultitexture.part.0 0x104880
+BossExplode
+Cvar_Set_f
+GunnerGrenade
+GyroSpaceFunc
+Cvar_ForceSet
+CL_Widowbeamout
+Menu_DrawStatusBar
+turret_breach_finish_init
+GyroModeFunc
+FS_LoadFile
+AlwaysRunFunc
+CL_DownloadFilter.part.0
+Key_Unbind_f
+HandednessCallback
+weapon_shotgun_fire
+ChickRocket
+SP_CreateCoopSpots
+floater_zap
+libc.a:__year_to_secs.o(.text.__year_to_secs)
+Cmd_Alias_f
+CL_Packet_f
+SV_FlushRedirect
+Q_strlcpy
+Cvar_SetVar
+GyroLocalRollFunc
+SP_turret_breach
+PocketVideoFPS
+SP_func_clock
+libc.a:__libc_start_main.o(.text.__init_libc)
+M_IsGame.constprop.0
+ofgl_clear_fb565
+CrosshairFunc
+SV_SetPlayer.part.0
+libc.a:fmemopen.o(.text.fmemopen)
+makron_pain
+SP_trigger_gravity
+R_BuildPalettedTexture
+SV_ClientPrintf
+insane_die
+CL_BlasterParticles2
+MakronRailgun
+point_combat_touch
+fire_rocket.part.0
+GladiatorGun
+trigger_counter_use
+libc.a:expf.o(.text.expf)
+CL_BlasterParticles
+imdct_step3_inner_r_loop.constprop.0
+ofgl_DeleteTextures
+_gpu_swq_reserve_slow
+start_page
+SP_monster_berserk
+SP_target_spawner
+SP_misc_viper
+RDraw_StretchPic
+tdefl_radix_sort_syms
+ai_stand
+chick_pain
+M_UnbindCommand
+target_laser_start
+SV_ListMaps_f
+CL_ParticleEffect2
+WriteLevelLocals
+SV_Multicast 0x10ba80
+ofgl_particle_edge 0x10bfc0
+ofgl_blit_rect 0x10c640
+EnableOGGMusic
+flyer_slash_left
+SV_WriteServerFile
+SaveGameCallback
+MakronSpawn
+InvertJoyPitchFunc
+R_FloodFillSkin
+WriteStruct
+stbi__resample_row_generic
+libc.a:strftime.o(.text.__strftime_l)
+train_resume
+DMOptionsFunc
+M_Menu_StartServer_f
+M_Popup.part.0
+ED_CallSpawn
+SV_AreaEdicts
+libc.a:__secs_to_tm.o(.text.__secs_to_tm)
+CL_ParseBeam
+M_Menu_Video_f
+soldier_fire7
+CustomizeControlsFunc
+M_Credits_Draw
+M_Menu_DownloadOptions_f
+ofgl_particles_send_wide.constprop.0
+DownloadOptionsFunc
+Drop_Item
+CL_ParticleSteamEffect
+soldier_fire6
+Keys_MenuInit
+SP_func_door_secret
+M_Menu_Gyro_f
+libc.a:strstr.o(.text.twoway_strstr)
+ofs_set
+S_Init
+M_Menu_Game_f
+infantry_pain
+ofgl_cut_draw 0x113a80
+_gpu_stream_reserve_words_slow.constprop.3 0x113f00
+tank_sight
+barrel_touch 0x114900
+libc.a:strdup.o(.text.strdup)
+MSG_WriteChar.constprop.0 0x114a40
+SP_misc_gib_head
+ofs_split.constprop.0
+WriteLevel
+Z_Realloc
+flipper_die
+ofgl_colliding_tri
+libc.a:__tz.o(.text.getoff)
+brain_pain
+infantry_dead
+target_lightramp_think
+door_go_up
+ofq2_queue_tick
+libc.a:floor.o(.text.floor)
+OFQ2_LightmapFace
+OFQ2_FastUpload.isra.0
+gladiator_attack
+SV_SendDisconnect
+MakeNormalVectors
+Cvar_List_f
+OFGL_DrawAliasElements.constprop.0
+libgcc.a:extendsftf2.o(.text.__extendsftf2)
+stbiw__jpg_DCT
+boss2_pain
+WriteGame
+R_SetBufferIndices.constprop.0
+libc.a:fmodf.o(.text.fmodf)
+next_segment
+RDraw_Fill
+libc.a:qsort.o(.text.sift)
+SV_CreateAreaNode.constprop.2
+R_InitParticleTexture
+Think_SpawnDoorTrigger
+SP_monster_boss3_stand
+libc.a:fflush.o(.text.fflush)
+func_train_find
+AngleMove_Begin
+libc.a:vfprintf.o(.text.pop_arg)
+medic_footstep
+Drop_Weapon
+CL_Beams_Set
+libgcc.a:fixtfsi.o(.text.__fixtfsi)
+Cmd_SpawnOnStartByClass
+SP_misc_deadsoldier
+gunner_duck_down
+libgcc.a:eqtf2.o(.text.__eqtf2)
+VID_MenuKey
+stbi__pnm_getinteger
+blaster_touch
+M_DrawCharacter
+VID_ShutdownRenderer
+AngleMove_Final
+door_go_down
+Key_ReadConsoleHistory
+Pickup_Key
+Cmd_AddCommand
+SP_target_speaker
+SP_misc_gib_arm
+gunner_pain
+stbi__YCbCr_to_RGB_row
+libc.a:langinfo.o(.text.__nl_langinfo_l)
+DoRespawn
+hurt_touch
+Use_Invulnerability
+berserk_pain
+unzGoToNextFile
+Netchan_OutOfBand.constprop.0
+StringList_Add.constprop.0
+SP_misc_gib_leg
+Pickup_Adrenaline
+Cvar_AddToList
+tdefl_huffman_enforce_max_code_size.constprop.1
+pad_key_events
+FS_ListFiles.constprop.0
+LM_AllocBlock
+libgcc.a:getf2.o(.text.__getf2)
+round_pack
+Pickup_PowerArmor
+flipper_pain
+StringToFilter.part.0
+SVCmd_WriteIP_f
+Key_Bindlist_f
+SV_UnlinkEdict
+tdefl_optimize_huffman_table.constprop.0
+Pickup_Powerup
+mutant_checkattack
+ofgl_particles_send_wide
+hover_die
+Q_strlcat.isra.0
+Menu_DrawString
+CM_SubtreeInBounds
+libgcc.a:letf2.o(.text.__letf2)
+SV_ClearWorld
+Menu_DrawStringR2LDark
+soldier_attack2_refire2
+ofgl_alias_part_slots 0x11ba80
+RDraw_PicScaledCol 0x11bf00
+ArmorIndex 0x11c6c0
+door_hit_top 0x11c740
+LM_InitBlock
+PF_Configstring 0x11c940
+ofgl_fetch_attrs 0x11cb00
+libc.a:floatscan.o(.text.scanexp)
+LoadGame_MenuKey
+start_packet
+gib_die
+debris_die
+Key_Message
+hid_to_q2key
+OFQ2_TexCreate
+CL_Download_f
+misc_blackhole_use
+SaveGame_MenuKey
+SV_New_f
+MakronHyperblaster
+maybe_start_packet
+SCR_StopCinematic
+Key_Bind_f
+M_IsGame
+RateCallback
+AddressBook_MenuDraw
+Cvar_CheckReplacement.constprop.0
+PrecacheItem
+get8_packet_raw
+Cmd_Vstr_f
+supertankMachineGun
+weapon_grenadelauncher_fire
+ValidateSelectedItem
+target_lightramp_use
+ReadStruct
+imdct_step3_iter0_loop
+stbi__zhuffman_decode
+monster_start.isra.0
+Cmd_MacroExpandString
+M_Quit_Draw
+ofgl_Frustum
+SP_trigger_monsterjump
+R_DrawGLPolyChain
+makronBFG
+ModsListFunc
+glob_match
+libc.a:qsort.o(.text.trinkle)
+SP_monster_gunner
+R_ImageList_f
+respawn.part.0
+stbi__resample_row_h_2
+trigger_elevator_use
+target_earthquake_think
+mz_crc32
+fire_bfg.part.0
+libc.a:fstatat.o(.text.__fstatat)
+TankMachineGun
+Blaster_Fire
+jorgBFG
+ofgl_Ortho
+CL_Nukeblast
+turret_driver_think
+CL_CheckOrDownloadFile
+S_GetSfxByName 0x123a80
+libc.a:fputs.o(.text.fputs)
+__subdf3 0x123d80
+Cbuf_AddText 0x124080
+PF_WriteByte 0x124140
+stbi__get_marker
+CM_PointLeafnum 0x124280
+G_Find.constprop.1 0x1244c0
+libc.a:tolower.o(.text.tolower) 0x1246c0
+T_Damage 0x124700
+R_FindImage
+berserk_attack_spike
+berserk_attack_club
+R_ListWalkNode.constprop.11
+OFQ2_SetFragmentControl
+CL_PingServers_f
+vorbis_finish_frame
+CL_PrepRefresh
+fire_hit
+Menu_SlideItem
+tdefl_start_static_block
+berserk_die.part.0
+vorbis_decode_initial
+GyroAcceThreshFunc
+SV_AddBaselines
+ServerCommand
+BeginIntermission.part.0
+Key_Event
+FS_BuildGameSpecificSearchPath
+vorbis_deinit
+door_blocked
+SV_Configstrings_f
+libc.a:powf.o(.text.powf)
+SP_monster_boss2
+G_FreeEdict 0x12ba80
+libc.a:malloc.o(.text.__malloc_alloc_meta) 0x12bc40
+libc.a:__stdio_exit.o(.text.__stdio_exit)
+ofgl_DrawArrays.constprop.0 0x12bf00
+libgcc.a:_udivdi3.o(.text.__udivdi3) 0x12c0c0
+libc.a:close.o(.text.close)
+R_WalkDark 0x12c480
+MultiplayerDrawKeyBindingFunc
+stbi__idct_block
+RI_RegisterModel
+R_DrawSpriteModel
+Chaingun_Fire
+Boss2MachineGun
+tdefl_compress_lz_codes
+parasite_drain_attack
+ReadLevel
+Makron_CheckAttack
+VID_MenuInit
+Boss2_CheckAttack
+IconOfSkinExists.constprop.0
+ThrowGib
+CL_LoadClientinfo
+Jorg_CheckAttack
+Cmd_PlayerList_f
+DrawKeyBindingFunc
+jorg_firebullet
+Multiplayer_MenuInit
+SV_SpawnServer
+libc.a:fmodl.o(.text.fmodl)
+SV_Status_f
+libgcc.a:_moddi3.o(.text.__moddi3)
+medic_cable_attack
+SCR_SizeDown_f
+Qcommon_Frame 0x133ac0
+Menu_Draw
+libc.a:vfprintf.o(.text.fmt_fp)
+CL_Snd_Restart_f
+RI_InitContext
+FS_ListMods.constprop.0
+ofgl_DrawElements 0x13bac0
+soldier_footstep 0x13bd80
+CL_ExplosionParticles 0x13bf40
+stbi__jpeg_huff_decode
+PM_StepSlideMove 0x13c2c0
+ofs_resolve.constprop.0
+StickLayoutFunc
+gladiator_pain
+stbi__pnm_skip_whitespace
+SV_DropClient
+libc.a:logf.o(.text.logf)
+PF_inPVS
+SV_BroadcastPrintf
+Info_Print
+SV_Disconnect_f
+infantry_die
+Mod_Modellist_f
+use_target_changelevel
+RI_Shutdown
+libc.a:log10f.o(.text.log10f)
+libc.a:__tz.o(.text.getrule)
+SCR_Sky_f
+SP_target_blaster
+ofgl_Clear
+SV_SendPrepClientMessages
+libc.a:__init_tls.o(.text.static_init_tls)
+SP_misc_explobox
+RDraw_TileClear
+check_dodge
+libc.a:__fdopen.o(.text.__fdopen)
+mutant_pain
+stbi__resample_row_v_2
+SV_CreateAreaNode
+get32
+SP_monster_makron
+libc.a:tanf.o(.text.tanf)
+ofgl_Rotatef
+MakronPrecache
+libc.a:vfprintf.o(.text.vfprintf)
+StringList_Find.constprop.0
+tank_attack
+PF_Unicast
+libc.a:strstr.o(.text.strstr)
+FS_Read.isra.0
+CalculatePitchYaw
+RI_EndRegistration
+EndDMLevel
+SP_trigger_multiple
+SP_monster_commander_body
+AngleVectors2
+stbi__resample_row_hv_2
+CL_WriteConfiguration
+hover_fire_blaster
+Use_Quad
+trigger_elevator_init
+soldier_dodge
+stbi__gif_parse_colortable
+libc.a:__tandf.o(.text.__tandf)
+SP_func_object
+boss2_reattack_mg
+libgcc.a:floatundidf.o(.text.__floatundidf)
+Info_ValueForKey
+SP_func_train
+insane_pain
+SP_monster_soldier_x
+R_MarkNodes
+tdefl_init
+tdefl_calculate_minimum_redundancy
+libc.a:__tz.o(.text.rule_to_secs)
+train_blocked
+libc.a:fgets.o(.text.fgets)
+SP_func_timer
+SCR_FinishCinematic
+libc.a:scalbnl.o(.text.scalbnl)
+SP_misc_strogg_ship
+KeyCursorDrawFunc
+trigger_push_touch
+door_secret_blocked
+RI_SetSky
+hover_pain
+Com_Error
+walkmonster_start_go
+ofgl_project_cvert 0x143b40
+CL_BlasterTrail 0x143c40
+CL_ParticleEffect.constprop.0 0x143e00
+MultiplayerKeys_MenuInit
+train_next 0x1442c0
+G_SpawnOptional 0x1444c0
+CL_DownloadFileName.constprop.0
+R_SetGL2D 0x144700
+Use_Silencer
+VID_MenuDraw
+TankBlaster
+SP_monster_flipper
+tank_pain
+Game_MenuDraw
+CanDamage.part.0
+Pickup_Ammo
+GunnerFire
+Q_fopen
+ThrowDebris
+GyroAccelerationFunc
+SP_monster_supertank
+P_ProjectSource
+SP_turret_driver
+flyer_fireright
+Pickup_Bandolier
+flyer_fireleft
+PlayerNoise
+LoadGame_MenuDraw
+soldier_die
+RulesChangeFunc
+ClientUserinfoChanged
+Info_SetValueForKey
+fire_grenade.part.0.constprop.0
+R_SetAliasDrawBounds.isra.0
+SP_info_player_coop
+Grenade_Explode
+jorg_pain
+SCR_Loading_f
+CL_FlagTrail
+Cvar_Reset_f
+plat_blocked
+droptofloor
+CM_BrushAxialBox
+stbi__grow_buffer_unsafe
+ofgl_alias_tri.constprop.0
+libc.a:acosf.o(.text.acosf)
+SP_func_button
+bfg_touch
+Multiplayer_MenuDraw
+SP_monster_parasite
+ofgl_select_shader
+SP_monster_infantry
+M_Menu_Credits_f
+ClientBegin
+R_RenderLightmappedPoly
+get_bits
+SpawnItem
+stbir__support_trapezoid
+berserk_footstep 0x14bb40
+M_ChangeYaw 0x14bc40
+gunner_fidget 0x14bd80
+CL_ParseTEnt 0x14be40
+stbi__decode_jpeg_image
+StartServer_MenuInit
+PlayerConfig_ScanDirectories
+R_LoadPic
+gunner_footstep 0x153bc0
+tank_refire_rocket
+CM_AreasConnected 0x153d80
+MSG_WriteDeltaUsercmd 0x153e40
+stbir__edge_wrap_slow
+Move_Final 0x1544c0
+libc.a:ldexpf.o(.text.ldexpf) 0x154580
+libc.a:atanf.o(.text.atanf) 0x1545c0
+InitAllocations
+SV_Trace.constprop.1 0x154980
+floater_pain
+R_ScreenShot
+SP_target_secret
+mutant_dead
+flyer_pain
+SP_func_explosive
+SV_CreateAreaNode.constprop.1
+PF_WriteFloat
+libc.a:wcrtomb.o(.text.wcrtomb)
+chick_footstep
+gladiator_footstep
+libc.a:__tm_to_secs.o(.text.__tm_to_secs)
+OGG_Init
+target_string_use
+Touch_Plat_Center
+Grenade_Touch
+stbir__get_filter_pixel_width
+ofgl_alias_build_plan
+chick_die
+SV_CreateAreaNode.constprop.3
+Use_Weapon
+door_secret_done
+medic_pain
+libc.a:__lock.o(.text.__lock)
+stbir__filter_mitchell
+gunner_attack
+libc.a:open_memstream.o(.text.open_memstream)
+SP_CreateUnnamedSpawn
+boss2_attack
+IN_LookdownUp
+IN_MoveleftUp
+calcWarpPolySize.isra.0
+stb_vorbis_open_memory.constprop.0
+SP_misc_easterchick2
+Think_CalcMoveSpeed
+SP_misc_easterchick
+IN_LookdownDown
+OFQ2_WideBatchBegin
+InitClientPersistant
+ofgl_clear_depth
+KillBox.isra.0
+FS_AddDirToRawPath.constprop.0
+dircmp_func
+IN_BackUp
+IN_DownDown
+door_touch
+IN_UpUp
+SP_func_conveyor
+IN_UpDown
+ApplyBeamOffset
+IN_StrafeDown
+GaldiatorMelee
+stbir__filter_cubic
+soldier_attack2_refire1
+insane_stand
+jorg_attack
+func_timer_use
+IN_LeftUp
+SV_Baselines_f
+IN_UseUp
+SP_item_health_mega
+Cbuf_ExecuteText
+PF_WriteString
+IN_KLookUp
+IN_AttackUp
+IN_LeftDown
+soldier_attack1_refire2
+Netchan_OutOfBandPrint
+chick_reslash
+IN_MoveleftDown
+flyer_check_melee
+PF_cprintf
+IN_AttackDown
+IN_StrafeUp
+chick_rerocket
+IN_LookupDown
+VID_ListModes_f
+IN_MoverightUp
+Add_Ammo
+IN_SpeedDown
+IN_SpeedUp
+brain_dodge
+IN_LookupUp
+SP_misc_viper_bomb
+mutant_step
+Cvar_Get
+SV_UserinfoChanged
+stbi__free_jpeg_components.constprop.0
+M_Credits_Key
+SP_misc_eastertank
+SV_Kick_f
+IN_UseDown
+libc.a:__stdio_write.o(.text.__stdio_write)
+PF_inPHS
+SV_WipeSavegame
+libc.a:frexpl.o(.text.frexpl)
+ilog
+GI_TagMalloc
+RI_SetPalette
+SP_trigger_key
+gib_touch
+use_killbox
+stbi__readval
+mutant_hit_left
+Pickup_AncientHead
+berserk_die
+monster_triggered_spawn
+medic_die
+func_object_use
+mutant_check_refire
+parasite_pain
+ClientDisconnect
+FS_FCloseFile
+mutant_die
+berserk_stand 0x15bbc0
+MSG_WriteLong 0x15bc40
+Key_KeynumToString_Joy
+M_WorldEffects 0x15be40
+Weapon_Grenade
+libc.a:__sindf.o(.text.__sindf) 0x15c540
+SV_BeginDemoserver
+SV_StepDirection 0x15c700
+libc.a:ferror.o(.text.ferror)
+MSG_WriteAngle16 0x15c980
+findradius 0x15ca40
+Q_sort_modcmp
+libc.a:putenv.o(.text.__putenv)
+R_SubdivideSurface.constprop.0
+CL_SendConnectPacket
+SP_monster_soldier
+libc.a:strftime.o(.text.week_num)
+OGG_Read
+SP_viewthing
+SP_func_wall
+supertank_attack
+SP_misc_blackhole
+IN_DownUp
+G_SetSpectatorStats
+SaveClientData
+SearchLocalGamesFunc
+FS_CreatePath
+Cmd_Exec_f
+libgcc.a:fixunstfsi.o(.text.__fixunstfsi)
+G_FindFreeEdict
+OFQ2_BindFramebuffer
+rotating_use
+libc.a:mbrtowc.o(.text.mbrtowc)
+tdefl_flush_output_buffer
+SP_monster_soldier_light
+IN_BackDown
+IN_ForwardUp
+IN_MoverightDown
+IN_ForwardDown
+medic_run
+_gpu_swq_switch
+IN_RightUp
+libc.a:scalbn.o(.text.scalbn)
+unpack
+stb_vorbis_open_file_section.constprop.0
+Cmd_Help_f
+GetPCXPalette.constprop.0
+M_Quit_Key
+SP_monster_soldier_ss
+libgcc.a:floatsitf.o(.text.__floatsitf)
+SP_path_corner
+RDraw_FadeScreen
+ofs_open_archive
+door_killed
+DrawAltStringScaled
+stbi__get32le
+IN_KLookDown
+Mod_LoadSP2.constprop.0
+libc.a:putchar.o(.text.locking_putc.constprop.0)
+IN_RightDown
+OFGL_ShaderIntensity
+brain_footstep
+MakronToss
+SetMode_impl.constprop.0
+soldier_sight
+FS_LoadFile.constprop.0
+mutant_hit_right
+mutant_jump_takeoff
+libc.a:shgetc.o(.text.__shgetc)
+SCR_BeginLoadingPlaque
+tank_dead
+supertank_search
+CopyString
+hover_search
+Cvar_GetNew
+insane_walk
+FloodArea_r
+insane_run
+insane_checkdown
+supertank_die
+target_laser_use
+ReadStringToBuf.constprop.0
+unz64local_getLong64
+supertank_reattack1
+brain_melee
+mutant_check_landing
+R_LightTablesCheck.part.0
+stbi__mad4sizes_valid.constprop.0
+soldier_fire3
+insane_dead
+tank_run
+brain_idle
+medic_dead
+medic_duck_down
+SCR_GetConsoleScale
+insane_checkup
+medic_FindDeadMonster.part.0
+InitClientResp
+soldier_walk
+Mod_NumClusters.isra.0
+R_FreeAliasMesh.part.0
+Key_GetMenuKey
+chick_run
+flipper_dead
+stbi__get8.part.0
+chick_dead
+gunner_dodge
+hover_reattack
+Z_FreeTags
+infantry_dodge
+_gpu_swq_flush
+MSG_ReadString.constprop.0
+chick_dodge
+medic_continue
+FS_BuildGenericSearchPath
+soldier_attack1_refire1
+SZ_Print.constprop.0
+gunner_die
+libc.a:__init_tls.o(.text.__copy_tls)
+berserk_search
+Com_Error.constprop.0
+gladiator_die
+medic_search
+medic_idle
+Q_fopen.constprop.0
+brain_dead
+ChickMoan
+Com_sprintf
+PF_dprintf
+Cvar_CopyString
+chick_fidget
+parasite_die
+infantry_fidget
+gunner_dead
+Com_Error.constprop.1
+libc.a:__fmodeflags.o(.text.__fmodeflags)
+libc.a:__lockfile.o(.text.__lockfile)
+insane_cross
+rotating_touch
+Use_Item
+gunner_refire_chain
+SV_TestEntityPosition
+IsFemale
+__eqdf2
+libc.a:readdir.o(.text.readdir)
+soldier_attack
+NET_StringToAdr
+libc.a:strcspn.o(.text.strcspn)
+supertank_dead
+gunner_search
+COM_StripExtension.constprop.0
+libc.a:setjmp.o(.text) 0x163c40
+SP_monster_hover
+SpawnDamage 0x163f00
+DeathmatchScoreboardMessage
+MSG_WriteString 0x164540
+ofgl_alias_part_point 0x164600
+libc.a:fopen.o(.text.fopen)
+Think_Delay 0x164980
+CM_ClusterPHS 0x164a40
+Draw_GetPicSize 0x164b00
+tank_poststrike
+SP_misc_bigviper
+parasite_dead
+medic_hook_retract
+soldier_dead
+infantry_duck_down
+libc.a:atoi.o(.text.atoi)
+unzCloseCurrentFile.isra.0
+commander_body_think
+libc.a:__map_file.o(.text.__map_file)
+libc.a:fwrite.o(.text.__fwritex)
+soldier_attack6_refire
+Cvar_FindVar
+infantry_attack
+Cbuf_AddEarlyCommands
+medic_dodge
+floater_stand
+unz64local_getShort
+commander_body_use
+floater_die
+IsNeutral
+SP_turret_base
+brain_tentacle_attack
+M_FliesOn
+OFQ2_SetTint.part.0
+turret_driver_die
+use_target_spawner
+ListModels_f
+ControllerAltButtons_MenuDraw
+M_Menu_PlayerConfig_f
+turret_blocked
+CL_Drop
+ofs_lookup
+floater_melee
+unz64local_getLong
+Weapon_Blaster_Fire
+of_gpu_queue_drain.part.0
+SV_ClearGamemodeCvar
+button_wait
+ofs_preload_slots
+Drop_PowerArmor
+libc.a:__tz.o(.text.__tm_to_tzname)
+libc.a:__tz.o(.text.getname)
+libc.a:strspn.o(.text.strspn)
+infantry_search
+LM_AllocLightmapBuffer
+use_target_blaster
+func_wall_use
+stbir__get_coefficient_width
+SP_misc_satellite_dish
+plat_hit_top
+plat_hit_bottom
+libc.a:fmemopen.o(.text.mread)
+libc.a:fgetc.o(.text.locking_getc)
+Use_Boss3
+SP_item_health_large
+AngleMove_Calc
+libc.a:vsnprintf.o(.text.sn_write)
+libc.a:fclose.o(.text.fclose)
+libc.a:memchr.o(.text.memchr)
+OF_SaveFS_FindFirst
+libc.a:fmemopen.o(.text.mwrite)
+Think_Boss3Stand
+stbi__mad3sizes_valid
+floater_dead
+soldier_duck_down
+libc.a:unsetenv.o(.text.unsetenv)
+stbir__filter_catmullrom
+makron_torso_think
+FindItemByClassname
+libc.a:qsort.o(.text.cycle)
+chick_duck_down
+SP_item_health_small
+GetChaseTarget
+G_SetMovedir
+Gyro_MenuDraw
+Mods_MenuDraw
+berserk_dead
+MSG_WriteChar.constprop.1
+makron_dead
+drop_make_touchable
+Sys_Mkdir
+stbir__filter_trapezoid
+libc.a:getenv.o(.text.getenv)
+boss2_search
+PF_setmodel
+PlayerSetupFunc
+MultiplayerKeys_MenuDraw
+ControllerButtons_MenuDraw
+Stick_MenuDraw
+SP_point_combat
+SP_light
+G_Find.part.0
+infantry_cock_gun
+insane_scream
+SP_target_help
+Keys_MenuDraw
+floater_wham
+stbi__getn
+Q_strins
+ShutdownGame
+libc.a:strchrnul.o(.text.__strchrnul)
+PF_error
+brain_die
+use_target_secret
+misc_viper_bomb_touch
+libc.a:fputc.o(.text.locking_putc)
+SP_target_changelevel
+gladiator_dead
+FindItem
+use_target_goal
+door_use
+WriteGameLocals
+R_FindPic.constprop.0
+Cmd_Echo_f
+Cvar_FullSet.isra.0
+R_SetTexturePalette
+S_StopAllSounds
+trigger_monsterjump_touch
+vtos
+ofgl_EnableClientState
+flyer_die
+jorg_reattack1
+SP_misc_teleporter_dest
+M_Draw.part.0
+libgcc.a:floatunsitf.o(.text.__floatunsitf)
+makron_taunt
+ofgl_GetFloatv
+libc.a:strtok.o(.text.strtok)
+hover_dead
+has_ext
+monster_triggered_spawn_use
+libc.a:localtime_r.o(.text.__localtime_r)
+SV_Map_f
+jorg_search
+GLimp_InitGraphics
+boss2_die
+ofgl_blend565
+SP_target_goal
+PlayerNoise_Spawn
+SV_Begin_f
+gib_think
+func_object_touch
+Menu_AdjustCursor.part.0
+ofgl_ClearColor
+SDL_ClearBuffer
+hover_deadthink
+libc.a:puts.o(.text.puts)
+makron_attack
+Cvar_SetValue
+Target_Help_Apply
+libc.a:open_memstream.o(.text.ms_write)
+Cmd_RemoveCommand
+NET_AdrToString.isra.0
+MSG_ReadStringLine.constprop.0
+SCR_TouchPics
+WriteClient
+ofgl_DisableClientState
+CopyFile
+libc.a:fseek.o(.text.__fseeko_unlocked)
+SP_item_health
+tdefl_output_buffer_putter
+_gpu_swq_close_locked
+Cvar_BitInfo
+SP_misc_banner
+GI_FreeTags
+boss2_dead
+brain_chest_closed
+brain_duck_up
+brain_duck_hold
+chick_stand
+brain_duck_down
+berserk_melee
+flyer_pop_blades
+ofgl_LoadIdentity 0x16bf40
+makron_torso_die
+target_explosion_explode 0x16c740
+R_WalkWorldDeep.isra.0
+soldier_stand 0x16ca80

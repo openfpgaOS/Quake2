@@ -270,6 +270,8 @@ ED_ParseEdict(char *data, edict_t *ent)
 		memset(ent, 0, sizeof(*ent));
 	}
 
+	G_NameChanged(ent);
+
 	return data;
 }
 

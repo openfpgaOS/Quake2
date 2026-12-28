@@ -1142,4 +1142,226 @@ R_BuildVertexLightMap(msurface_t *surf, byte *dest, int stride, uint16_t *indice
 	}
 	return count;
 }
+
+/* A dynamic light as a surface sees it: the foot on its plane in texels from
+ * the first luxel, the light there, and the distance (a whole number) from
+ * which on it adds nothing. */
+typedef struct
+{
+	float s, t, rad;
+	int reach;
+	const float *color;
+} of_facelight_t;
+
+/* The dynamic lights that may reach a luxel of the surface. All surfaces whose
+ * plane is near a light are marked, but half of them or more lie beside it. */
+static int
+R_FaceLights(const msurface_t *surf, of_facelight_t *list)
+{
+	const cplane_t *plane = surf->plane;
+	const mtexinfo_t *tex = surf->texinfo;
+	const float smax = surf->extents[0] & ~15, tmax = surf->extents[1] & ~15;
+	const dlight_t *dl = r_newrefdef.dlights;
+	int count = 0;
+
+	for (unsigned bits = surf->dlightbits; bits; bits >>= 1, dl++)
+	{
+		vec3_t impact;
+
+		if (!(bits & 1))
+		{
+			continue;
+		}
+		const float dist = DotProduct(dl->origin, plane->normal) - plane->dist;
+		const float rad = dl->intensity - fabsf(dist);
+		if (rad < DLIGHT_CUTOFF)
+		{
+			continue;
+		}
+		for (int c = 0; c < 3; c++) impact[c] = dl->origin[c] - plane->normal[c] * dist;
+		const float s = DotProduct(impact, tex->vecs[0]) + tex->vecs[0][3] - surf->texturemins[0];
+		const float t = DotProduct(impact, tex->vecs[1]) + tex->vecs[1][3] - surf->texturemins[1];
+		const float reach = rad - DLIGHT_CUTOFF;
+
+		/* How far the foot is outside. The distance to a luxel is made of
+		 * whole numbers, cut off: up to 2 less than from these. */
+		const float ds = fmaxf(fmaxf(-s, s - smax), 0.0f);
+		const float dt = fmaxf(fmaxf(-t, t - tmax), 0.0f);
+		if (fmaxf(ds, dt) + 0.5f * fminf(ds, dt) >= reach + 2.0f)
+		{
+			continue;
+		}
+		list[count++] = (of_facelight_t){s, t, rad, (int)ceilf(reach), dl->color};
+	}
+	return count;
+}
+
+/* The light at up to 32 luxels of a surface (page row * BLOCK_WIDTH + column)
+ * as rgb565: what R_BuildLightMap makes of them, with the same operations in
+ * the same order for each. Four at a time, so that the sums of one are made
+ * while those of another one wait for their results. Returns whether a dynamic
+ * light adds to one of them; -1: they are not all on the surface. */
+static int
+R_CornerLight(const msurface_t *surf, const uint16_t *luxel, int corners,
+	const of_facelight_t *lights, int count, uint16_t *rgb)
+{
+	float red[32], green[32], blue[32], s[32], t[32];
+	int at[32], outside = 0, lit = 0, k;
+	const int smax = (surf->extents[0] >> 4) + 1, tmax = (surf->extents[1] >> 4) + 1;
+
+	if (corners < 1 || corners > 32)
+	{
+		return -1;
+	}
+	for (k = 0; k < corners; k++)
+	{
+		const int x = luxel[k] % BLOCK_WIDTH - surf->light_s;
+		const int y = luxel[k] / BLOCK_WIDTH - surf->light_t;
+
+		outside |= x | y | (smax - 1 - x) | (tmax - 1 - y);
+		at[k] = (y * smax + x) * 3;
+		s[k] = x * 16;
+		t[k] = y * 16;
+	}
+	if (outside < 0)
+	{
+		return -1;
+	}
+	R_LightTables565();
+	if (!surf->samples)
+	{
+		const uint16_t white = R_LightToRGB565(255, 255, 255);
+
+		for (k = 0; k < corners; k++) rgb[k] = white;
+		return 0;
+	}
+	for (; k & 3; k++)
+	{
+		at[k] = at[k - 1];
+		s[k] = s[k - 1];
+		t[k] = t[k - 1];
+	}
+	const int fours = k;
+	const byte *in = surf->samples;
+
+	for (int map = 0; map < MAXLIGHTMAPS && surf->styles[map] != 255; map++, in += smax * tmax * 3)
+	{
+		const float *style = r_newrefdef.lightstyles[surf->styles[map]].rgb;
+		const float r = r_modulate->value * style[0], g = r_modulate->value * style[1],
+			b = r_modulate->value * style[2];
+
+		if (!map)
+		{
+			for (k = 0; k < fours; k += 4)
+				for (int j = k; j < k + 4; j++)
+				{
+					const byte *c = in + at[j];
+					red[j] = c[0] * r;
+					green[j] = c[1] * g;
+					blue[j] = c[2] * b;
+				}
+			continue;
+		}
+		for (k = 0; k < fours; k += 4)
+			for (int j = k; j < k + 4; j++)
+			{
+				const byte *c = in + at[j];
+				red[j] += c[0] * r;
+				green[j] += c[1] * g;
+				blue[j] += c[2] * b;
+			}
+	}
+	if (surf->styles[0] == 255)
+	{
+		for (k = 0; k < fours; k++) red[k] = green[k] = blue[k] = 0.0f;
+	}
+	for (; count > 0; count--, lights++)
+	{
+		const float ls = lights->s, lt = lights->t, rad = lights->rad;
+		const int reach = lights->reach;
+
+		for (k = 0; k < fours; k += 4)
+		{
+			int far[4];
+
+			for (int j = 0; j < 4; j++)
+			{
+				int sd = (int)(ls - s[k + j]), td = (int)(lt - t[k + j]);
+
+				sd = (sd ^ sd >> 31) - (sd >> 31);
+				td = (td ^ td >> 31) - (td >> 31);
+				/* the larger one and half of the other */
+				const int less = (sd - td) & (sd - td) >> 31;
+				far[j] = sd - less + ((td + less) >> 1);
+			}
+			for (int j = 0; j < 4; j++)
+			{
+				if (far[j] < reach)
+				{
+					const float light = rad - (float)far[j];
+
+					red[k + j] += light * lights->color[0];
+					green[k + j] += light * lights->color[1];
+					blue[k + j] += light * lights->color[2];
+					lit = 1;
+				}
+			}
+		}
+	}
+	for (k = 0; k < corners; k += 4)
+	{
+		int r[4], g[4], b[4];
+
+		for (int j = 0; j < 4; j++)
+		{
+			r[j] = (int)red[k + j];
+			g[j] = (int)green[k + j];
+			b[j] = (int)blue[k + j];
+		}
+		for (int j = 0; j < 4 && k + j < corners; j++)
+			rgb[k + j] = R_LightToRGB565(r[j], g[j], b[j]);
+	}
+	return lit;
+}
+
+/* The light of a surface that is one polygon of the backend, straight into its
+ * record. 1: it is new, 0: neither a light nor a style has changed it, -1: it
+ * needs R_BuildLightMap. */
+int
+R_LightWorldSurface(msurface_t *surf, int texnum)
+{
+	of_facelight_t lights[MAX_DLIGHTS];
+	uint16_t rgb[32];
+	int corners, count = 0;
+
+	if (surf->dlightframe == r_framecount)
+	{
+		count = R_FaceLights(surf, lights);
+	}
+	if (!count && !surf->dirty_lightmap)
+	{
+		int map = 0;
+
+		while (map < MAXLIGHTMAPS && surf->styles[map] != 255 &&
+			r_newrefdef.lightstyles[surf->styles[map]].white == surf->cached_light[map])
+		{
+			map++;
+		}
+		if (map == MAXLIGHTMAPS || surf->styles[map] == 255)
+		{
+			return 0;
+		}
+	}
+	const uint16_t *luxel = OFGL_WorldPolyLuxels(surf->of_world, &corners);
+	const int lit = R_CornerLight(surf, luxel, corners, lights, count, rgb);
+	if (lit < 0)
+	{
+		return -1;
+	}
+	OFGL_SetWorldPolyLight(surf->of_world, texnum, rgb);
+	/* One page, no copies: right until a light or a style changes. */
+	surf->dirty_lightmap = lit;
+	R_SetCacheState(surf);
+	return 1;
+}
 #endif

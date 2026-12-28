@@ -186,6 +186,7 @@ typedef struct
 } client_state_t;
 
 extern	client_state_t	cl;
+extern	unsigned	cl_strings_changed;	/* counts the changes of cl.configstrings */
 
 /* the client_static_t structure is persistant through
    an arbitrary number of server connections */
@@ -381,22 +382,6 @@ void CL_ParticleEffect2 (vec3_t org, vec3_t dir, int color, int count);
 void CL_ParticleEffect3 (vec3_t org, vec3_t dir, int color, int count);
 
 
-#ifdef YQ2_OPENFPGA
-/* One cache line, and the fields in the order in which CL_AddParticles needs
- * them: the line arrives from the word that is read first. */
-typedef struct particle_s
-{
-	float		alphavel;
-	float		alpha;
-	struct particle_s	*next;
-	float		time;
-	vec3_t		org;
-	vec3_t		vel;
-	vec3_t		accel;
-	float		color;
-	float		colorvel;
-} __attribute__((aligned(64)))
-#else
 typedef struct particle_s
 {
 
@@ -412,11 +397,57 @@ typedef struct particle_s
 	float		alpha;
 	float		alphavel;
 }
-#endif
 #ifdef YQ2_OPENFPGA
 __attribute__((aligned(64)))	/* one cache line each */
 #endif
 cparticle_t;
+
+extern int cl_numfreeparticles;
+
+#ifdef YQ2_OPENFPGA
+/* An effect fills one of these few records for every new particle. It must not
+ * touch it again after it has asked for the next one: CL_PackParticles then
+ * puts them with those that fly already (cl_particles.c). */
+#define MAX_NEWPARTICLES 64
+extern cparticle_t cl_newparticles[MAX_NEWPARTICLES];
+extern int cl_numnewparticles;
+void CL_PackParticles(void);
+void CL_CountFadedParticles(void);
+
+/* Only while cl_numfreeparticles is not 0. */
+static inline cparticle_t *
+CL_NewParticle(void)
+{
+	if (cl_numnewparticles == MAX_NEWPARTICLES)
+	{
+		CL_PackParticles();
+	}
+	if (!--cl_numfreeparticles)
+	{
+		CL_CountFadedParticles();	/* there can be more */
+	}
+
+	return &cl_newparticles[cl_numnewparticles++];
+}
+#else
+/* Particles which are not in use, the next one last. A stack of numbers and
+ * not a list through the particles: taking one does not have to read it. */
+extern cparticle_t *active_particles;
+extern cparticle_t particles[];
+extern unsigned short cl_freeparticles[];
+
+/* Only while cl_numfreeparticles is not 0. */
+static inline cparticle_t *
+CL_NewParticle(void)
+{
+	cparticle_t *p = &particles[cl_freeparticles[--cl_numfreeparticles]];
+
+	p->next = active_particles;
+	active_particles = p;
+
+	return p;
+}
+#endif
 
 void CL_ClearEffects (void);
 void CL_ClearTEnts (void);

@@ -7,14 +7,44 @@
 #include "of_cache.h"
 #include "of_caps.h"
 #include "of_gpu_profile_q2.h"
+#include "of_timer.h"
+#ifndef OF_PC
+/* How long the CPU waits for room in the GPU's ring and the software queue. A
+ * picture may be longer than both (22,000 words in a fight at 640x480): then
+ * the CPU waits for the GPU while it draws, see OFQ2_RoomWaited. */
+static uint32_t ofq2_room_from, ofq2_room_us;
+static inline void
+ofq2_wait_begin(unsigned kind, int first)
+{
+	if (first && !kind) ofq2_room_from = of_time_us();	/* 0: OF_GPU_WAIT_PROFILE_RING */
+#if OFQ2_GPU_PROFILE
+	ofq2_profile_wait_begin(kind, first);
+#endif
+}
+static inline void
+ofq2_wait_end(unsigned kind, int waited)
+{
+	if (waited && !kind) ofq2_room_us += of_time_us() - ofq2_room_from;
+#if OFQ2_GPU_PROFILE
+	ofq2_profile_wait_end(kind, waited);
+#endif
+}
+#undef OF_GPU_WAIT_PROFILE_BEGIN
+#undef OF_GPU_WAIT_PROFILE_END
+#define OF_GPU_WAIT_PROFILE_BEGIN(kind, first) ofq2_wait_begin(kind, first)
+#define OF_GPU_WAIT_PROFILE_END(kind, waited) ofq2_wait_end(kind, waited)
+#endif
 /* Keep the transport flush shared instead of expanding its CPU-ring/DMA
  * paths into every hot submission caller. Other SDK users keep the default. */
 #define OF_GPU_FLUSH_INLINE __attribute__((noinline))
 /* Software GPU queue in AUTO mode: of_gpu.h stages commands through an SDRAM
  * FIFO while the ring keeps filling and writes the ring directly while it
  * does not, switching only at the frame boundary (OFQ2_QueueFrame).  The
- * queue holds 16,384 words (64 KB) and is pumped in 1,024-word batches, as
- * in the Half-Life port.  Test builds may override this with a private
+ * queue holds 49,152 words (192 KB) and is pumped in 1,024-word batches.  A
+ * heavy picture at 640x480 has 22,000 to 33,000 words of commands; a queue
+ * that cannot hold them makes the CPU wait for the drawing of the picture
+ * that it is still putting together, and the GPU has nothing to do while the
+ * CPU works on the next one.  Test builds may override this with a private
  * of_gpu_queue_cfg.h next to this file. */
 #if !defined(OF_PC) && defined(__has_include)
 #if __has_include("of_gpu_queue_cfg.h")
@@ -26,7 +56,7 @@
 #define OF_GPU_SOFT_QUEUE 1
 #endif
 #ifndef OF_GPU_QUEUE_WORDS
-#define OF_GPU_QUEUE_WORDS 16384u
+#define OF_GPU_QUEUE_WORDS 49152u
 #endif
 #ifndef OF_GPU_QUEUE_PUMP_WORDS
 #define OF_GPU_QUEUE_PUMP_WORDS 1024u
@@ -43,7 +73,6 @@ static void ofq2_wait_hook(void);
 /* 0x60 fragment state, 0x66 lightmap unit and 0x69 material shader. Their
  * state caches live in this TU with the rest of of_gpu.h's. */
 #include "of_gpu_shader.h"
-#include "of_timer.h"
 #include "of_texture.h"
 #include "of_video.h"
 
@@ -130,6 +159,7 @@ ofq2_clean_once_unindex(uint32_t slot)
  * dirtied — a missed dirty mark = stale sticky state = the GPU retires
  * 0x4B/0x4D as invisible no-op triangles. */
 static ofq2_tri_state_t ofq2_tristate_cur;
+static of_gpu_tri_state_t ofq2_tristate_hw;	/* the same as the SDK takes it */
 static qboolean ofq2_tristate_valid;
 static qboolean ofq2_tristate_dirty = true;
 
@@ -154,6 +184,13 @@ static qboolean ofq2_shader_used;
 /* Fast-texture manager generation: OFQ2_TexReset bumps it so image_t handles
  * built in an older generation are detected stale and lazily re-created. */
 static uint32_t ofq2_tex_generation = 1;
+
+/* Fast texture memory that released textures gave back (OFQ2_TexFree), by
+ * address, neighbours joined. The SDK's allocator only counts upwards: what
+ * a level leaves behind would stay taken until the game ends. */
+#define OFQ2_TEX_HOLES 512
+static struct { uint32_t at, end; } ofq2_tex_hole[OFQ2_TEX_HOLES];
+static int ofq2_tex_holes;
 
 /* ofq2_texture_t (of_emit_q2.h) is cast to of_texture_t (of_texture.h); the
  * layouts must stay identical. Field order/types match by construction; guard
@@ -262,6 +299,20 @@ OFQ2_QueueFrame(int drain)
 		else
 			ofq2_queue_timer_stop();
 	}
+}
+
+/* Microseconds that the CPU waited for room for its commands since the last
+ * call. */
+uint32_t
+OFQ2_RoomWaited(void)
+{
+	uint32_t us = 0;
+
+#ifndef OF_PC
+	us = ofq2_room_us;
+	ofq2_room_us = 0;
+#endif
+	return us;
 }
 
 /* The end of what is staged, and: move everything up to there to the GPU
@@ -446,6 +497,16 @@ OFQ2_Init(int fb_stride)
 	/* Bit 22: the constant tint in the place of the fog. */
 	if ((ofq2_caps & OFQ2_CAP_FRAGMENT) && (geometry_status & (1u << 22)))
 		ofq2_caps |= OFQ2_CAP_TINT;
+	/* Bit 23: vertices without texture coordinates and what goes with them. */
+	if ((ofq2_caps & OFQ2_CAP_FRAGMENT) && (ofq2_caps & OFQ2_CAP_INDEXED_FETCH) &&
+		(geometry_status & (1u << 23)))
+		ofq2_caps |= OFQ2_CAP_BARE;
+	/* Bit 24: marked clears as large as a 640x480 depth buffer. */
+	if ((ofq2_caps & OFQ2_CAP_TINT) && (geometry_status & (1u << 24)))
+		ofq2_caps |= OFQ2_CAP_LARGE_CLEAR;
+	/* Bit 25: textures of one byte a texel. */
+	if ((ofq2_caps & OFQ2_CAP_FRAGMENT) && (geometry_status & (1u << 25)))
+		ofq2_caps |= OFQ2_CAP_PALETTE;	/* and a fast tier: checked below */
 	/* full texel*C+D colour combiner (22-word 0x4E + control bit 30) */
 	if ((ofq2_caps & OFQ2_CAP_VCOLOR) && (hw & OF_HW_GPU_COMBINE))
 	{
@@ -470,10 +531,11 @@ OFQ2_Init(int fb_stride)
 	/* fast-texture manager: read tex_fast_size now that the GPU is up
 	 * (no-op / SDRAM-only when the target has no fast texture tier). */
 	of_texture_init();
+	ofq2_tex_holes = 0;
 	ofq2_texture_route_sdram();
 	ofq2_tex_generation = 1;
 	if (!of_texture_has_fast_mem())
-		ofq2_caps &= ~OFQ2_CAP_LIGHTMAP;
+		ofq2_caps &= ~(OFQ2_CAP_LIGHTMAP | OFQ2_CAP_PALETTE);
 
 	ofq2_ready = true;
 
@@ -490,6 +552,7 @@ OFQ2_TexInit(void)
 	/* Reinitialization invalidates all handles: finish their draws first. */
 	OFQ2_Finish();
 	of_texture_init();
+	ofq2_tex_holes = 0;
 	ofq2_texture_route_sdram();
 	ofq2_tex_generation = 1;
 }
@@ -502,7 +565,75 @@ OFQ2_TexReset(void)
 	/* Drain before new uploads reuse offsets referenced by queued draws. */
 	OFQ2_Finish();
 	of_texture_reset();
+	ofq2_tex_holes = 0;
 	ofq2_tex_generation++;
+}
+
+#ifndef OF_PC
+/* Take entry i out of the list of holes. */
+static void
+ofq2_tex_hole_remove(int i)
+{
+	ofq2_tex_holes--;
+	memmove(&ofq2_tex_hole[i], &ofq2_tex_hole[i + 1], (size_t)(ofq2_tex_holes - i) * sizeof(ofq2_tex_hole[0]));
+}
+
+/* The smallest hole with room for `bytes`, -1 if there is none. */
+static int
+ofq2_tex_hole_for(uint32_t bytes)
+{
+	int best = -1;
+
+	for (int i = 0; i < ofq2_tex_holes; i++)
+	{
+		const uint32_t room = ofq2_tex_hole[i].end - ofq2_tex_hole[i].at;
+		if (room >= bytes && (best < 0 || room < ofq2_tex_hole[best].end - ofq2_tex_hole[best].at)) best = i;
+	}
+	return best;
+}
+#endif
+
+void
+OFQ2_TexFree(ofq2_texture_t *t, uint32_t nbytes)
+{
+#ifdef OF_PC
+	(void)t; (void)nbytes;
+#else
+	int i = 0;
+
+	if (!t || !(t->flags & _OF_TEX_FAST)) return;
+	const uint32_t at = t->addr, end = at + ((nbytes + 15u) & ~15u);
+	memset(t, 0, sizeof(*t));
+	while (i < ofq2_tex_holes && ofq2_tex_hole[i].at < at) i++;
+	if (i > 0 && ofq2_tex_hole[i - 1].end == at) ofq2_tex_hole[--i].end = end;
+	else if (end == _of_tex_fast_top) { _of_tex_fast_top = at; return; }
+	else if (ofq2_tex_holes == OFQ2_TEX_HOLES) return;	/* lost until the next reset */
+	else
+	{
+		memmove(&ofq2_tex_hole[i + 1], &ofq2_tex_hole[i], (size_t)(ofq2_tex_holes - i) * sizeof(ofq2_tex_hole[0]));
+		ofq2_tex_hole[i].at = at; ofq2_tex_hole[i].end = end;
+		ofq2_tex_holes++;
+	}
+	if (i + 1 < ofq2_tex_holes && ofq2_tex_hole[i].end == ofq2_tex_hole[i + 1].at)
+	{
+		ofq2_tex_hole[i].end = ofq2_tex_hole[i + 1].end;
+		ofq2_tex_hole_remove(i + 1);
+	}
+	if (ofq2_tex_hole[i].end == _of_tex_fast_top)
+	{
+		_of_tex_fast_top = ofq2_tex_hole[i].at;
+		ofq2_tex_hole_remove(i);
+	}
+#endif
+}
+
+uint32_t
+OFQ2_TexRoom(void)
+{
+	uint32_t room = of_texture_budget_free();
+
+	for (int i = 0; i < ofq2_tex_holes; i++) room += ofq2_tex_hole[i].end - ofq2_tex_hole[i].at;
+	return room;
 }
 
 uint32_t
@@ -511,12 +642,10 @@ OFQ2_TexGeneration(void)
 	return ofq2_tex_generation;
 }
 
-void
-OFQ2_TexCreate(ofq2_texture_t *t, const void *pixels,
+static void
+ofq2_tex_create(ofq2_texture_t *t, const void *pixels,
 	uint16_t w, uint16_t h, uint32_t nbytes)
 {
-	if (!t || !pixels)
-		return;
 	/* The GPU reads the source in place on SDRAM-only targets, and the
 	 * fast upload reads it too — commit it from the CPU D-cache first. */
 	if (ofq2_ready)
@@ -543,6 +672,64 @@ OFQ2_TexCreate(ofq2_texture_t *t, const void *pixels,
 	}
 #endif
 	of_texture_create((of_texture_t *)t, pixels, w, h, nbytes);
+}
+
+void
+OFQ2_TexCreate(ofq2_texture_t *t, const void *pixels,
+	uint16_t w, uint16_t h, uint32_t nbytes)
+{
+	if (!t || !pixels)
+		return;
+#ifndef OF_PC
+	const int hole = ofq2_tex_hole_for((nbytes + 15u) & ~15u);
+	if (hole >= 0)
+	{
+		/* The SDK's allocator hands out its top: let it stand at the hole. */
+		const uint32_t top = _of_tex_fast_top;
+		_of_tex_fast_top = ofq2_tex_hole[hole].at;
+		ofq2_tex_create(t, pixels, w, h, nbytes);
+		ofq2_tex_hole[hole].at = _of_tex_fast_top;
+		_of_tex_fast_top = top;
+		if (ofq2_tex_hole[hole].at == ofq2_tex_hole[hole].end) ofq2_tex_hole_remove(hole);
+		GPU_TEX_FLUSH = 1;	/* the cache may hold texels that were here before */
+		return;
+	}
+#endif
+	ofq2_tex_create(t, pixels, w, h, nbytes);
+}
+
+int
+OFQ2_TexCreateIndexed(ofq2_texture_t *t, const uint8_t *index,
+	uint16_t w, uint16_t h, int palette)
+{
+#ifdef OF_PC
+	(void)t; (void)index; (void)w; (void)h; (void)palette;
+	return 0;
+#else
+	const uint32_t bytes = (uint32_t)w * h, room = (bytes + 15u) & ~15u;
+
+	if (!OFQ2_Supports(OFQ2_CAP_PALETTE) || !t || !index || !bytes ||
+		(ofq2_tex_hole_for(room) < 0 && of_texture_budget_free() < room))
+		return 0;
+	OFQ2_TexCreate(t, index, w, h, bytes);
+	t->flags |= palette ? OFQ2_TEX_INDEXED | OFQ2_TEX_SECOND : OFQ2_TEX_INDEXED;
+	return 1;
+#endif
+}
+
+int
+OFQ2_TexPalette(int palette, const uint16_t *colors)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_PALETTE) || !colors) return 0;
+	/* 0x6D: the number of the first pair, then pairs {odd, even}. */
+	_gpu_stream_reserve_words(130u);
+	uint32_t *w = _gpu_ring_claim();
+	*w++ = 0x6D000081u;
+	*w++ = palette ? 128u : 0u;
+	for (int i = 0; i < 256; i += 2) *w++ = (uint32_t)colors[i + 1] << 16 | colors[i];
+	_gpu_ring_commit(130u);
+	ofq2_pending = true;
+	return 1;
 }
 
 void
@@ -623,6 +810,18 @@ int
 OFQ2_HasFastTexMem(void)
 {
 	return of_texture_has_fast_mem();
+}
+
+void
+OFQ2_TextureFilter(int on)
+{
+	if (!ofq2_ready || (on != 0) == (_of_gpu_tex_filter != 0))
+	{
+		return;
+	}
+
+	of_gpu_finish();
+	_of_gpu_set_tex_filter(on, _of_tex_bound == 1);
 }
 
 void
@@ -1047,10 +1246,48 @@ OFQ2_DrawParamTri(const ofq2_param_span_list_t *params,
 	return 1;
 }
 
+/* Send the surface state. The SDK's emitter has no place for the bits of
+ * OFQ2_TEX_FORMAT: with one of them these are the same words. */
+static void
+ofq2_send_tri_state(const of_gpu_tri_state_t *st, unsigned format)
+{
+#ifndef OF_PC
+	if (format)
+	{
+		_gpu_span_hdr_valid = 0;
+		_gpu_stream_reserve_words(18u);
+		uint32_t *w = _gpu_ring_claim();
+		*w++ = 0x4A000011u;
+		*w++ = st->fb_base;
+		*w++ = (uint32_t)st->fb_major_step;
+		*w++ = (uint32_t)st->fb_minor_step;
+		*w++ = st->tex_addr;
+		*w++ = st->tex_width;
+		*w++ = (uint32_t)st->tex_h_mask << 16 | st->tex_w_mask;
+		*w++ = (uint32_t)st->subpix_y << 31 | (uint32_t)st->z_mode << 24 |
+			(uint32_t)OF_GPU_PARAM_RECORD_U16V16_COUNT16 << 20 |
+			(uint32_t)OF_GPU_PARAM_ATTR_PERSP << 12 | format << 8 | st->flags;
+		*w++ = (uint32_t)st->clamp_min[0]; *w++ = (uint32_t)st->clamp_max[0];
+		*w++ = (uint32_t)st->clamp_min[1]; *w++ = (uint32_t)st->clamp_max[1];
+		*w++ = st->z_base;
+		*w++ = (uint32_t)st->z_major_step;
+		*w++ = (uint32_t)st->z_minor_step;
+		*w++ = (uint32_t)(uint16_t)st->clip_x1 << 16 | (uint16_t)st->clip_x0;
+		*w++ = (uint32_t)(uint16_t)st->clip_y1 << 16 | (uint16_t)st->clip_y0;
+		*w++ = st->const_alpha;
+		_gpu_ring_commit(18u);
+		return;
+	}
+#else
+	(void)format;
+#endif
+	of_gpu_set_tri_state(st);
+}
+
 int
 OFQ2_SetTriState(const ofq2_tri_state_t *st)
 {
-	of_gpu_tri_state_t hw;
+#define hw ofq2_tristate_hw
 
 	/* 0x4A serves every sticky-state consumer — 0x4B (VERT_TRI), 0x4D
 	 * (PARAM_TRI_RECS), and the truecolor 0x4E (VERT_TRI_RGB). Accept it
@@ -1087,6 +1324,7 @@ OFQ2_SetTriState(const ofq2_tri_state_t *st)
 		ofq2_tristate_cur.tex_width == st->tex_width &&
 		ofq2_tristate_cur.tex_w_mask == st->tex_w_mask &&
 		ofq2_tristate_cur.tex_h_mask == st->tex_h_mask &&
+		ofq2_tristate_cur.tex_format == st->tex_format &&
 		ofq2_tristate_cur.flags == st->flags &&
 		ofq2_tristate_cur.colormap_id == st->colormap_id &&
 		ofq2_tristate_cur.z_mode == st->z_mode &&
@@ -1146,12 +1384,38 @@ OFQ2_SetTriState(const ofq2_tri_state_t *st)
 	hw.cd_combine = st->cd_combine;
 	hw.subpix_y = st->subpix_y;
 
-	of_gpu_set_tri_state(&hw);
+	ofq2_send_tri_state(&hw, st->tex_format);
 
 	ofq2_stat_tristate++;
 	ofq2_tristate_cur = *st;
 	ofq2_tristate_valid = true;
 	ofq2_tristate_dirty = false;
+	ofq2_pending = true;
+	return true;
+#undef hw
+}
+
+int
+OFQ2_ChangeTriState(const ofq2_texture_t *tex, uint8_t z_mode, int16_t x0, int16_t x1, int16_t y0, int16_t y1)
+{
+	ofq2_tri_state_t *st = &ofq2_tristate_cur;
+	of_gpu_tri_state_t *to = &ofq2_tristate_hw;
+
+	if (!ofq2_ready || !ofq2_tristate_valid || ofq2_tristate_dirty) return false;
+	if (st->tex_addr == tex->addr && st->tex_width == tex->width && st->tex_h_mask == (uint16_t)(tex->height - 1) &&
+		st->tex_format == (tex->flags & OFQ2_TEX_FORMAT) &&
+		st->z_mode == z_mode && st->clip_x0 == x0 && st->clip_x1 == x1 && st->clip_y0 == y0 && st->clip_y1 == y1)
+		return true;
+	to->tex_addr = st->tex_addr = tex->addr;
+	to->tex_width = st->tex_width = tex->width;
+	to->tex_w_mask = st->tex_w_mask = (uint16_t)(tex->width - 1);
+	to->tex_h_mask = st->tex_h_mask = (uint16_t)(tex->height - 1);
+	st->tex_format = tex->flags & OFQ2_TEX_FORMAT;
+	to->z_mode = st->z_mode = z_mode;
+	to->clip_x0 = st->clip_x0 = x0; to->clip_x1 = st->clip_x1 = x1;
+	to->clip_y0 = st->clip_y0 = y0; to->clip_y1 = st->clip_y1 = y1;
+	ofq2_send_tri_state(to, st->tex_format);
+	ofq2_stat_tristate++;
 	ofq2_pending = true;
 	return true;
 }
@@ -1201,6 +1465,8 @@ OFQ2_SetObjectState(const ofq2_object_state_t *st)
 	if ((!OFQ2_Supports(OFQ2_CAP_XFORM_TRI) &&
 		 !OFQ2_Supports(OFQ2_CAP_CLIP_LOAD)) || !st)
 		return 0;
+	if (st->depth_256 && !OFQ2_Supports(OFQ2_CAP_BARE))
+		return 0;
 
 	/* Shadow-skip: re-emit the 26-word 0x50 only when the object state
 	 * actually changed (callers memset the struct, so the trailing pad byte
@@ -1218,6 +1484,23 @@ OFQ2_SetObjectState(const ofq2_object_state_t *st)
 	}
 	ofq2_objstate_cur = *st;
 	ofq2_objstate_valid = true;
+	if (st->depth_256)
+	{
+		/* The SDK's emitter has no place for this bit. */
+		_gpu_stream_reserve_words(27);
+		uint32_t *w = _gpu_ring_claim();
+		*w++ = 0x5000001au;
+		for (i = 0; i < 5; i++)
+			for (j = 0; j < 4; j++)
+				*w++ = (uint32_t)st->matrix[i][j];
+		w[0] = (uint32_t)st->xcenter; w[1] = (uint32_t)st->ycenter;
+		w[2] = (uint32_t)st->xscale; w[3] = (uint32_t)st->yscale;
+		w[4] = (uint32_t)st->near_clip;
+		w[5] = 0x80000000u | (st->rows & 7u) | (st->q29_en ? 8u : 0u) | (st->q29_shift & 31u) << 4;
+		_gpu_ring_commit(27);
+		ofq2_pending = true;
+		return 1;
+	}
 	memset(&hw, 0, sizeof(hw));	/* future-proof: every SDK byte is live */
 
 	for (i = 0; i < 5; i++)
@@ -1314,6 +1597,7 @@ static qboolean ofq2_tint_on, ofq2_tint_sent;
 static void
 ofq2_fragment_emit(uint32_t control)
 {
+#ifndef OF_PC	/* the desktop build has no command stream */
 	if (ofq2_tint_on && !ofq2_fragment_plain)
 	{
 		/* Control 0 is the plain pipeline: the extended one in the same
@@ -1337,7 +1621,9 @@ ofq2_fragment_emit(uint32_t control)
 			ofq2_pending = true;
 		}
 	}
-	else if (of_gpu_set_fragment_state(control))
+	else
+#endif
+	if (of_gpu_set_fragment_state(control))
 		ofq2_pending = true;
 	ofq2_fragment_control = control;
 	ofq2_fragment_valid = true;
@@ -1377,8 +1663,10 @@ OFQ2_BlendAlphaSent(int alpha)
 {
 	ofq2_fragment_control = 0x80u | (3u << 3) | 5u | ((uint32_t)alpha << 8);
 	ofq2_fragment_valid = true;
+#ifndef OF_PC
 	_gpu_frag_control = ofq2_fragment_control | (ofq2_tint_on ? 0x40u : 0u);
 	_gpu_state_valid |= OF_GPU_STATE_FRAGMENT;
+#endif
 	if (ofq2_tint_on)
 		ofq2_tint_sent = true;
 }
@@ -1695,6 +1983,36 @@ OFQ2_WideListCommit(const uint32_t *list, unsigned words)
 }
 
 uint32_t *
+OFQ2_BareListBegin(unsigned count, unsigned vertex_words)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_BARE) || !ofq2_tristate_valid ||
+		ofq2_tristate_dirty || !ofq2_objstate_valid || ofq2_wide_claimed ||
+		count < 1 || count > 32)
+		return NULL;
+	unsigned words = 1 + vertex_words * count + 3;
+	_gpu_stream_reserve_words(words);
+	uint32_t *w = _gpu_ring_claim();
+	w[0] = (vertex_words == 2 ? 0x6a000000u : 0x6c000000u) | (vertex_words * count);
+	ofq2_wide_claimed = words;
+	return w + 1;
+}
+
+int
+OFQ2_DrawSlots(const uint32_t *triangles, unsigned count)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_BARE) || !ofq2_tristate_valid || ofq2_tristate_dirty ||
+		ofq2_wide_claimed || count < 1 || count > 127)
+		return 0;
+	_gpu_stream_reserve_words(1 + count);
+	uint32_t *w = _gpu_ring_claim();
+	*w++ = OFQ2_TRIANGLES(count);
+	for (unsigned i = 0; i < count; i++) w[i] = triangles[i];
+	_gpu_ring_commit(1 + count);
+	ofq2_pending = true;
+	return 1;
+}
+
+uint32_t *
 OFQ2_WideVerticesBegin(unsigned max_count, unsigned max_words)
 {
 	if (!OFQ2_Supports(OFQ2_CAP_WIDE) || !ofq2_tristate_valid ||
@@ -1717,6 +2035,32 @@ OFQ2_WideVerticesCommit(unsigned count, unsigned words)
 		return;
 	_gpu_ring_claim()[0] = 0x5d000000u | (6 * count);
 	_gpu_ring_commit(1 + 6 * count + words);
+	ofq2_pending = true;
+}
+
+uint32_t *
+OFQ2_BareVerticesBegin(unsigned max_count, unsigned max_words)
+{
+	if (!OFQ2_Supports(OFQ2_CAP_BARE) || !ofq2_tristate_valid ||
+		ofq2_tristate_dirty || !ofq2_objstate_valid || ofq2_wide_claimed ||
+		max_count > 32)
+		return NULL;
+	unsigned words = 1 + 4 * max_count + max_words;
+	_gpu_stream_reserve_words(words);
+	ofq2_wide_claimed = words;
+	return _gpu_ring_claim() + 1;
+}
+
+void
+OFQ2_BareVerticesCommit(unsigned count, unsigned words)
+{
+	if (!ofq2_wide_claimed)
+		return;
+	ofq2_wide_claimed = 0;
+	if (!count)
+		return;
+	_gpu_ring_claim()[0] = 0x6c000000u | (4 * count);
+	_gpu_ring_commit(1 + 4 * count + words);
 	ofq2_pending = true;
 }
 

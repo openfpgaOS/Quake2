@@ -33,6 +33,7 @@ static float cl_stylevalue[MAX_LIGHTSTYLES];
 static float cl_stylesent[MAX_LIGHTSTYLES]; /* what the renderer has */
 static float cl_stylemap[MAX_LIGHTSTYLES][MAX_QPATH];
 int lastofs;
+static qboolean cl_stylesnew = true; /* values the renderer has not got yet */
 
 void
 CL_ClearLightStyles(void)
@@ -41,6 +42,7 @@ CL_ClearLightStyles(void)
 	memset(cl_stylevalue, 0, sizeof(cl_stylevalue));
 	memset(cl_stylemap, 0, sizeof(cl_stylemap));
 	lastofs = -1;
+	cl_stylesnew = true;
 }
 
 void
@@ -57,6 +59,7 @@ CL_RunLightStyles(void)
 	}
 
 	lastofs = ofs;
+	cl_stylesnew = true;
 
 	for (i = 0; i < MAX_LIGHTSTYLES; i++)
 	{
@@ -95,6 +98,14 @@ CL_AddLightStyles(void)
 {
 	int i;
 
+	/* the values only change every 100 ms */
+	if (!cl_stylesnew)
+	{
+		return;
+	}
+
+	cl_stylesnew = false;
+
 	for (i = 0; i < MAX_LIGHTSTYLES; i++)
 	{
 		float value = cl_stylevalue[i];
@@ -108,11 +119,15 @@ CL_AddLightStyles(void)
 }
 
 cdlight_t cl_dlights[MAX_DLIGHTS];
+/* no light from here on was used since the last clear, they are all zero */
+static int cl_dlights_end;
+#define RAISE(mark, n) do { if ((mark) < (n)) (mark) = (n); } while (0)
 
 void
 CL_ClearDlights(void)
 {
 	memset(cl_dlights, 0, sizeof(cl_dlights));
+	cl_dlights_end = 0;
 }
 
 cdlight_t *
@@ -126,7 +141,7 @@ CL_AllocDlight(int key)
 	{
 		dl = cl_dlights;
 
-		for (i = 0; i < MAX_DLIGHTS; i++, dl++)
+		for (i = 0; i < cl_dlights_end; i++, dl++)
 		{
 			if (dl->key == key)
 			{
@@ -142,12 +157,14 @@ CL_AllocDlight(int key)
 	{
 		if (dl->die < cl.time)
 		{
+			RAISE(cl_dlights_end, i + 1);
 			dl->key = key;
 			return dl;
 		}
 	}
 
 	dl = &cl_dlights[0];
+	RAISE(cl_dlights_end, 1);
 	dl->key = key;
 	return dl;
 }
@@ -173,7 +190,7 @@ CL_RunDLights(void)
 
 	dl = cl_dlights;
 
-	for (i = 0; i < MAX_DLIGHTS; i++, dl++)
+	for (i = 0; i < cl_dlights_end; i++, dl++)
 	{
 		if (!dl->radius)
 		{
@@ -209,7 +226,7 @@ CL_AddDLights(void)
 
 	dl = cl_dlights;
 
-	for (i = 0; i < MAX_DLIGHTS; i++, dl++)
+	for (i = 0; i < cl_dlights_end; i++, dl++)
 	{
 		if (!dl->radius)
 		{

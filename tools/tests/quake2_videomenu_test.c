@@ -100,7 +100,7 @@ int main(void)
 	Cvar_Get("vid_fullscreen", "1", CVAR_ARCHIVE);
 	VID_MenuInit();
 	const char *expected[] = {"brightness", "minimum light", "field of view",
-		"screen size", "show fps", "resolution", "reset to default", "apply"};
+		"screen size", "show fps", "texture filter", "resolution", "reset to default", "apply"};
 	assert(s_opengl_menu.nitems == (int)(sizeof(expected) / sizeof(*expected)));
 	for (int i = 0; i < s_opengl_menu.nitems; i++)
 		assert(!strcmp(((menucommon_s *)s_opengl_menu.items[i])->name, expected[i]));
@@ -135,6 +135,15 @@ int main(void)
 	assert(Cvar_VariableValue("cl_showfps") == 1);
 	slide("show fps", K_LEFTARROW);
 	assert(Cvar_VariableValue("cl_showfps") == 0);
+	/* The texture filter starts on, is saved, and needs no restart. */
+	assert(Cvar_VariableValue("of_texfilter") == 1 && s_pocket_filter.curvalue == 1);
+	assert(Cvar_Get("of_texfilter", "0", 0)->flags & CVAR_ARCHIVE);
+	slide("texture filter", K_LEFTARROW);
+	assert(Cvar_VariableValue("of_texfilter") == 0);
+	VID_MenuInit(); assert(s_pocket_filter.curvalue == 0);
+	select_item("reset to default"); VID_MenuKey(K_ENTER);
+	assert(Cvar_VariableValue("of_texfilter") == 1 && s_pocket_filter.curvalue == 1);
+	slide("field of view", K_RIGHTARROW);
 	apply(); assert(restart_commands == 0);
 	assert(Cvar_VariableValue("r_mode") == 0);
 	assert(Cvar_VariableValue("vid_fullscreen") == 1);

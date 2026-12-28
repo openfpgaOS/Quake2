@@ -605,12 +605,29 @@ S_LoadSound(sfx_t *s)
 static sfx_t *
 S_GetSfxByName(const char *name)
 {
+	/* Every shot asks for its sound by name: where the last name with this
+	 * hash was found. A name never has two entries. */
+	static unsigned short found[64];
+	unsigned hash = 0;
 	int i;
+
+	for (i = 0; name[i]; i++)
+	{
+		hash = hash * 33 + (unsigned char)name[i];
+	}
+	hash = (hash ^ (hash >> 6)) & 63;
+
+	i = found[hash];
+	if (i < num_sfx && !strcmp(known_sfx[i].name, name))
+	{
+		return &known_sfx[i];
+	}
 
 	for (i = 0; i < num_sfx; i++)
 	{
 		if (!strcmp(known_sfx[i].name, name))
 		{
+			found[hash] = i;
 			return &known_sfx[i];
 		}
 	}
@@ -1322,7 +1339,13 @@ S_StartSound(vec3_t origin, int entnum, int entchannel, sfx_t *sfx,
 		}
 	}
 
-	cvar_t *game = Cvar_Get("game",  "", CVAR_LATCH | CVAR_SERVERINFO);
+	/* Cvars stay where they are; the search goes through a hundred of them. */
+	static cvar_t *game;
+
+	if (!game)
+	{
+		game = Cvar_Get("game",  "", CVAR_LATCH | CVAR_SERVERINFO);
+	}
 
 	const qboolean is_mission_pack =
 		(strcmp(game->string, "") == 0) ||

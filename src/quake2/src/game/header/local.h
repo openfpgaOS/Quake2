@@ -642,6 +642,7 @@ qboolean KillBox(edict_t *ent);
 void G_ProjectSource(const vec3_t point, const vec3_t distance, const vec3_t forward,
 		const vec3_t right, vec3_t result);
 edict_t *G_Find(edict_t *from, int fieldofs, const char *match);
+void G_NameChanged(const edict_t *ent); /* after ent->targetname was set */
 edict_t *findradius(edict_t *from, const vec3_t org, float rad);
 edict_t *G_PickTarget(char *targetname);
 void G_UseTargets(edict_t *ent, edict_t *activator);
@@ -999,51 +1000,58 @@ struct gclient_s
 
 struct edict_s
 {
-	entity_state_t s;
-	struct gclient_s *client; /* NULL if not a player
-							     the server expects the first part
-							     of gclient_s to be a player_state_t
-							     but the rest of it is opaque */
-
-	qboolean inuse;
-	int linkcount;
-
-	link_t area; /* linked to a division node or leaf */
-
-	int num_clusters; /* if -1, use headnode instead */
-	int clusternums[MAX_ENT_CLUSTERS];
-	int headnode; /* unused if num_clusters != -1 */
-	int areanum, areanum2;
+	/* the server's part and what every object needs in every frame */
+	EDICT_HEAD
 
 	/* ================================ */
 
-	int svflags;
-	vec3_t mins, maxs;
-	vec3_t absmin, absmax, size;
-	solid_t solid;
-	int clipmask;
-	edict_t *owner;
-
-	/* DO NOT MODIFY ANYTHING ABOVE THIS, THE SERVER */
-	/* EXPECTS THE FIELDS IN THAT ORDER! */
-
-	/* ================================ */
-	int movetype;
+	/* line 4 goes on: movement */
 	int flags;
+	vec3_t velocity;
+	void (*think)(edict_t *self);
+	void (*touch)(edict_t *self, edict_t *other, const cplane_t *plane,
+			const csurface_t *surf);
+	float gravity; /* per entity gravity multiplier (1.0 is normal)
+				      use for lowgrav artifact, flares */
+	int watertype;
+	int waterlevel;
+	int health;
 
+	/* line 5: who and where to */
+	vec3_t avelocity;
+	int takedamage;
+	int deadflag;
+	const char *classname;
+	const char *targetname;
+	char *target;
+	edict_t *enemy;
+	edict_t *goalentity;
+	edict_t *movetarget;
+	float ideal_yaw;
+	float yaw_speed;
+	int spawnflags;
+	edict_t *teamchain;
+	edict_t *teammaster;
+
+	/* lines 6 and 7: monsters */
+	monsterinfo_t monsterinfo;
+	float air_finished;
+	float pain_debounce_time;
+
+	/* lines 8 and 9: doors, lifts, trains */
+	moveinfo_t moveinfo;
+	void (*blocked)(edict_t *self, edict_t *other);
+	int mass;
+
+	/* the rest */
 	char *model;
 	float freetime; /* sv.time when the object was freed */
 
-	/* only used locally in game, not by server */
 	char *message;
-	const char *classname;
-	int spawnflags;
 
 	float timestamp;
 
 	float angle; /* set in qe3, -1 = up, -2 = down */
-	char *target;
-	const char *targetname;
 	char *killtarget;
 	char *team;
 	char *pathtarget;
@@ -1055,39 +1063,18 @@ struct edict_s
 	vec3_t movedir;
 	vec3_t pos1, pos2;
 
-	vec3_t velocity;
-	vec3_t avelocity;
-	int mass;
-	float air_finished;
-	float gravity; /* per entity gravity multiplier (1.0 is normal)
-				      use for lowgrav artifact, flares */
-
-	edict_t *goalentity;
-	edict_t *movetarget;
-	float yaw_speed;
-	float ideal_yaw;
-
-	float nextthink;
-	void (*prethink)(edict_t *ent);
-	void (*think)(edict_t *self);
-	void (*blocked)(edict_t *self, edict_t *other);
-	void (*touch)(edict_t *self, edict_t *other, const cplane_t *plane,
-			const csurface_t *surf);
 	void (*use)(edict_t *self, edict_t *other, edict_t *activator);
 	void (*pain)(edict_t *self, edict_t *other, float kick, int damage);
 	void (*die)(edict_t *self, edict_t *inflictor, edict_t *attacker,
 			int damage, const vec3_t point);
 
 	float touch_debounce_time;
-	float pain_debounce_time;
 	float damage_debounce_time;
 	float fly_sound_debounce_time;	/* now also used by insane marines to store pain sound timeout */
 	float last_move_time;
 
-	int health;
 	int max_health;
 	int gib_health;
-	int deadflag;
 
 	float show_hostile;
 	float powerarmor_time;
@@ -1095,7 +1082,6 @@ struct edict_s
 	const char *map;                  /* target_changelevel */
 
 	int viewheight; /* height above origin where eyesight is determined */
-	int takedamage;
 	int dmg;
 	int radius_dmg;
 	float dmg_radius;
@@ -1103,13 +1089,8 @@ struct edict_s
 	int count;
 
 	edict_t *chain;
-	edict_t *enemy;
 	edict_t *oldenemy;
 	edict_t *activator;
-	edict_t *groundentity;
-	int groundentity_linkcount;
-	edict_t *teamchain;
-	edict_t *teammaster;
 
 	edict_t *mynoise; /* can go in client only */
 	edict_t *mynoise2;
@@ -1126,9 +1107,6 @@ struct edict_s
 
 	float last_sound_time;
 
-	int watertype;
-	int waterlevel;
-
 	vec3_t move_origin;
 	vec3_t move_angles;
 
@@ -1139,10 +1117,8 @@ struct edict_s
 
 	const gitem_t *item;              /* for bonus items */
 
-	/* common data blocks */
-	moveinfo_t moveinfo;
-	monsterinfo_t monsterinfo;
-};
+	int unused[2]; /* makes the number of lines odd */
+} __attribute__((aligned(EDICT_ALIGN)));
 
 /*
  * Uncomment for check that exported functions declarations are same as in

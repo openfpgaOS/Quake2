@@ -1,7 +1,10 @@
 /* Particles through the GPU's geometry worker (wide vertices) against the same
  * particles projected by the CPU: nothing lost, the corners within 1/16 pixel
  * (2/16 closer than 24 units), the same colour, alpha and texture, the depth
- * within the worker's rounding. */
+ * within the worker's rounding. Without texture coordinates in the packets
+ * (OFQ2_CAP_BARE) the worker gets the same triangles word for word, and so it
+ * does from the list of OFGL_TestedParticles, which leaves out only what is
+ * not in the view. */
 #define main renderer_existing_main
 #include "quake2_renderer_test.c"
 #undef main
@@ -54,11 +57,14 @@ int main(void)
 {
     enum { N = 25 };
     typedef struct { unsigned pad; float origin[3]; int colour; float alpha; } record_t;
-    unsigned whole = 0, cut = 0, unseen = 0, near = 0, faded = 0;
+    unsigned whole = 0, cut = 0, unseen = 0, near = 0, faded = 0, bare = 0, between = 0, from_list = 0, left_out = 0, beside = 0;
     int largest = 0;
     double rounding = 0; long rounded = 0;
 
     assert(RI_InitContext(NULL));
+    static uint8_t pixels[16 * 32 * 4];
+    ofgl_BindTexture(GL_TEXTURE_2D, 9);
+    ofgl_TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 16, 32, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     uint32_t palette[256]; uint8_t gamma[256];
     for (unsigned i = 0; i < 256; ++i) { palette[i] = random_value(); gamma[i] = (i * 199u) & 255u; }
     for (unsigned iteration = 0; iteration < 8000; ++iteration) {
@@ -100,7 +106,7 @@ int main(void)
         for (int i = 0; i < N; i++) {
             gpu_geometry = gpu_wide = 0; reset_geometry_recording();
             assert(OFGL_DrawParticleBillboards(p[i].origin, &p[i].colour, &p[i].alpha, sizeof(*p), 1,
-                up, right, eye, forward, palette, gamma));
+                up, right, eye, forward, palette, gamma, 0));
             assert(draws <= 8 && !wide_triangles);
             references[i] = draws;
             for (int k = 0; k < draws; k++) { reference[i][k] = recorded_cpu_triangle(k); reference_alpha[i][k] = alpha_seen[k]; }
@@ -110,14 +116,14 @@ int main(void)
                 /* no alpha per draw without the fragment state: the CPU's work */
                 gpu_fragment = ofgl_fragment_blend = 0; reset_geometry_recording();
                 assert(OFGL_DrawParticleBillboards(p[i].origin, &p[i].colour, &p[i].alpha, sizeof(*p), 1,
-                    up, right, eye, forward, palette, gamma));
+                    up, right, eye, forward, palette, gamma, 0));
                 assert(draws == references[i] && !wide_triangles);
                 for (int k = 0; k < draws; k++) check_cpu_triangle(k, &reference[i][k]);
                 gpu_fragment = ofgl_fragment_blend = 1;
             }
             reset_geometry_recording();
             assert(OFGL_DrawParticleBillboards(p[i].origin, &p[i].colour, &p[i].alpha, sizeof(*p), 1,
-                up, right, eye, forward, palette, gamma));
+                up, right, eye, forward, palette, gamma, 0));
             float z = 0;
             for (int k = 0; k < 3; k++) z += (p[i].origin[k] - eye[k]) * forward[k];
             singles[i] = wide_triangles;
@@ -185,7 +191,7 @@ int main(void)
         /* all at once: the same triangles in the same order, 32 slots per packet */
         gpu_geometry = gpu_wide = 1; reset_geometry_recording();
         assert(OFGL_DrawParticleBillboards(p[0].origin, &p[0].colour, &p[0].alpha, sizeof(*p), N,
-            up, right, eye, forward, palette, gamma));
+            up, right, eye, forward, palette, gamma, 0));
         int k = 0, skip = 0;
         for (int i = 0; i < N; i++) skip |= singles[i] < 0;
         for (int i = 0; i < N && !skip; i++) {
@@ -198,11 +204,90 @@ int main(void)
             k++;
         }
         assert(skip || k == wide_triangles);
+
+        /* the texture coordinates from a list: the same triangles, a close
+         * particle of the CPU in between or not, in either texture size */
+        static uint32_t want[64][3][6]; static unsigned want_alpha[64]; static cpu_triangle_t want_cpu[64];
+        static unsigned want_cpu_alpha[64];
+        for (int size = 0; size < (iteration % 40 ? 1 : 2); size++) {
+            if (size) ofgl_BindTexture(GL_TEXTURE_2D, 9);
+            int triangles = wide_triangles, cpu = draws;
+            for (int again = size ? 0 : 1; again < 2; again++) {
+                if (again) {
+                    triangles = wide_triangles; cpu = draws;
+                    assert(cpu <= 64);
+                    memcpy(want, wide_triangle, sizeof(want)); memcpy(want_alpha, wide_alpha, sizeof(want_alpha));
+                    for (int d = 0; d < cpu; d++) { want_cpu[d] = recorded_cpu_triangle(d); want_cpu_alpha[d] = alpha_seen[d]; }
+                }
+                gpu_lists = gpu_bare = again; reset_geometry_recording(); slots_filled = 0;
+                assert(OFGL_DrawParticleBillboards(p[0].origin, &p[0].colour, &p[0].alpha, sizeof(*p), N,
+                    up, right, eye, forward, palette, gamma, 0));
+            }
+            assert(wide_triangles == triangles && draws == cpu);
+            assert(!memcmp(want, wide_triangle, triangles * sizeof(want[0])));
+            assert(!memcmp(want_alpha, wide_alpha, triangles * sizeof(want_alpha[0])));
+            for (int d = 0; d < cpu; d++) {
+                check_cpu_triangle(d, &want_cpu[d]);
+                assert(alpha_seen[d] == (int)want_cpu_alpha[d]);
+            }
+            bare += triangles; between += cpu && triangles;
+            gpu_lists = gpu_bare = 0;
+        }
+
+        /* from the list of those in the view, made both ways */
+        for (int exact = 0; exact < 2; exact++) {
+            const float to_right[3] = {-left[0], -left[1], -left[2]};
+            OFGL_TestedBegin(eye, to_right, top, forward, 1.0e6f, NULL, 0, 0);
+            const int listed = OFGL_TestedParticles(p[0].origin, sizeof(*p), N, exact);
+            assert(listed >= 0 && listed <= N);
+            for (int i = 0, n = 0; i < N; i++) {
+                if (n < listed && ofgl_shown[n].number == i) n++;
+                else assert(unseen_by(p[i].origin, up, right, eye, forward, left, top));
+                assert(i < N - 1 || n == listed);
+            }
+            ofgl_BindTexture(GL_TEXTURE_2D, 0); reset_geometry_recording();
+            if (listed) assert(OFGL_DrawParticleBillboards(p[0].origin, &p[0].colour, &p[0].alpha, sizeof(*p), listed,
+                up, right, eye, forward, palette, gamma, 1));
+            int cpu = 0, k = 0;
+            for (int n = 0; n < listed && !skip; n++) {
+                const int i = ofgl_shown[n].number;
+                if (!singles[i] && ofgl_shown[n].z > 16.25f && ofgl_shown[n].z < 4095.0f) {
+                    /* The list has some that are just outside of the view. */
+                    if (p[i].alpha * 255 >= 1) { k++; beside++; }
+                    continue;
+                }
+                if (singles[i] != 1) { cpu += references[i]; continue; }
+                assert(k < wide_triangles && wide_alpha[k] == single_alpha[i]);
+                for (int c = 0; c < 3; c++)
+                    assert(!memcmp(wide_triangle[k][c] + 1, single[i][c] + 1, 5 * sizeof(uint32_t)));
+                k++;
+            }
+            assert(skip || (k == wide_triangles && cpu == draws));
+
+            /* and all of them projected by the CPU */
+            gpu_geometry = gpu_wide = 0; reset_geometry_recording();
+            if (listed) assert(OFGL_DrawParticleBillboards(p[0].origin, &p[0].colour, &p[0].alpha, sizeof(*p), listed,
+                up, right, eye, forward, palette, gamma, 1));
+            cpu = 0;
+            for (int n = 0; n < listed; n++) {
+                const int i = ofgl_shown[n].number;
+                for (int j = 0; j < references[i]; j++, cpu++) {
+                    assert(cpu < draws && alpha_seen[cpu] == (int)reference_alpha[i][j]);
+                    check_cpu_triangle(cpu, &reference[i][j]);
+                }
+            }
+            assert(cpu == draws);
+            gpu_geometry = gpu_wide = 1;
+            from_list += k; left_out += N - listed;
+        }
     }
+    assert(bare > 50000 && between > 1000 && from_list > 100000 && left_out > 10000 && beside < from_list / 10);
     assert(whole > 20000 && cut > 2000 && unseen > 2000 && near > 100 && faded > 1000);
     assert(fabs(rounding / rounded) < 0.02);
     printf("PASS: %u particles of the worker as projected by the CPU (largest step %d/16 pixel), %u across a side, "
-        "%u unseen ones left out by both, %u close ones on the CPU\n", whole, largest, cut, unseen, near);
+        "%u unseen ones left out by both, %u close ones on the CPU; %u without texture coordinates in the packets; "
+        "%u from the list, %u of them beside the view\n",
+        whole, largest, cut, unseen, near, bare, from_list, beside);
     RI_ShutdownContext();
     return 0;
 }

@@ -74,6 +74,7 @@ SP_FixCoopSpots(edict_t *self)
 			if ((!self->targetname) || (Q_stricmp(self->targetname, spot->targetname) != 0))
 			{
 				self->targetname = spot->targetname;
+				G_NameChanged(self);
 			}
 
 			return;
@@ -105,6 +106,7 @@ SP_CreateCoopSpots(edict_t *self)
 		spot->s.origin[1] = -164;
 		spot->s.origin[2] = 80;
 		spot->targetname = "jail3";
+		G_NameChanged(spot);
 		spot->s.angles[1] = 90;
 
 		spot = G_Spawn();
@@ -113,6 +115,7 @@ SP_CreateCoopSpots(edict_t *self)
 		spot->s.origin[1] = -164;
 		spot->s.origin[2] = 80;
 		spot->targetname = "jail3";
+		G_NameChanged(spot);
 		spot->s.angles[1] = 90;
 
 		spot = G_Spawn();
@@ -121,6 +124,7 @@ SP_CreateCoopSpots(edict_t *self)
 		spot->s.origin[1] = -164;
 		spot->s.origin[2] = 80;
 		spot->targetname = "jail3";
+		G_NameChanged(spot);
 		spot->s.angles[1] = 90;
 
 		return;

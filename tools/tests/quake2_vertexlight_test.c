@@ -19,6 +19,7 @@ int main(void)
     byte data[4*17*17*3], used[17*17];
     glpoly_t *p = calloc(1, sizeof(glpoly_t) + 64*VERTEXSIZE*sizeof(float));
     assert(p);
+    unsigned pairs=0, reached=0, adding=0, dark=0;
     s.polys=p; s.texinfo=&tex; s.plane=&plane;
     s.light_s=31; s.light_t=23;
     tex.vecs[0][0]=tex.vecs[1][1]=1;
@@ -69,6 +70,45 @@ int main(void)
         for (int y=0;y<128;y++) for(int x=0;x<128;x++)
             assert(actual[y*128+x] ==
                 (x<width && y<height && used[y*width+x] ? expected[y*128+x] : 0x55555555u));
+        /* The same straight to the backend's colours, each corner's own. */
+        {
+            of_facelight_t found[MAX_DLIGHTS];
+            uint16_t luxel[32], rgb[34];
+            int count=s.dlightframe==r_framecount ? R_FaceLights(&s,found) : 0;
+            for (int v=0;v<p->numverts;v++)
+                luxel[v]=(int)(p->verts[v][6]*128)*128+(int)(p->verts[v][5]*128);
+            for (int v=0;v<34;v++) rgb[v]=0xabcd;
+            R_LightTablesCheck();	/* once a picture; every trial here has its own */
+            int any=R_CornerLight(&s,luxel,p->numverts,found,count,rgb);
+            assert(any==0 || any==1);
+            for (int v=p->numverts;v<34;v++) assert(rgb[v]==0xabcd);
+            for (int v=0;v<p->numverts;v++)
+            {
+                uint32_t e=expected[(luxel[v]/128-s.light_t)*128+luxel[v]%128-s.light_s];
+                assert(rgb[v]==(((e&248u)<<8) | ((e&0xfc00u)>>5) | ((e&0xf80000u)>>19)));
+            }
+            /* No light adds to a corner: these are the colours without lights. */
+            if (!any)
+            {
+                int frame=s.dlightframe;
+                s.dlightframe=-1;
+                memset(expected,0x55,sizeof(expected));
+                R_BuildLightMap(&s,(byte *)expected,128*4);
+                s.dlightframe=frame;
+                for (int v=0;v<p->numverts;v++)
+                {
+                    uint32_t e=expected[(luxel[v]/128-s.light_t)*128+luxel[v]%128-s.light_s];
+                    assert(rgb[v]==(((e&248u)<<8) | ((e&0xfc00u)>>5) | ((e&0xf80000u)>>19)));
+                }
+            }
+            if (s.dlightframe==r_framecount)
+                { pairs+=__builtin_popcount(s.dlightbits); reached+=count; adding+=any; dark+=!any; }
+            /* A corner beside the surface: not this way. */
+            luxel[p->numverts-1]=(s.light_t+height)*128+s.light_s;
+            assert(R_CornerLight(&s,luxel,p->numverts,found,count,rgb)==-1);
+            luxel[p->numverts-1]=s.light_t*128+s.light_s-1;
+            assert(R_CornerLight(&s,luxel,p->numverts,found,count,rgb)==-1);
+        }
         /* Failure must be atomic, leaving the full builder an untouched page. */
         p->verts[p->numverts-1][5]=-1;
         memset(actual,0x55,sizeof(actual));
@@ -98,6 +138,8 @@ int main(void)
         for (int k=0;k<128*128;k++) assert(actual[k]==0x55555555u);
     }
     free(p);
+    printf("%u lights on marked surfaces, %u may reach one; %u surfaces lit at a corner, %u not\n",pairs,reached,adding,dark);
+    assert(reached<pairs && reached>1000 && adding>500 && dark>100);
     puts("PASS: 4000 exact sparse/full comparisons, 0-4 styles, missing samples, negative lights, gamma/minlight, UV edges and atomic fallback");
     return 0;
 }

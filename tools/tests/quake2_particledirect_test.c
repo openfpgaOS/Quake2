@@ -96,7 +96,7 @@ int main(void)
         ofgl_array_t saved = ofgl_va_vertex;
         assert(OFGL_DrawParticleBillboards(particles[0].particle.origin,
             &particles[0].particle.colour, &particles[0].particle.alpha,
-            sizeof(*particles), 4, up, right, eye, forward, palette, gamma));
+            sizeof(*particles), 4, up, right, eye, forward, palette, gamma, 0));
         assert(!memcmp(&ofgl_va_vertex, &saved, sizeof(saved)));
         assert(draws == expected_count);
         for (int i = 0; i < draws; ++i) {
@@ -123,7 +123,7 @@ int main(void)
         if (failure == 6) ofgl_gpu_ok = 0;
         assert(!OFGL_DrawParticleBillboards(failure == 0 ? NULL : origin,
             &colour, &alpha, sizeof(particle_input_t), failure == 1 ? 0 : 1,
-            up, right, eye, forward, palette, gamma));
+            up, right, eye, forward, palette, gamma, 0));
         assert(draws == 0 && geometry_draws == 0);
         assert(!memcmp(&ofgl_va_vertex, &saved, sizeof(saved)));
         ofgl_draw_mask = 15; ofgl_Enable(GL_TEXTURE_2D); ofgl_tex2d_on[1] = 0;
@@ -132,7 +132,7 @@ int main(void)
     }
     ofgl_MatrixMode(GL_PROJECTION); ofgl_LoadIdentity();
     assert(!OFGL_DrawParticleBillboards(origin, &colour, &alpha,
-        sizeof(particle_input_t), 1, up, right, eye, forward, palette, gamma));
+        sizeof(particle_input_t), 1, up, right, eye, forward, palette, gamma, 0));
     assert(!memcmp(&ofgl_va_vertex, &saved, sizeof(saved)));
     assert(draws == 0);
     RI_ShutdownContext();

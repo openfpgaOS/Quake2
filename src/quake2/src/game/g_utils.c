@@ -39,6 +39,66 @@ G_ProjectSource(const vec3_t point, const vec3_t distance, const vec3_t forward,
 }
 
 /*
+ * A hash of every object's targetname, 0 without one. The search for a name
+ * goes through all objects, most often without any success: this way it only
+ * looks at those which can be the right one. Whoever gives an object a name
+ * must call G_NameChanged(). Nothing is needed when a name or the object goes:
+ * G_Find() looks at the object itself before it returns it.
+ */
+static unsigned short g_namehash[MAX_EDICTS];
+
+static unsigned
+G_HashName(const char *s)
+{
+	unsigned h = 0;
+
+	/* as in Q_stricmp the case does not matter */
+	for ( ; *s; s++)
+	{
+		unsigned c = (unsigned char)*s;
+
+		if (c - 'A' < 26u)
+		{
+			c += 'a' - 'A';
+		}
+
+		h = h * 31 + c;
+	}
+
+	h = (h ^ (h >> 16)) & 0xffff;
+
+	return h ? h : 1;
+}
+
+void
+G_NameChanged(const edict_t *ent)
+{
+	g_namehash[ent - g_edicts] = ent->targetname ? G_HashName(ent->targetname) : 0;
+}
+
+static edict_t *
+G_FindName(int i, const char *match)
+{
+	const unsigned hash = G_HashName(match);
+	const int end = globals.num_edicts;
+
+	for ( ; i < end; i++)
+	{
+		if (g_namehash[i] == hash)
+		{
+			edict_t *ent = &g_edicts[i];
+
+			if (ent->inuse && ent->targetname && !Q_stricmp(ent->targetname, match))
+			{
+				return ent;
+			}
+		}
+	}
+
+	return NULL;
+}
+
+/*
  * Searches all active entities for the next
  * one that holds the matching string at fieldofs
  * (use the FOFS() macro) in the structure.
@@ -55,6 +115,11 @@ G_Find(edict_t *from, int fieldofs, const char *match)
 	if (!match)
 	{
 		return NULL;
+	}
+
+	if (fieldofs == FOFS(targetname))
+	{
+		return G_FindName(from ? from - g_edicts + 1 : 0, match);
 	}
 
 	if (!from)

@@ -39,7 +39,7 @@ static void test_shared_edges(void)
         ofgl_Translatef(trans[0], trans[1], trans[2]);
         ofgl_Rotatef(angles[0],1,0,0); ofgl_Rotatef(angles[1],0,1,0); ofgl_Rotatef(angles[2],0,0,1);
         for (int i = 0; i < 2; i++) polys[i] = OFGL_BuildWorldPoly(storage[i], vertices[i][0], 3);
-        assert(polys[0]->raw_ok && !polys[1]->raw_ok);
+        assert(polys[0]->raw_ok == 1 && polys[1]->raw_ok == 2);
         reset_geometry_recording(); gpu_geometry = 1;
         OFGL_DrawWorldPolys(polys, 2);
         if (geometry_draws != 1) continue;
@@ -53,6 +53,63 @@ static void test_shared_edges(void)
         }
     }
     assert(checked == 100000);
+    free(storage[0]); free(storage[1]);
+}
+
+/* Wide vertices, on the quarter-unit grid and off it: a neighbour that stays on
+ * the CPU puts the shared corners where the worker does. */
+static void test_shared_fine_edges(void)
+{
+    unsigned checked = 0, single = 0;
+    void *storage[2] = {malloc(OFGL_WorldPolyBytes(3)), malloc(OFGL_WorldPolyBytes(3))};
+    const GLushort indices[] = {0, 1, 2};
+    gpu_wide = gpu_lists = 1;
+    for (unsigned n = 0; n < 50000; n++) {
+        /* The second one's texture coordinates spread too far for the worker. */
+        float vertices[2][3][7] = {
+            {{-8,-8,-64,0,0,0,0}, {8,-8,-64,1,0,0,0}, {0,8,-64,0,1,0,0}},
+            {{0,0,0,2,3,0,0}, {0,0,0,140,5,0,0}, {0.125f,-24,-64,6,7,0,0}}};
+        for (int i = 0; i < 2; i++) for (int k = 0; k < 3; k++) {
+            if ((n >> (i * 3 + k)) & 1) vertices[0][i][k] += (float)(random_value() % 1000003) / 1000003.0f - 0.5f;
+            vertices[1][i][k] = vertices[0][i][k];
+        }
+        setup_world_arrays(vertices[0][0]);
+        ofgl_Translatef((int)(random_value()%10001)*.001f-5, (int)(random_value()%10001)*.001f-5,
+            -(int)(random_value()%1000000)*.001f);
+        ofgl_Rotatef((int)(random_value()%20001)*.001f-10,1,0,0);
+        ofgl_Rotatef((int)(random_value()%20001)*.001f-10,0,1,0);
+        ofgl_Rotatef((int)(random_value()%90001)*.001f-45,0,0,1);
+        ofgl_world_poly_t *polys[2];
+        for (int i = 0; i < 2; i++) polys[i] = OFGL_BuildWorldPoly(storage[i], vertices[i][0], 3);
+        assert(polys[1]->raw_ok == 2 && (polys[0]->raw_ok == 2) == ((n & 63) != 0));
+        reset_geometry_recording(); gpu_geometry = 1;
+        OFGL_DrawWorldPolys(polys, 2);
+        assert(geometry_draws == 1 && fine_draws == 1 && draws == 1);
+        int px[2], py[2]; uint32_t depth[2];
+        for (int i = 0; i < 2; i++) {
+            project_wide(geometry_fine[i], &px[i], &py[i], &depth[i]);
+            for (int k = 0; k < 3; k++)
+                assert(fabsf((int32_t)geometry_fine[i][1 + k] / 256.0f - vertices[0][i][k]) <= 1.0f / 512);
+            assert(triangle_x[0][i] == px[i] && triangle_y[0][i] == py[i]);
+            assert((uint32_t)triangle_depth[0][i] == depth[i]);
+            checked++;
+        }
+        /* and so does a draw that has only the vertex array */
+        if (n % 8) continue;
+        ofgl_VertexPointer(3, GL_FLOAT, 7 * sizeof(float), vertices[1][0]);
+        ofgl_TexCoordPointer(2, GL_FLOAT, 7 * sizeof(float), vertices[1][0] + 3);
+        reset_geometry_recording(); OFGL_SetWorldDraw(1);
+        ofgl_DrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_SHORT, indices);
+        OFGL_SetWorldDraw(0);
+        assert(draws == 1);
+        for (int i = 0; i < 2; i++) {
+            assert(triangle_x[0][i] == px[i] && triangle_y[0][i] == py[i]);
+            assert((uint32_t)triangle_depth[0][i] == depth[i]);
+        }
+        single++;
+    }
+    assert(checked == 100000 && single == 6250);
+    gpu_wide = gpu_lists = 0;
     free(storage[0]); free(storage[1]);
 }
 
@@ -154,6 +211,23 @@ static void test_bounds_and_clipping(void)
         }
         assert(found == 1);
     }
+    /* Wide vertices: from the near plane on. */
+    gpu_wide = 1; ofgl_batch_world = 2;
+    for (int i = 0; i < 4; i++) {
+        const float z = (float[]){1.02f, 1.04f, 15.99f, 4096.01f}[i];
+        const float near[3] = {0.3f, 0.1f, -z};
+        ofgl_cvert_t v = original[0];
+        const uint32_t words[4] = {0, (uint32_t)lrintf(0.3f * 256), (uint32_t)lrintf(0.1f * 256), (uint32_t)lrintf(-z * 256)};
+        int px, py; uint32_t depth;
+        v.x = near[0]; v.y = -near[1]; v.z = z;
+        object_state = ofgl_world_object;
+        /* less than 4 units from the eye the corner stays in the CPU's place */
+        assert(ofgl_world_project_original(near, &v) == (i == 2));
+        if (i != 2) continue;
+        project_wide(words, &px, &py, &depth);
+        assert(v.px == px && v.py == py && (uint32_t)v.depth == depth);
+    }
+    gpu_wide = 0; ofgl_batch_world = 1;
     float xyz[3] = {0,0,-32};
     ofgl_cvert_t valid = original[0];
     for (int failure = 0; failure < 5; failure++) {
@@ -177,9 +251,10 @@ static void test_texture_precision_gate(void)
     assert(ofgl_world_precision(2, 255, 32, 64));
     assert(!ofgl_world_precision(2, nextafterf(256, INFINITY) - 1, 32, 64));
     assert(!ofgl_world_precision(2, 511, 32, 32));
+    /* Whole repeats are taken off, so that half the span counts. */
     struct { float span, far_z; int gpu; } cases[] = {
-        {8, 32, 1}, {500, 32, 1}, {512, 32, 0},
-        {200, 128, 1}, {300, 128, 0}, {4096, 32, 0}
+        {8, 32, 1}, {500, 32, 1}, {512, 32, 1}, {1008, 32, 1}, {1016, 32, 0},
+        {200, 128, 1}, {496, 128, 1}, {504, 128, 0}, {4096, 32, 0}
     };
     void *storage = malloc(OFGL_WorldPolyBytes(3));
     for (unsigned k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {
@@ -191,6 +266,13 @@ static void test_texture_precision_gate(void)
         ofgl_world_poly_t *p = OFGL_BuildWorldPoly(storage, vertices[0], 3);
         gpu_geometry = 1; reset_geometry_recording(); OFGL_DrawWorldPolys(&p, 1);
         assert(geometry_draws == cases[k].gpu && draws == !cases[k].gpu);
+        /* The corners as they were, less the same whole repeats. */
+        const int32_t base = (int32_t)geometry_raw[0][3];
+        for (int i = 0; i < 3 && cases[k].gpu; i++) {
+            const int32_t s = (int32_t)geometry_raw[i][3];
+            assert(!(base & (8 * 65536 - 1)) && abs(s) <= 4 * 65536 + cases[k].span / 2 * 65536);
+            assert((float)(s - base) == vertices[i][3] * 8 * 65536);
+        }
         if (!cases[k].gpu) {
             object_state = ofgl_world_object;
             for (int i = 0; i < 3; i++) {
@@ -206,12 +288,12 @@ static void test_texture_precision_gate(void)
 
 int main(void)
 {
-    for (uint32_t cw = 4096; cw <= 1048576; cw++)
+    for (uint32_t cw = 1024; cw <= 1048576; cw++)
         assert(ofgl_world_depth(cw) == (UINT64_C(1) << 38) / cw);
     assert(RI_InitContext(NULL));
-    test_shared_edges(); test_generic_world_hint(); test_bounds_and_clipping();
+    test_shared_edges(); test_shared_fine_edges(); test_generic_world_hint(); test_bounds_and_clipping();
     test_texture_precision_gate();
     RI_ShutdownContext();
-    puts("PASS: 1044481 exact corrected reciprocals; 100000 shared world endpoints; precision gate boundaries and CPU fallback; flowing/alpha/oversized neighbours, scoped hint, safe bounds and near clipping");
+    puts("PASS: 1047553 exact corrected reciprocals; 200000 shared world endpoints, half of them as wide vertices; precision gate boundaries and CPU fallback; flowing/alpha/oversized neighbours, scoped hint, safe bounds and near clipping");
     return 0;
 }

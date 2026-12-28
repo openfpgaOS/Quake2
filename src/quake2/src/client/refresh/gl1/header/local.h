@@ -287,8 +287,12 @@ void R_DrawBeam(entity_t *e);
 void R_DrawWorld(void);
 #ifdef YQ2_OPENFPGA
 void R_BufferWorld(int texnum, int lightmap, struct ofgl_world_poly_s *poly);
+void R_BufferWorldMixed(int texnum, int lightmap, struct ofgl_world_poly_s *poly);
 qboolean R_SolidEntitiesFirst(void);
 void R_DrawSolidEntities(void);
+void R_ShowAll(void);
+qboolean R_EntityHidden(int number);
+int R_ParticlesShown(int count, int *tested);
 #endif
 void R_RenderDlights(void);
 void R_DrawAlphaSurfaces(void);

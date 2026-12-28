@@ -62,6 +62,54 @@ typedef struct link_s
 typedef struct edict_s edict_t;
 typedef struct gclient_s gclient_t;
 
+/*
+ * The first part of an edict: everything the server knows about, and the few
+ * private fields of the game which are read for every object in every frame.
+ *
+ * One frame of the game walks through all objects several times (G_RunFrame,
+ * each SV_Push of a door or lift, G_Spawn, findradius, SV_BuildClientFrame),
+ * and for nearly all of them the answer is "nothing to do". The order below
+ * lets such a walk touch one cache line (64 bytes) per object:
+ *
+ *   line 0      G_RunFrame, G_RunEntity, SV_RunThink, SV_Push, G_Spawn
+ *   line 1      SV_BuildClientFrame, SV_PrepWorldFrame
+ *   line 2      clusters after the first one
+ *   line 3      boxes: SV_Push, findradius, SV_LinkEdict, traces
+ *
+ * edict_t is a whole number of lines, and an odd one: with a power of two the
+ * first lines of all objects would share a few sets of the cache. Savegames
+ * have their own order (edict_saved_t in savegame.c).
+ */
+#define EDICT_ALIGN 64
+
+#define EDICT_HEAD \
+	/* line 0 */ \
+	qboolean inuse; \
+	int movetype; \
+	struct edict_s *groundentity; \
+	int groundentity_linkcount; \
+	float nextthink; \
+	void (*prethink)(struct edict_s *ent); \
+	entity_state_t s; /* from modelindex on in line 1 */ \
+	int svflags; /* SVF_NOCLIENT, SVF_DEADMONSTER, SVF_MONSTER, etc */ \
+	int num_clusters; /* if -1, use headnode instead */ \
+	int areanum, areanum2; \
+	int clusternums[MAX_ENT_CLUSTERS]; /* the first one ends line 1 */ \
+	int headnode; /* unused if num_clusters != -1 */ \
+	/* line 3 */ \
+	link_t area; /* linked to a division node or leaf */ \
+	vec3_t absmin, absmax; \
+	vec3_t mins, maxs; \
+	solid_t solid; \
+	struct edict_s *owner; \
+	/* line 4 */ \
+	struct gclient_s *client; /* NULL if not a player, the server expects \
+				the first part of gclient_s to be a \
+				player_state_t but the rest of it is opaque */ \
+	int linkcount; \
+	int clipmask; \
+	vec3_t size;
+
 #ifndef GAME_INCLUDE
 
 struct gclient_s
@@ -74,28 +122,11 @@ struct gclient_s
 
 struct edict_s
 {
-	entity_state_t s;
-	struct gclient_s *client;
-	qboolean inuse;
-	int linkcount;
-
-	link_t area;                    /* linked to a division node or leaf */
-
-	int num_clusters;               /* if -1, use headnode instead */
-	int clusternums[MAX_ENT_CLUSTERS];
-	int headnode;                   /* unused if num_clusters != -1 */
-	int areanum, areanum2;
-
-	int svflags;                    /* SVF_NOCLIENT, SVF_DEADMONSTER, SVF_MONSTER, etc */
-	vec3_t mins, maxs;
-	vec3_t absmin, absmax, size;
-	solid_t solid;
-	int clipmask;
-	edict_t *owner;
+	EDICT_HEAD
 
 	/* the game dll can add anything it wants
 	   after this point in the structure */
-};
+} __attribute__((aligned(EDICT_ALIGN)));
 
 #endif /* GAME_INCLUDE */
 

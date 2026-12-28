@@ -37,7 +37,6 @@ static vec3_t avelocities[NUMVERTEXNORMALS];
 extern struct model_s *cl_mod_smoke;
 extern struct model_s *cl_mod_flash;
 
-extern cparticle_t *active_particles, *free_particles;
 
 void
 CL_AddMuzzleFlash(void)
@@ -799,15 +798,12 @@ CL_TeleporterParticles(entity_state_t *ent)
 
 	for (i = 0; i < 8; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = 0xdb;
@@ -840,15 +836,12 @@ CL_LogoutEffect(vec3_t org, int type)
 
 	for (i = 0; i < 500; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 
@@ -895,15 +888,12 @@ CL_ItemRespawnParticles(vec3_t org)
 
 	for (i = 0; i < 64; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = 0xd4 + (randk() & 3);
@@ -924,6 +914,15 @@ CL_ItemRespawnParticles(vec3_t org)
 	}
 }
 
+/* randk() % 384 without a division */
+static inline int
+CL_Rand384(void)
+{
+	const int r = randk();
+
+	return r - 384 * ((int)(((long long)r * 0x2aaaaaab) >> 38) - (r >> 31));
+}
+
 void
 CL_ExplosionParticles(vec3_t org)
 {
@@ -935,15 +934,12 @@ CL_ExplosionParticles(vec3_t org)
 
 	for (i = 0; i < 256; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = 0xe0 + (randk() & 7);
@@ -951,7 +947,7 @@ CL_ExplosionParticles(vec3_t org)
 		for (j = 0; j < 3; j++)
 		{
 			p->org[j] = org[j] + ((randk() % 32) - 16);
-			p->vel[j] = (randk() % 384) - 192;
+			p->vel[j] = CL_Rand384() - 192;
 		}
 
 		p->accel[0] = p->accel[1] = 0;
@@ -975,15 +971,12 @@ CL_BigTeleportParticles(vec3_t org)
 
 	for (i = 0; i < 4096; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = colortable[randk() & 3];
@@ -1025,15 +1018,12 @@ CL_BlasterParticles(vec3_t org, vec3_t dir)
 
 	for (i = 0; i < count; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = 0xe0 + (randk() & 7);
@@ -1077,15 +1067,12 @@ CL_BlasterTrail(vec3_t start, vec3_t end)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -1129,15 +1116,12 @@ CL_QuadTrail(vec3_t start, vec3_t end)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -1181,15 +1165,12 @@ CL_FlagTrail(vec3_t start, vec3_t end, int color)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -1251,7 +1232,7 @@ CL_DiminishingTrail(vec3_t start, vec3_t end, centity_t *old, int flags)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
@@ -1259,10 +1240,7 @@ CL_DiminishingTrail(vec3_t start, vec3_t end, centity_t *old, int flags)
 		/* drop less particles as it flies */
 		if ((randk() & 1023) < old->trailcount)
 		{
-			p = free_particles;
-			free_particles = p->next;
-			p->next = active_particles;
-			active_particles = p;
+			p = CL_NewParticle();
 			VectorClear(p->accel);
 
 			p->time = time;
@@ -1369,17 +1347,14 @@ CL_RocketTrail(vec3_t start, vec3_t end, centity_t *old)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
 		if ((randk() & 7) == 0)
 		{
-			p = free_particles;
-			free_particles = p->next;
-			p->next = active_particles;
-			active_particles = p;
+			p = CL_NewParticle();
 
 			VectorClear(p->accel);
 			p->time = time;
@@ -1427,15 +1402,12 @@ CL_RailTrail(vec3_t start, vec3_t end)
 
 	for (i = 0; i < len; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		VectorClear(p->accel);
@@ -1468,15 +1440,12 @@ CL_RailTrail(vec3_t start, vec3_t end)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		VectorClear(p->accel);
@@ -1521,15 +1490,12 @@ CL_IonripperTrail(vec3_t start, vec3_t ent)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -1583,15 +1549,12 @@ CL_BubbleTrail(vec3_t start, vec3_t end)
 
 	for (i = 0; i < len; i += 32)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		VectorClear(p->accel);
 		p->time = time;
@@ -1656,15 +1619,12 @@ CL_FlyParticles(vec3_t origin, int count)
 		forward[1] = cp * sy;
 		forward[2] = -sp;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 
@@ -1765,15 +1725,12 @@ CL_BfgParticles(entity_t *ent)
 		forward[1] = cp * sy;
 		forward[2] = -sp;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 
@@ -1824,15 +1781,12 @@ CL_TrapParticles(entity_t *ent)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -1869,15 +1823,12 @@ CL_TrapParticles(entity_t *ent)
 			{
 				for (k = -2; k <= 4; k += 4)
 				{
-					if (!free_particles)
+					if (!cl_numfreeparticles)
 					{
 						return;
 					}
 
-					p = free_particles;
-					free_particles = p->next;
-					p->next = active_particles;
-					active_particles = p;
+					p = CL_NewParticle();
 
 					p->time = time;
 					p->color = 0xe0 + (randk() & 3);
@@ -1915,15 +1866,12 @@ CL_BFGExplosionParticles(vec3_t org)
 
 	for (i = 0; i < 256; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = 0xd0 + (randk() & 7);
@@ -1959,15 +1907,12 @@ CL_TeleportParticles(vec3_t org)
 		{
 			for (k = -16; k <= 32; k += 4)
 			{
-				if (!free_particles)
+				if (!cl_numfreeparticles)
 				{
 					return;
 				}
 
-				p = free_particles;
-				free_particles = p->next;
-				p->next = active_particles;
-				active_particles = p;
+				p = CL_NewParticle();
 
 				p->time = time;
 				p->color = 7 + (randk() & 7);
@@ -2099,15 +2044,12 @@ CL_DebugTrail(vec3_t start, vec3_t end)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = (float)cl.time;
 		VectorClear(p->accel);
@@ -2142,15 +2084,12 @@ CL_SmokeTrail(vec3_t start, vec3_t end, int colorStart,
 	{
 		len -= spacing;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -2193,17 +2132,14 @@ CL_ForceWall(vec3_t start, vec3_t end, int color8)
 	{
 		len -= 4;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
 		if (frandk() > 0.3)
 		{
-			p = free_particles;
-			free_particles = p->next;
-			p->next = active_particles;
-			active_particles = p;
+			p = CL_NewParticle();
 			VectorClear(p->accel);
 
 			p->time = time;
@@ -2251,15 +2187,12 @@ CL_BubbleTrail2(vec3_t start, vec3_t end, int dist)
 
 	for (i = 0; i < len; i += dist)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		VectorClear(p->accel);
 		p->time = time;
@@ -2331,15 +2264,12 @@ CL_Heatbeam(vec3_t start, vec3_t forward)
 
 		for (rot = 0; rot < M_PI * 2; rot += rstep)
 		{
-			if (!free_particles)
+			if (!cl_numfreeparticles)
 			{
 				return;
 			}
 
-			p = free_particles;
-			free_particles = p->next;
-			p->next = active_particles;
-			active_particles = p;
+			p = CL_NewParticle();
 
 			p->time = time;
 			VectorClear(p->accel);
@@ -2391,15 +2321,12 @@ CL_ParticleSteamEffect(vec3_t org, vec3_t dir, int color,
 
 	for (i = 0; i < count; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = color + (randk() & 7);
@@ -2437,15 +2364,12 @@ CL_ParticleSteamEffect2(cl_sustain_t *self)
 
 	for (i = 0; i < self->count; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = cl.time;
 		p->color = self->color + (randk() & 7);
@@ -2500,15 +2424,12 @@ CL_TrackerTrail(vec3_t start, vec3_t end, int particleColor)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -2543,15 +2464,12 @@ CL_Tracker_Shell(vec3_t origin)
 
 	for (i = 0; i < 300; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -2580,15 +2498,12 @@ CL_MonsterPlasma_Shell(vec3_t origin)
 
 	for (i = 0; i < 40; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -2620,15 +2535,12 @@ CL_Widowbeamout(cl_sustain_t *self)
 
 	for (i = 0; i < 300; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -2660,15 +2572,12 @@ CL_Nukeblast(cl_sustain_t *self)
 
 	for (i = 0; i < 700; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -2698,15 +2607,12 @@ CL_WidowSplash(vec3_t org)
 
 	for (i = 0; i < 256; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = colortable[randk() & 3];
@@ -2736,15 +2642,12 @@ CL_Tracker_Explode(vec3_t origin)
 
 	for (i = 0; i < 300; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -2787,15 +2690,12 @@ CL_TagTrail(vec3_t start, vec3_t end, int color)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;
@@ -2827,15 +2727,12 @@ CL_ColorExplosionParticles(vec3_t org, int color, int run)
 
 	for (i = 0; i < 128; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = color + (randk() % run);
@@ -2873,15 +2770,12 @@ CL_ParticleSmokeEffect(vec3_t org, vec3_t dir, int color,
 
 	for (i = 0; i < count; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = color + (randk() & 7);
@@ -2922,15 +2816,12 @@ CL_BlasterParticles2(vec3_t org, vec3_t dir, unsigned int color)
 
 	for (i = 0; i < count; i++)
 	{
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 
 		p->time = time;
 		p->color = color + (randk() & 7);
@@ -2977,15 +2868,12 @@ CL_BlasterTrail2(vec3_t start, vec3_t end)
 	{
 		len -= dec;
 
-		if (!free_particles)
+		if (!cl_numfreeparticles)
 		{
 			return;
 		}
 
-		p = free_particles;
-		free_particles = p->next;
-		p->next = active_particles;
-		active_particles = p;
+		p = CL_NewParticle();
 		VectorClear(p->accel);
 
 		p->time = time;

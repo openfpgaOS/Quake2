@@ -45,6 +45,12 @@ static void of_cache_flush_range(void *src, uint32_t bytes) { (void)src; (void)b
 #include "of_texture.h"
 
 static uint32_t ofq2_caps, ofq2_tex_generation;
+/* A short list, so that the test also fills it. */
+#define OFQ2_TEX_HOLES 7
+static struct { uint32_t at, end; } ofq2_tex_hole[OFQ2_TEX_HOLES];
+static int ofq2_tex_holes;
+static uint32_t tex_flushes, tex_flush_sink;
+#define GPU_TEX_FLUSH (*(++tex_flushes, &tex_flush_sink))
 static bool ofq2_ready, ofq2_pending;
 static uint8_t *ofq2_bound_fb;
 static int ofq2_bound_stride;
@@ -196,8 +202,68 @@ static void test_lifecycle_and_domains(void)
     puts("PASS: startup stale route, reset/reinit drain-before-reuse, shutdown route, stable binds");
 }
 
+/* Textures come and go in any order: every live one keeps its texels, all
+ * memory is either live or free, and whatever is given back is used again. */
+static void test_reuse(void)
+{
+    enum { LIVE = 40 };
+    struct { ofq2_texture_t t; unsigned char *src; uint32_t bytes; } live[LIVE] = {0};
+    unsigned random = 12345, reused = 0, full = 0, lost_runs = 0;
+#define RANDOM(n) ((random = random * 1103515245u + 12345u) >> 16) % (n)
+    for (int run = 0; run < 400; ++run) {
+        uint32_t taken = 0, lost = 0;
+        setup(4096, 4);
+        assert(OFQ2_TexRoom() == 4096 && ofq2_tex_holes == 0);
+        for (int step = 0; step < 300; ++step) {
+            int i = RANDOM(LIVE);
+            if (live[i].src) {
+                uint32_t size = live[i].t.flags & _OF_TEX_FAST ? (live[i].bytes + 15u) & ~15u : 0;
+                uint32_t before = OFQ2_TexRoom();
+                OFQ2_TexFree(&live[i].t, live[i].bytes);
+                assert(!size || (!live[i].t.flags && !live[i].t.addr));
+                taken -= size;
+                lost += before + size - OFQ2_TexRoom();     /* only a full list may lose any */
+                assert(OFQ2_TexRoom() == before + size || (ofq2_tex_holes == OFQ2_TEX_HOLES && OFQ2_TexRoom() == before));
+                free(live[i].src); live[i].src = NULL;
+            } else {
+                uint32_t n = 1 + RANDOM(run % 2 ? 60 : 600), flushes = tex_flushes, top = _of_tex_fast_top, most = 0;
+                live[i].src = malloc(n); live[i].bytes = n;
+                for (uint32_t k = 0; k < n; ++k) live[i].src[k] = (unsigned char)(k * 29u + step * 7u + i);
+                for (int h = 0; h < ofq2_tex_holes; ++h)
+                    if (ofq2_tex_hole[h].end - ofq2_tex_hole[h].at > most) most = ofq2_tex_hole[h].end - ofq2_tex_hole[h].at;
+                OFQ2_TexCreate(&live[i].t, live[i].src, 1, 1, n);
+                uint32_t size = (n + 15u) & ~15u;
+                if (live[i].t.flags & _OF_TEX_FAST) taken += size;
+                else { assert(most < size && top + size > 4096); ++full; }
+                if (most >= size) { assert(_of_tex_fast_top == top && tex_flushes == flushes + 1); ++reused; }
+                else assert(tex_flushes == flushes);
+            }
+            assert(OFQ2_TexRoom() + taken + lost == 4096);
+            for (int h = 0; h < ofq2_tex_holes; ++h) {
+                assert(ofq2_tex_hole[h].at < ofq2_tex_hole[h].end && ofq2_tex_hole[h].end < _of_tex_fast_top);
+                assert(!h || ofq2_tex_hole[h - 1].end < ofq2_tex_hole[h].at);
+            }
+            for (int k = 0; k < LIVE; ++k)
+                if (live[k].src && (live[k].t.flags & _OF_TEX_FAST)) assert(!memcmp(fast_bytes + live[k].t.addr, live[k].src, live[k].bytes));
+        }
+        const int all = run & 2;    /* or reset while there are textures and holes */
+        for (int i = 0; i < LIVE; ++i)
+            if (live[i].src) {
+                if (all) OFQ2_TexFree(&live[i].t, live[i].bytes);
+                free(live[i].src); live[i].src = NULL;
+            }
+        if (all) { if (OFQ2_TexRoom() != 4096) ++lost_runs; else assert(_of_tex_fast_top == 0 && ofq2_tex_holes == 0); }
+        OFQ2_TexReset();
+        assert(OFQ2_TexRoom() == 4096 && ofq2_tex_holes == 0);
+    }
+    assert(reused > 1000 && full > 1000);
+    printf("PASS: 400 x 300 textures created and released, %u in memory that was used before, %u without room, %u runs with a full list\n", reused, full, lost_runs);
+#undef RANDOM
+}
+
 int main(void)
 {
+    test_reuse();
     test_exact_sizes();
     test_capacity_and_versions();
     test_lifecycle_and_domains();

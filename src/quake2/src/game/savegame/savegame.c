@@ -56,13 +56,17 @@
  *  - If the architecture is changed pointer length and
  *    other internal datastructures change in an
  *    incompatible way.
- *  - If the edict_t struct is changed, savegames
- *    will break.
+ *  - If fields are added to or removed from the edict_t
+ *    struct, savegames will break. Their order in edict_t
+ *    is free: the files have the order of edict_saved_t.
  * This is not so bad as it looks since functions and
  * struct won't be added and edict_t won't be changed
  * if no big, sweeping changes are done. The operating
  * system and architecture are in the hands of the user.
  */
+
+#include <stddef.h>
+#include <stdint.h>
 
 #include "../../common/header/common.h" // YQ2ARCH
 #include "../header/local.h"
@@ -237,6 +241,234 @@ static const structdef_t sd_game =
 	sizeof(game_locals_t)
 };
 
+/*
+ * The fields of an edict in the order in which they are
+ * stored in a savegame. Do not change it: this is the
+ * file format. edict_t has the same fields in an order
+ * made for the data cache (see game.h).
+ */
+typedef struct
+{
+	entity_state_t s;
+	struct gclient_s *client; /* NULL if not a player
+							     the server expects the first part
+							     of gclient_s to be a player_state_t
+							     but the rest of it is opaque */
+
+	qboolean inuse;
+	int linkcount;
+
+	link_t area; /* linked to a division node or leaf */
+
+	int num_clusters; /* if -1, use headnode instead */
+	int clusternums[MAX_ENT_CLUSTERS];
+	int headnode; /* unused if num_clusters != -1 */
+	int areanum, areanum2;
+
+	/* ================================ */
+
+	int svflags;
+	vec3_t mins, maxs;
+	vec3_t absmin, absmax, size;
+	solid_t solid;
+	int clipmask;
+	edict_t *owner;
+
+	/* ================================ */
+	int movetype;
+	int flags;
+
+	char *model;
+	float freetime; /* sv.time when the object was freed */
+
+	/* only used locally in game, not by server */
+	char *message;
+	const char *classname;
+	int spawnflags;
+
+	float timestamp;
+
+	float angle; /* set in qe3, -1 = up, -2 = down */
+	char *target;
+	const char *targetname;
+	char *killtarget;
+	char *team;
+	char *pathtarget;
+	char *deathtarget;
+	char *combattarget;
+	edict_t *target_ent;
+
+	float speed, accel, decel;
+	vec3_t movedir;
+	vec3_t pos1, pos2;
+
+	vec3_t velocity;
+	vec3_t avelocity;
+	int mass;
+	float air_finished;
+	float gravity; /* per entity gravity multiplier (1.0 is normal)
+				      use for lowgrav artifact, flares */
+
+	edict_t *goalentity;
+	edict_t *movetarget;
+	float yaw_speed;
+	float ideal_yaw;
+
+	float nextthink;
+	void (*prethink)(edict_t *ent);
+	void (*think)(edict_t *self);
+	void (*blocked)(edict_t *self, edict_t *other);
+	void (*touch)(edict_t *self, edict_t *other, const cplane_t *plane,
+			const csurface_t *surf);
+	void (*use)(edict_t *self, edict_t *other, edict_t *activator);
+	void (*pain)(edict_t *self, edict_t *other, float kick, int damage);
+	void (*die)(edict_t *self, edict_t *inflictor, edict_t *attacker,
+			int damage, const vec3_t point);
+
+	float touch_debounce_time;
+	float pain_debounce_time;
+	float damage_debounce_time;
+	float fly_sound_debounce_time;	/* now also used by insane marines to store pain sound timeout */
+	float last_move_time;
+
+	int health;
+	int max_health;
+	int gib_health;
+	int deadflag;
+
+	float show_hostile;
+	float powerarmor_time;
+
+	const char *map;                  /* target_changelevel */
+
+	int viewheight; /* height above origin where eyesight is determined */
+	int takedamage;
+	int dmg;
+	int radius_dmg;
+	float dmg_radius;
+	int sounds; /* now also used for player death sound aggregation */
+	int count;
+
+	edict_t *chain;
+	edict_t *enemy;
+	edict_t *oldenemy;
+	edict_t *activator;
+	edict_t *groundentity;
+	int groundentity_linkcount;
+	edict_t *teamchain;
+	edict_t *teammaster;
+
+	edict_t *mynoise; /* can go in client only */
+	edict_t *mynoise2;
+
+	int noise_index;
+	int noise_index2;
+	float volume;
+	float attenuation;
+
+	/* timing variables */
+	float wait;
+	float delay; /* before firing targets */
+	float random;
+
+	float last_sound_time;
+
+	int watertype;
+	int waterlevel;
+
+	vec3_t move_origin;
+	vec3_t move_angles;
+
+	/* move this to clientinfo? */
+	int light_level;
+
+	int style; /* also used as areaportal number */
+
+	const gitem_t *item;              /* for bonus items */
+
+	/* common data blocks */
+	moveinfo_t moveinfo;
+	monsterinfo_t monsterinfo;
+} edict_saved_t;
+
+/* All fields: one that is missing here would not be stored. */
+#define EDICT_FIELDS \
+	F(s) F(client) F(inuse) F(linkcount) F(area) F(num_clusters) \
+	F(clusternums) F(headnode) F(areanum) F(areanum2) F(svflags) F(mins) \
+	F(maxs) F(absmin) F(absmax) F(size) F(solid) F(clipmask) F(owner) \
+	F(movetype) F(flags) F(model) F(freetime) F(message) F(classname) \
+	F(spawnflags) F(timestamp) F(angle) F(target) F(targetname) \
+	F(killtarget) F(team) F(pathtarget) F(deathtarget) F(combattarget) \
+	F(target_ent) F(speed) F(accel) F(decel) F(movedir) F(pos1) F(pos2) \
+	F(velocity) F(avelocity) F(mass) F(air_finished) F(gravity) \
+	F(goalentity) F(movetarget) F(yaw_speed) F(ideal_yaw) F(nextthink) \
+	F(prethink) F(think) F(blocked) F(touch) F(use) F(pain) F(die) \
+	F(touch_debounce_time) F(pain_debounce_time) F(damage_debounce_time) \
+	F(fly_sound_debounce_time) F(last_move_time) F(health) F(max_health) \
+	F(gib_health) F(deadflag) F(show_hostile) F(powerarmor_time) F(map) \
+	F(viewheight) F(takedamage) F(dmg) F(radius_dmg) F(dmg_radius) F(sounds) \
+	F(count) F(chain) F(enemy) F(oldenemy) F(activator) F(groundentity) \
+	F(groundentity_linkcount) F(teamchain) F(teammaster) F(mynoise) \
+	F(mynoise2) F(noise_index) F(noise_index2) F(volume) F(attenuation) \
+	F(wait) F(delay) F(random) F(last_sound_time) F(watertype) F(waterlevel) \
+	F(move_origin) F(move_angles) F(light_level) F(style) F(item) \
+	F(moveinfo) F(monsterinfo)
+
+static const struct
+{
+	unsigned short saved, edict, size;
+} edict_moves[] = {
+#define F(m) {offsetof(edict_saved_t, m), offsetof(edict_t, m), \
+		sizeof(((edict_saved_t *)0)->m)},
+	EDICT_FIELDS
+#undef F
+};
+
+#define F(m) _Static_assert(sizeof(((edict_saved_t *)0)->m) == \
+		sizeof(((edict_t *)0)->m), "edict_t." #m " has another size in savegames");
+EDICT_FIELDS
+#undef F
+
+#if __SIZEOF_POINTER__ == 4
+#define F(m) + sizeof(((edict_saved_t *)0)->m)
+_Static_assert(sizeof(edict_saved_t) == 892, "the savegame format has changed");
+_Static_assert((0 EDICT_FIELDS) == sizeof(edict_saved_t) &&
+		offsetof(edict_t, unused) == sizeof(edict_saved_t),
+		"a field of edict_t is missing in EDICT_FIELDS");
+#undef F
+
+_Static_assert(offsetof(edict_t, s.modelindex) == EDICT_ALIGN &&
+		offsetof(edict_t, area) == 3 * EDICT_ALIGN &&
+		offsetof(edict_t, monsterinfo) == 6 * EDICT_ALIGN &&
+		sizeof(edict_t) / EDICT_ALIGN % 2 == 1, "the cache lines of edict_t");
+#endif
+
+static void
+EdictToSaved(edict_saved_t *saved, const edict_t *ent)
+{
+	size_t i;
+
+	memset(saved, 0, sizeof(*saved));
+
+	for (i = 0; i < sizeof(edict_moves) / sizeof(edict_moves[0]); i++)
+	{
+		memcpy((byte *)saved + edict_moves[i].saved,
+				(const byte *)ent + edict_moves[i].edict, edict_moves[i].size);
+	}
+}
+
+static void
+SavedToEdict(edict_t *ent, const edict_saved_t *saved)
+{
+	size_t i;
+
+	for (i = 0; i < sizeof(edict_moves) / sizeof(edict_moves[0]); i++)
+	{
+		memcpy((byte *)ent + edict_moves[i].edict,
+				(const byte *)saved + edict_moves[i].saved, edict_moves[i].size);
+	}
+}
+
 /* ========================================================= */
 
 static void
@@ -309,7 +541,17 @@ InitAllocations(void)
 		gi.cvar_forceset("maxentities", va("%d", num_c + 1));
 	}
 
-	g_edicts = gi.TagMalloc (num_e * sizeof(g_edicts[0]), TAG_GAME);
+	/* the protocol and the tables beside the entities end there */
+	if (num_e > MAX_EDICTS)
+	{
+		num_e = MAX_EDICTS;
+		gi.cvar_forceset("maxentities", va("%d", num_e));
+	}
+
+	/* on a cache line, see EDICT_HEAD */
+	g_edicts = gi.TagMalloc (num_e * sizeof(g_edicts[0]) + EDICT_ALIGN - 1, TAG_GAME);
+	g_edicts = (edict_t *)(((uintptr_t)g_edicts + EDICT_ALIGN - 1) &
+			~(uintptr_t)(EDICT_ALIGN - 1));
 	game.maxentities = num_e;
 
 	globals.edicts = g_edicts;
@@ -718,7 +960,17 @@ WriteStruct(FILE *f, const void *base, void *temp, const structdef_t *sd)
 		WriteField1(f, field, temp, sd->fplist);
 	}
 
-	sg_fwrite(temp, sd->size, f);
+	if (sd == &sd_ent)
+	{
+		edict_saved_t saved;
+
+		EdictToSaved(&saved, temp);
+		sg_fwrite(&saved, sizeof(saved), f);
+	}
+	else
+	{
+		sg_fwrite(temp, sd->size, f);
+	}
 
 	/* now write any allocated data following the edict */
 	for (field = sd->fields_start; field < sd->fields_end; field++)
@@ -900,7 +1152,17 @@ ReadStruct(FILE *f, void *base, const structdef_t *sd, short save_ver)
 {
 	const field_t *field;
 
-	sg_fread(base, sd->size, f);
+	if (sd == &sd_ent)
+	{
+		edict_saved_t saved;
+
+		sg_fread(&saved, sizeof(saved), f);
+		SavedToEdict(base, &saved);
+	}
+	else
+	{
+		sg_fread(base, sd->size, f);
+	}
 
 	for (field = sd->fields_start; field < sd->fields_end; field++)
 	{
@@ -1249,7 +1511,7 @@ WriteLevel(const char *filename)
 	}
 
 	/* write out edict size for checking */
-	i = sizeof(edict_t);
+	i = sizeof(edict_saved_t);
 	sg_fwrite(&i, sizeof(i), f);
 
 	/* write out level_locals_t */
@@ -1339,7 +1601,7 @@ ReadLevel(const char *filename)
 	/* check edict size */
 	sg_fread(&i, sizeof(i), f);
 
-	if (i != sizeof(edict_t))
+	if (i != sizeof(edict_saved_t))
 	{
 		fclose(f);
 		gi.error("%s: mismatched edict size", __func__);
@@ -1372,6 +1634,7 @@ ReadLevel(const char *filename)
 
 		ent = &g_edicts[entnum];
 		ReadStruct(f, ent, &sd_ent, 0);
+		G_NameChanged(ent);
 
 		/* sanitize certain field values */
 		ent->client = NULL;

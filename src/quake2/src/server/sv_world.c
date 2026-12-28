@@ -30,49 +30,56 @@
 #define AREA_NODES 32
 #define MAX_TOTAL_ENT_LEAFS 128
 
-#define STRUCT_FROM_LINK(l, t, m) ((t *)((byte *)l - (byte *)&(((t *)NULL)->m)))
-#define EDICT_FROM_AREA(l) STRUCT_FROM_LINK(l, edict_t, area)
-
+/*
+ * openfpga: the lists hold what a query needs to know of an edict in 16
+ * bytes: whole numbers around its box, by the number of the edict. Only the
+ * few edicts that these let through are looked at themselves. Both sides of
+ * a comparison are rounded the same way (SV_AreaLow, SV_AreaHigh), so what
+ * they refuse does not touch.
+ *
+ * The game asks for nothing but whether edict_t.area is NULL, so that is all
+ * it still says.
+ */
 typedef struct areanode_s
 {
 	int axis; /* -1 = leaf node */
 	float dist;
+	int low, high; /* dist, rounded like the boxes */
 	struct areanode_s *children[2];
-	link_t trigger_edicts;
-	link_t solid_edicts;
+	short first[2], last[2]; /* triggers, solids; edict 0 is never linked */
 } areanode_t;
+
+typedef struct
+{
+	short mins[3], maxs[3];
+	short next, prev;
+} areabox_t;
 
 static areanode_t sv_areanodes[AREA_NODES];
 static int sv_numareanodes;
-
-static const float *area_mins, *area_maxs;
-static edict_t **area_list;
-static int area_count, area_maxcount;
-static int area_type;
+static areabox_t sv_areaboxes[MAX_EDICTS];
+static signed char sv_arealists[MAX_EDICTS]; /* 2 * node + solid, -1: none */
 
 static int SV_HullForEntity(edict_t *ent);
 
-/* ClearLink is used for new headnodes */
-static void
-ClearLink(link_t *l)
+static inline int
+SV_AreaLimit(int i)
 {
-	l->prev = l->next = l;
+	return (i < -32768) ? -32768 : ((i > 32767) ? 32767 : i);
 }
 
-static void
-RemoveLink(link_t *l)
+/* for upper ends: those of a query, and what is compared to them */
+static inline int
+SV_AreaLow(float f)
 {
-	l->next->prev = l->prev;
-	l->prev->next = l->next;
+	return SV_AreaLimit(Q_FloorToInt(f));
 }
 
-static void
-InsertLinkBefore(link_t *l, link_t *before)
+/* for lower ends */
+static inline int
+SV_AreaHigh(float f)
 {
-	l->next = before;
-	l->prev = before->prev;
-	l->prev->next = l;
-	l->next->prev = l;
+	return SV_AreaLimit(Q_CeilToInt(f));
 }
 
 /*
@@ -87,9 +94,6 @@ SV_CreateAreaNode(int depth, vec3_t mins, vec3_t maxs)
 
 	anode = &sv_areanodes[sv_numareanodes];
 	sv_numareanodes++;
-
-	ClearLink(&anode->trigger_edicts);
-	ClearLink(&anode->solid_edicts);
 
 	if (depth == AREA_DEPTH)
 	{
@@ -110,6 +114,8 @@ SV_CreateAreaNode(int depth, vec3_t mins, vec3_t maxs)
 	}
 
 	anode->dist = 0.5f * (maxs[anode->axis] + mins[anode->axis]);
+	anode->low = SV_AreaLow(anode->dist);
+	anode->high = SV_AreaHigh(anode->dist);
 	VectorCopy(mins, mins1);
 	VectorCopy(mins, mins2);
 	VectorCopy(maxs, maxs1);
@@ -127,11 +133,76 @@ void
 SV_ClearWorld(void)
 {
 	memset(sv_areanodes, 0, sizeof(sv_areanodes));
+	memset(sv_arealists, -1, sizeof(sv_arealists));
 	sv_numareanodes = 0;
 	if (sv.models[1])
 	{
 		SV_CreateAreaNode(0, sv.models[1]->mins, sv.models[1]->maxs);
 	}
+}
+
+static void
+SV_AreaRemove(int num)
+{
+	const areabox_t *box = &sv_areaboxes[num];
+	int list = sv_arealists[num];
+	areanode_t *node;
+
+	if (list < 0)
+	{
+		return;
+	}
+
+	node = &sv_areanodes[list >> 1];
+
+	if (box->prev)
+	{
+		sv_areaboxes[box->prev].next = box->next;
+	}
+	else
+	{
+		node->first[list & 1] = box->next;
+	}
+
+	if (box->next)
+	{
+		sv_areaboxes[box->next].prev = box->prev;
+	}
+	else
+	{
+		node->last[list & 1] = box->prev;
+	}
+
+	sv_arealists[num] = -1;
+}
+
+/* at the end of the list */
+static void
+SV_AreaInsert(int num, areanode_t *node, int solid, const edict_t *ent)
+{
+	areabox_t *box = &sv_areaboxes[num];
+	int i;
+
+	for (i = 0; i < 3; i++)
+	{
+		box->mins[i] = SV_AreaLow(ent->absmin[i]);
+		box->maxs[i] = SV_AreaHigh(ent->absmax[i]);
+	}
+
+	box->next = 0;
+	box->prev = node->last[solid];
+
+	if (box->prev)
+	{
+		sv_areaboxes[box->prev].next = num;
+	}
+	else
+	{
+		node->first[solid] = num;
+	}
+
+	node->last[solid] = num;
+	sv_arealists[num] = 2 * (node - sv_areanodes) + solid;
 }
 
 void
@@ -142,7 +213,7 @@ SV_UnlinkEdict(edict_t *ent)
 		return; /* not linked in anywhere */
 	}
 
-	RemoveLink(&ent->area);
+	SV_AreaRemove(NUM_FOR_EDICT(ent));
 	ent->area.prev = ent->area.next = NULL;
 }
 
@@ -399,99 +470,108 @@ SV_LinkEdict(edict_t *ent)
 	}
 
 	/* link it in */
-	if (ent->solid == SOLID_TRIGGER)
-	{
-		InsertLinkBefore(&ent->area, &node->trigger_edicts);
-	}
-	else
-	{
-		InsertLinkBefore(&ent->area, &node->solid_edicts);
-	}
-}
-
-static void
-SV_AreaEdicts_r(areanode_t *node)
-{
-	link_t *l, *next, *start;
-	edict_t *check;
-
-	/* touch linked edicts */
-	if (area_type == AREA_SOLID)
-	{
-		start = &node->solid_edicts;
-	}
-	else
-	{
-		start = &node->trigger_edicts;
-	}
-
-	for (l = start->next; l != start; l = next)
-	{
-		next = l->next;
-		check = (EDICT_FROM_AREA(l));
-
-		if (check->solid == SOLID_NOT)
-		{
-			continue; /* deactivated */
-		}
-
-		if ((check->absmin[0] > area_maxs[0]) ||
-			(check->absmin[1] > area_maxs[1]) ||
-			(check->absmin[2] > area_maxs[2]) ||
-			(check->absmax[0] < area_mins[0]) ||
-			(check->absmax[1] < area_mins[1]) ||
-			(check->absmax[2] < area_mins[2]))
-		{
-			continue; /* not touching */
-		}
-
-		if (area_count == area_maxcount)
-		{
-			Com_Printf("SV_AreaEdicts: MAXCOUNT\n");
-			return;
-		}
-
-		area_list[area_count] = check;
-		area_count++;
-	}
-
-	if (node->axis == -1)
-	{
-		return; /* terminal node */
-	}
-
-	/* recurse down both sides */
-	if (area_maxs[node->axis] > node->dist)
-	{
-		SV_AreaEdicts_r(node->children[0]);
-	}
-
-	if (area_mins[node->axis] < node->dist)
-	{
-		SV_AreaEdicts_r(node->children[1]);
-	}
+	SV_AreaInsert(NUM_FOR_EDICT(ent), node, ent->solid != SOLID_TRIGGER, ent);
+	ent->area.prev = ent->area.next = &ent->area;
 }
 
 int
 SV_AreaEdicts(const vec3_t mins, const vec3_t maxs, edict_t **list,
 		int maxcount, int areatype)
 {
-	area_mins = mins;
-	area_maxs = maxs;
-	area_list = list;
-	area_maxcount = maxcount;
-	area_type = areatype;
-	area_count = 0;
+	const areanode_t *waiting[AREA_DEPTH + 2], *node = sv_areanodes;
+	int solid = (areatype == AREA_SOLID), depth = 0, count = 0;
+	int low[2], high[2]; /* what x and y are compared to */
+	int minx = Q_CeilToInt(mins[0]), maxx = Q_FloorToInt(maxs[0]);
+	int miny = Q_CeilToInt(mins[1]), maxy = Q_FloorToInt(maxs[1]);
+	int minz = Q_CeilToInt(mins[2]), maxz = Q_FloorToInt(maxs[2]);
 
-	SV_AreaEdicts_r(sv_areanodes);
+	if ((((unsigned)minx + 32768) | ((unsigned)maxx + 32768) |
+				((unsigned)miny + 32768) | ((unsigned)maxy + 32768) |
+				((unsigned)minz + 32768) | ((unsigned)maxz + 32768)) > 65535)
+	{
+		minx = SV_AreaLimit(minx);
+		maxx = SV_AreaLimit(maxx);
+		miny = SV_AreaLimit(miny);
+		maxy = SV_AreaLimit(maxy);
+		minz = SV_AreaLimit(minz);
+		maxz = SV_AreaLimit(maxz);
+	}
 
-	area_mins = 0;
-	area_maxs = 0;
-	area_list = 0;
-	area_maxcount = 0;
-	area_type = 0;
+	low[0] = minx;
+	low[1] = miny;
+	high[0] = maxx;
+	high[1] = maxy;
 
-	return area_count;
+	for ( ; ; )
+	{
+		int num;
+
+		/* touch linked edicts */
+		for (num = node->first[solid]; num; )
+		{
+			const areabox_t *box = &sv_areaboxes[num];
+			edict_t *check;
+
+			if ((box->mins[0] > maxx) || (box->maxs[0] < minx) ||
+				(box->mins[1] > maxy) || (box->maxs[1] < miny) ||
+				(box->mins[2] > maxz) || (box->maxs[2] < minz))
+			{
+				num = box->next;
+				continue; /* not touching */
+			}
+
+			check = EDICT_NUM(num);
+			num = box->next;
+
+			if (check->solid == SOLID_NOT)
+			{
+				continue; /* deactivated */
+			}
+
+			if ((check->absmin[0] > maxs[0]) ||
+				(check->absmin[1] > maxs[1]) ||
+				(check->absmin[2] > maxs[2]) ||
+				(check->absmax[0] < mins[0]) ||
+				(check->absmax[1] < mins[1]) ||
+				(check->absmax[2] < mins[2]))
+			{
+				continue; /* not touching */
+			}
+
+			if (count == maxcount)
+			{
+				Com_Printf("SV_AreaEdicts: MAXCOUNT\n");
+				goto done; /* with this node */
+			}
+
+			list[count] = check;
+			count++;
+		}
+
+		/* down both sides */
+		if (node->axis >= 0)
+		{
+			int axis = node->axis;
+
+			if (low[axis] <= node->high)
+			{
+				waiting[depth++] = node->children[1];
+			}
+
+			if (high[axis] >= node->low)
+			{
+				waiting[depth++] = node->children[0];
+			}
+		}
+
+done:
+		if (!depth)
+		{
+			return count;
+		}
+
+		node = waiting[--depth];
+	}
 }
 
 int
@@ -701,7 +781,7 @@ SV_Trace(const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t 
 	memset(&clip, 0, sizeof(moveclip_t));
 
 	/* clip to world */
-	clip.trace = CM_BoxTrace(start, end, mins, maxs, 0, contentmask);
+	CM_BoxTraceTo(&clip.trace, start, end, mins, maxs, 0, contentmask);
 	clip.trace.ent = ge->edicts;
 
 	if (clip.trace.fraction == 0)

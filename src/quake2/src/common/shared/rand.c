@@ -80,7 +80,8 @@ static unsigned batch_first;
 #define CNG_C8 (13579ULL * (CNG_A1 + 1) * (CNG_A2 + 1) * (CNG_A4 + 1))
 
 /* B64MWC() + CNG in 32-bit steps. The carry is below 2^28: x >> 36 is, and
- * the borrow is only taken when x has more than 36 bits. */
+ * the borrow is only taken when x has more than 36 bits. So it just fills the
+ * low bits of x << 28. */
 static void __attribute__((noinline))
 randk_fill(void)
 {
@@ -105,8 +106,8 @@ randk_fill(void)
 	for (; i < BATCH; i++)
 	{
 		uint32_t xl = (uint32_t)q[i], xh = (uint32_t)(q[i] >> 32);
-		uint32_t tl = (xl << 28) + c;			/* t = (x << 28) + c */
-		uint32_t th = ((xh << 28) | (xl >> 4)) + (tl < c);
+		uint32_t tl = (xl << 28) | c;			/* t = (x << 28) + c */
+		uint32_t th = (xh << 28) | (xl >> 4);
 		uint32_t borrow = tl < xl, rh = th - xh;	/* t - x */
 
 		c = (xh >> 4) - ((th < xh) | (rh < borrow));

@@ -54,6 +54,11 @@ typedef struct
 {
 	size_t bytes;
 	void *plan; /* the backend's (OFGL_DrawAliasPose) */
+	/* The normals of frame f, each once: normals[normal_first[f]] up to
+	 * normals[normal_first[f + 1] - 1]. NULL: not listed. */
+	unsigned *normal_first;
+	byte *normals;
+	size_t normal_bytes;
 	int numverts, numindices;
 	of_alias_vertex_t vertices[]; /* followed by numindices unsigned shorts */
 } of_alias_mesh_t;
@@ -160,6 +165,9 @@ typedef struct model_s
 
 	/* brush model */
 	int firstmodelsurface, nummodelsurfaces;
+#ifdef YQ2_OPENFPGA
+	qboolean of_seethrough;			/* submodel with translucent surfaces */
+#endif
 	int lightmap; /* only for submodels */
 
 	int numsubmodels;
@@ -199,6 +207,7 @@ typedef struct model_s
 	unsigned short *of_marksurfs;	/* marksurfaces as surface numbers */
 	unsigned short *of_surfmarks;	/* world: drawn in the picture with this mark */
 	of_draw_t *of_draws;			/* world: the surfaces of this picture */
+	struct of_walk_s *of_walk;		/* world: tables for the walk, see of_walk.h */
 #endif
 
 	dvis_t *vis;
@@ -218,6 +227,10 @@ typedef struct model_s
 void Mod_Init(void);
 void Mod_ClearAll(void);
 const byte *Mod_ClusterPVS(int cluster, const model_t *model);
+#ifdef YQ2_OPENFPGA
+int R_WalkBytes(int nodes, int leafs, int surfaces, int clusters);
+void R_ListWalk(model_t *mod, int leafs, int clusters);
+#endif
 
 void Mod_Modellist_f(void);
 

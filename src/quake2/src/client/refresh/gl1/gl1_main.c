@@ -361,6 +361,12 @@ R_DrawSolidEntities(void)
 		{
 			continue; /* solid */
 		}
+#ifdef YQ2_OPENFPGA
+		if (R_EntityHidden(i))
+		{
+			continue;
+		}
+#endif
 
 		if (currententity->flags & RF_BEAM)
 		{
@@ -427,6 +433,12 @@ R_DrawEntitiesOnList(void)
 		{
 			continue; /* solid */
 		}
+#ifdef YQ2_OPENFPGA
+		if (R_EntityHidden(i))
+		{
+			continue;
+		}
+#endif
 
 		if (currententity->flags & RF_BEAM)
 		{
@@ -469,7 +481,9 @@ R_DrawParticles2(int num_particles, const particle_t particles[],
 		const unsigned *colortable)
 {
 #ifdef YQ2_OPENFPGA
-	if (num_particles <= 0) return;
+	int tested;
+	const int shown = R_ParticlesShown(num_particles, &tested);
+	if (shown <= 0) return;
 	vec3_t direct_up, direct_right;
 	VectorScale(vup, 1.5, direct_up);
 	VectorScale(vright, 1.5, direct_right);
@@ -477,9 +491,9 @@ R_DrawParticles2(int num_particles, const particle_t particles[],
 	glDepthMask(GL_FALSE);
 	glEnable(GL_BLEND);
 	R_TexEnv(GL_MODULATE);
-	int handled = OFGL_DrawParticleBillboards(particles[0].origin,
-		&particles[0].color, &particles[0].alpha, sizeof(*particles),
-		num_particles, direct_up, direct_right, r_origin, vpn, colortable, gammatable);
+	const int handled = OFGL_DrawParticleBillboards(particles->origin, &particles->color,
+		&particles->alpha, sizeof(*particles), shown, direct_up, direct_right,
+		r_origin, vpn, colortable, gammatable, tested);
 	if (handled)
 	{
 		glDisableClientState(GL_VERTEX_ARRAY);
@@ -1243,6 +1257,9 @@ R_RenderView(refdef_t *fd)
 		c_alias_polys = 0;
 	}
 
+#ifdef YQ2_OPENFPGA
+	R_ShowAll();
+#endif
 	R_PushDlights();
 
 	if (gl_finish->value)

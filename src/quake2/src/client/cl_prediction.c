@@ -176,7 +176,7 @@ CL_ClipMoveToEntities(vec3_t start, vec3_t mins, vec3_t maxs,
 			bmins[2] = -(float)zd;
 			bmaxs[2] = (float)zu;
 
-			headnode = CM_HeadnodeForBox(bmins, bmaxs);
+			headnode = -1; /* made below, if the move comes close */
 			angles = vec3_origin; /* boxes don't rotate */
 			lo = bmins;
 			hi = bmaxs;
@@ -190,6 +190,11 @@ CL_ClipMoveToEntities(vec3_t start, vec3_t mins, vec3_t maxs,
 		if (CL_MoveMissesBounds(start, mins, maxs, end, ent->origin, lo, hi))
 		{
 			continue; /* the trace could not touch it: no effect on tr */
+		}
+
+		if (ent->solid != 31)
+		{
+			headnode = CM_HeadnodeForBox(bmins, bmaxs);
 		}
 
 		trace = CM_TransformedBoxTrace(start, end,
@@ -220,7 +225,7 @@ CL_PMTrace(vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end)
 	trace_t t;
 
 	/* check against world */
-	t = CM_BoxTrace(start, end, mins, maxs, 0, MASK_PLAYERSOLID);
+	CM_BoxTraceTo(&t, start, end, mins, maxs, 0, MASK_PLAYERSOLID);
 
 	if (t.fraction < 1.0)
 	{

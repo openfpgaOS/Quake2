@@ -73,6 +73,20 @@ static laser_t cl_lasers[MAX_LASERS];
 
 static cl_sustain_t cl_sustains[MAX_SUSTAINS];
 
+/* Every slot from these marks on is free. For beams and lasers it is also
+ * still all zero: their marks only go back when the lists are cleared. Slots
+ * are always taken from the front, so the walks of every frame end where the
+ * few objects in use end. */
+static int cl_explosions_end;
+static int cl_beams_end;
+static int cl_heatbeams_end;
+static int cl_lasers_end;
+static int cl_sustains_end;
+
+/* one more than the slots in use: the first zero slot stands for all others */
+#define SEARCH_END(end, max) ((end) < (max) ? (end) + 1 : (max))
+#define RAISE(mark, n) do { if ((mark) < (n)) (mark) = (n); } while (0)
+
 extern void CL_TeleportParticles(vec3_t org);
 void CL_BlasterParticles(vec3_t org, vec3_t dir);
 void CL_BFGExplosionParticles(vec3_t org);
@@ -123,12 +137,20 @@ static struct model_s *cl_mod_explo4_big;
 /*
  * Utility functions
  */
+static const beam_t *
+CL_Beams_End(const beam_t *list)
+{
+	int end = list == cl_beams ? cl_beams_end : cl_heatbeams_end;
+
+	return &list[SEARCH_END(end, MAX_BEAMS)];
+}
+
 static beam_t *
 CL_Beams_NextFree(const beam_t *list)
 {
-	const beam_t *b;
+	const beam_t *b, *end = CL_Beams_End(list);
 
-	for (b = list; b < &list[MAX_BEAMS]; b++)
+	for (b = list; b < end; b++)
 	{
 		if (!b->model || (b->endtime < cl.time))
 			return (beam_t *)b;
@@ -140,9 +162,9 @@ CL_Beams_NextFree(const beam_t *list)
 static beam_t *
 CL_Beams_SameEnt(const beam_t *list, int src, int dest)
 {
-	const beam_t *b;
+	const beam_t *b, *end = CL_Beams_End(list);
 
-	for (b = list; b < &list[MAX_BEAMS]; b++)
+	for (b = list; b < end; b++)
 	{
 		if ((src < 0 || b->entity == src) &&
 			(dest < 0 || b->dest_entity == dest))
@@ -160,6 +182,15 @@ CL_Beams_Set(beam_t *b,
 	const vec3_t start, const vec3_t end, const vec3_t ofs,
 	int tm)
 {
+	if (b >= cl_beams && b < &cl_beams[MAX_BEAMS])
+	{
+		RAISE(cl_beams_end, (int)(b - cl_beams) + 1);
+	}
+	else
+	{
+		RAISE(cl_heatbeams_end, (int)(b - cl_heatbeams) + 1);
+	}
+
 	b->entity = src;
 	b->dest_entity = dest;
 	b->model = model;
@@ -188,6 +219,7 @@ CL_NextFreeSustain(void)
 	{
 		if (s->id == 0)
 		{
+			RAISE(cl_sustains_end, (int)(s - cl_sustains) + 1);
 			return s;
 		}
 	}
@@ -207,6 +239,7 @@ CL_AllocExplosion(void)
 		if (cl_explosions[i].type == ex_free)
 		{
 			memset(&cl_explosions[i], 0, sizeof(cl_explosions[i]));
+			RAISE(cl_explosions_end, i + 1);
 			return &cl_explosions[i];
 		}
 	}
@@ -353,6 +386,9 @@ CL_ClearTEnts(void)
 	memset(cl_heatbeams, 0, sizeof(cl_heatbeams));
 	memset(cl_sustains, 0, sizeof(cl_sustains));
 
+	cl_explosions_end = cl_beams_end = cl_heatbeams_end = 0;
+	cl_lasers_end = cl_sustains_end = 0;
+
 	CL_ClearTEntModelVars();
 	CL_ClearTEntSoundVars();
 }
@@ -364,6 +400,8 @@ CL_ClearTEntModels(void)
 
 	memset(cl_beams, 0, sizeof(cl_beams));
 	memset(cl_heatbeams, 0, sizeof(cl_heatbeams));
+
+	cl_explosions_end = cl_beams_end = cl_heatbeams_end = 0;
 
 	CL_ClearTEntModelVars();
 }
@@ -567,10 +605,11 @@ CL_ParseLaser(int colors)
 	MSG_ReadPos(&net_message, start);
 	MSG_ReadPos(&net_message, end);
 
-	for (i = 0, l = cl_lasers; i < MAX_LASERS; i++, l++)
+	for (i = 0, l = cl_lasers; i < SEARCH_END(cl_lasers_end, MAX_LASERS); i++, l++)
 	{
 		if (l->endtime < cl.time)
 		{
+			RAISE(cl_lasers_end, i + 1);
 			float alpha = cl_laseralpha->value;
 			if (alpha < 0.0f)
 			{
@@ -1360,7 +1399,7 @@ CL_AddBeams(void)
 	float len, steps;
 	float model_length;
 
-	for (b = cl_beams; b < &cl_beams[MAX_BEAMS]; b++)
+	for (b = cl_beams; b < &cl_beams[cl_beams_end]; b++)
 	{
 		if (!b->model || (b->endtime < cl.time))
 		{
@@ -1525,7 +1564,7 @@ CL_AddHeatBeams(void)
 
 	hand_mul = HandMul();
 
-	for (b = cl_heatbeams; b < &cl_heatbeams[MAX_BEAMS]; b++)
+	for (b = cl_heatbeams; b < &cl_heatbeams[cl_heatbeams_end]; b++)
 	{
 		if (!b->model || (b->endtime < cl.time))
 		{
@@ -1630,10 +1669,11 @@ CL_AddExplosions(void)
 	explosion_t *ex;
 	float frac;
 	int f;
+	int end = 0;
 
 	memset(&ent, 0, sizeof(ent));
 
-	for (i = 0, ex = cl_explosions; i < MAX_EXPLOSIONS; i++, ex++)
+	for (i = 0, ex = cl_explosions; i < cl_explosions_end; i++, ex++)
 	{
 		if (ex->type == ex_free)
 		{
@@ -1731,6 +1771,8 @@ CL_AddExplosions(void)
 			continue;
 		}
 
+		end = i + 1;
+
 		if (ex->light)
 		{
 			V_AddLight(ent->origin, ex->light * ent->alpha,
@@ -1750,6 +1792,8 @@ CL_AddExplosions(void)
 
 		V_AddEntity(ent);
 	}
+
+	cl_explosions_end = end;
 }
 
 static void
@@ -1757,8 +1801,10 @@ CL_AddLasers(void)
 {
 	laser_t *l;
 	int i;
+	/* an unused laser ends at 0, which is only over when time has begun */
+	const int end = cl.time > 0 ? cl_lasers_end : MAX_LASERS;
 
-	for (i = 0, l = cl_lasers; i < MAX_LASERS; i++, l++)
+	for (i = 0, l = cl_lasers; i < end; i++, l++)
 	{
 		if (l->endtime >= cl.time)
 		{
@@ -1772,11 +1818,14 @@ CL_ProcessSustain()
 {
 	cl_sustain_t *s;
 	int i;
+	int end = 0;
 
-	for (i = 0, s = cl_sustains; i < MAX_SUSTAINS; i++, s++)
+	for (i = 0, s = cl_sustains; i < cl_sustains_end; i++, s++)
 	{
 		if (s->id)
 		{
+			end = i + 1;
+
 			if ((s->endtime >= cl.time) && (cl.time >= s->nextthink))
 			{
 				s->think(s);
@@ -1787,6 +1836,8 @@ CL_ProcessSustain()
 			}
 		}
 	}
+
+	cl_sustains_end = end;
 }
 
 void

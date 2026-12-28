@@ -39,7 +39,7 @@ static menuframework_s s_opengl_menu;
  * so backing out does not leave unapplied values in the saved config. */
 static menuslider_s s_pocket_brightness, s_pocket_minlight;
 static menuslider_s s_pocket_fov, s_pocket_viewsize;
-static menulist_s s_pocket_fps, s_pocket_mode;
+static menulist_s s_pocket_fps, s_pocket_filter, s_pocket_mode;
 static menuaction_s s_pocket_defaults, s_pocket_apply;
 
 /* Values of of_mode and of_hires, in the order of the menu. 1 was saved for
@@ -80,6 +80,13 @@ PocketVideoFPS(void *unused)
 }
 
 static void
+PocketVideoFilter(void *unused)
+{
+	(void)unused;
+	Cvar_SetValue("of_texfilter", s_pocket_filter.curvalue ? 1 : 0);
+}
+
+static void
 PocketVideoDefaults(void *unused)
 {
 	(void)unused;
@@ -89,6 +96,8 @@ PocketVideoDefaults(void *unused)
 	Cvar_SetValue("viewsize", 100);
 	Cvar_SetValue("cl_showfps", 0);
 	s_pocket_fps.curvalue = 0;
+	Cvar_SetValue("of_texfilter", 1);
+	s_pocket_filter.curvalue = 1;
 	s_pocket_mode.curvalue = 0;
 	PocketVideoStatus(NULL);
 }
@@ -244,6 +253,7 @@ VID_MenuInit(void)
 	Cvar_Get("fov", "90", CVAR_ARCHIVE | CVAR_USERINFO);
 	Cvar_Get("viewsize", "100", CVAR_ARCHIVE);
 	Cvar_Get("cl_showfps", "0", CVAR_ARCHIVE);
+	Cvar_Get("of_texfilter", "1", CVAR_ARCHIVE);
 	Cvar_Get("of_menu_gamma", "1.2", 0);
 	Cvar_Get("of_menu_minlight", "0", 0);
 	Cvar_SetValue("of_menu_gamma", Cvar_VariableValue("vid_gamma"));
@@ -266,10 +276,19 @@ VID_MenuInit(void)
 	s_pocket_fps.curvalue = Cvar_VariableValue("cl_showfps") != 0;
 	Menu_AddItem(&s_opengl_menu, &s_pocket_fps);
 
+	memset(&s_pocket_filter, 0, sizeof(s_pocket_filter));
+	s_pocket_filter.generic.type = MTYPE_SPINCONTROL;
+	s_pocket_filter.generic.name = "texture filter";
+	s_pocket_filter.generic.y = 90;
+	s_pocket_filter.generic.callback = PocketVideoFilter;
+	s_pocket_filter.itemnames = fps_names;
+	s_pocket_filter.curvalue = Cvar_VariableValue("of_texfilter") != 0;
+	Menu_AddItem(&s_opengl_menu, &s_pocket_filter);
+
 	memset(&s_pocket_mode, 0, sizeof(s_pocket_mode));
 	s_pocket_mode.generic.type = MTYPE_SPINCONTROL;
 	s_pocket_mode.generic.name = "resolution";
-	s_pocket_mode.generic.y = 90;
+	s_pocket_mode.generic.y = 102;
 	s_pocket_mode.generic.callback = PocketVideoStatus;
 	s_pocket_mode.itemnames = mode_names;
 	s_pocket_mode.curvalue = PocketModeNow();
@@ -277,12 +296,12 @@ VID_MenuInit(void)
 
 	s_pocket_defaults.generic.type = MTYPE_ACTION;
 	s_pocket_defaults.generic.name = "reset to default";
-	s_pocket_defaults.generic.y = 110;
+	s_pocket_defaults.generic.y = 122;
 	s_pocket_defaults.generic.callback = PocketVideoDefaults;
 	Menu_AddItem(&s_opengl_menu, &s_pocket_defaults);
 	s_pocket_apply.generic.type = MTYPE_ACTION;
 	s_pocket_apply.generic.name = "apply";
-	s_pocket_apply.generic.y = 122;
+	s_pocket_apply.generic.y = 134;
 	s_pocket_apply.generic.callback = PocketVideoApply;
 	Menu_AddItem(&s_opengl_menu, &s_pocket_apply);
 	Menu_AdjustCursor(&s_opengl_menu, 1);

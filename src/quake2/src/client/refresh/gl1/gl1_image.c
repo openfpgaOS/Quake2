@@ -1356,11 +1356,20 @@ R_FreeUnusedImages(void)
 	r_images_freed++;
 }
 
+#ifdef YQ2_OPENFPGA
+uint32_t OFGL_TextureBytes(int number);
+uint32_t OFGL_TextureRoom(void);
+#else
+#define OFGL_TextureBytes(number) 0u
+#define OFGL_TextureRoom() 0u
+#endif
+
 qboolean
 R_ImageHasFreeSpace(void)
 {
 	int		i, used;
 	image_t	*image;
+	uint32_t bytes = 0;
 
 	used = 0;
 
@@ -1371,6 +1380,7 @@ R_ImageHasFreeSpace(void)
 		if (image->registration_sequence == registration_sequence)
 		{
 			used ++;
+			bytes += OFGL_TextureBytes(image->texnum);
 		}
 	}
 
@@ -1379,8 +1389,8 @@ R_ImageHasFreeSpace(void)
 		image_max = used;
 	}
 
-	// should same size of free slots as currently used
-	return (numgltextures + used) < MAX_GLTEXTURES;
+	// should same size of free slots as currently used, and of texture memory
+	return (numgltextures + used) < MAX_GLTEXTURES && bytes <= OFGL_TextureRoom();
 }
 
 void

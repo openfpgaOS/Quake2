@@ -1,6 +1,7 @@
 /* Packets of a model's triangles for the geometry worker: every triangle once
  * and with its corners in the same turn, in the order of the file unless they
- * may be grouped, at most 32 corners, lists on cache lines. */
+ * may be grouped, at most 32 corners, lists on cache lines, and for every
+ * position the packets that contain it. */
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,10 +27,21 @@ static corners_t turn(int a, int b, int c)
 	return (corners_t){a, b, c};
 }
 
+/* Several corners of the mesh share a position; not every position has one. */
+static ofgl_alias_vertex_t vertices[33000];
+static int positions;
+static void place(int numverts, int count)
+{
+	positions = count;
+	for (int i = 0; i < numverts; i++) vertices[i].xyz = random_value() % count;
+}
+
 /* Corners sent; checks everything else. */
 static unsigned check(const uint16_t *indices, int count, int numverts, int grouped)
 {
-	ofgl_alias_set_t *set = ofgl_alias_make_set(indices, count, numverts, grouped);
+	ofgl_alias_set_t *set = ofgl_alias_make_set(vertices, indices, count, numverts, grouped);
+	uint32_t *owners = calloc(positions, sizeof(*owners));
+	int last = 0;
 	corners_t *want = malloc((count + 3) * sizeof(*want)), *got = malloc((count + 3) * sizeof(*got));
 	int nwant = 0, ngot = 0;
 	unsigned out = 0, list = 0;
@@ -39,7 +51,7 @@ static unsigned check(const uint16_t *indices, int count, int numverts, int grou
 	if (!nwant)
 	{
 		assert(!set);
-		free(want); free(got);
+		free(want); free(got); free(owners);
 		return 0;
 	}
 	assert(set && set->nout && !set->size);
@@ -66,15 +78,20 @@ static unsigned check(const uint16_t *indices, int count, int numverts, int grou
 		{
 			assert(seen[i]);	/* nothing is sent in vain */
 			for (unsigned j = 0; j < i; j++) assert(set->vert[out + i] != set->vert[out + j]);
+			owners[vertices[set->vert[out + i]].xyz] |= 1u << (p % 32);
 		}
 		out += k->nverts;
 		list = (list + 2 * k->ntris + 15) & ~15u;
 	}
 	assert(out == set->nout && list == set->list_words && ngot == nwant);
+	/* The table ends with the last position that a corner of the mesh has. */
+	for (int i = 0; i < numverts; i++) if (vertices[i].xyz > last) last = vertices[i].xyz;
+	assert((void *)set->out == (void *)(set->owners + last + 1));
+	assert(!memcmp(owners, set->owners, (last + 1) * sizeof(*owners)));
 	if (!grouped) assert(!memcmp(want, got, nwant * sizeof(*want)));
 	qsort(want, nwant, sizeof(*want), by_value); qsort(got, ngot, sizeof(*got), by_value);
 	assert(!memcmp(want, got, nwant * sizeof(*want)));
-	free(want); free(got); free(set);
+	free(want); free(got); free(owners); free(set);
 	return out;
 }
 
@@ -84,7 +101,8 @@ int main(void)
 	long plain = 0, grouped = 0;
 	unsigned meshes = 0;
 
-	assert(!ofgl_alias_make_set(indices, 2, 10, 1));
+	place(10, 10);
+	assert(!ofgl_alias_make_set(vertices, indices, 2, 10, 1));
 	/* closed or open sheets, their vertices and triangles in random order */
 	for (int iteration = 0; iteration < 3000; iteration++, meshes++)
 	{
@@ -103,6 +121,7 @@ int main(void)
 			int j = random_value() % (i + 1); uint16_t s[3];
 			memcpy(s, indices + 3 * i, 6); memcpy(indices + 3 * i, indices + 3 * j, 6); memcpy(indices + 3 * j, s, 6);
 		}
+		place(w * h, 1 + random_value() % (w * h));
 		plain += check(indices, count, w * h, 0);
 		grouped += check(indices, count, w * h, 1);
 	}
@@ -112,15 +131,18 @@ int main(void)
 	{
 		int nv = 3 + random_value() % 200, count = 3 * (1 + random_value() % 300);
 		for (int i = 0; i < count; i++) indices[i] = random_value() % nv;
+		place(nv, 1 + random_value() % 1024);
 		check(indices, count, nv, 0); check(indices, count, nv, 1);
 	}
 	/* the limits */
 	for (int i = 0; i < 3 * 21000; i++) indices[i] = random_value() & 32767;
+	place(32769, 1024);
 	assert(check(indices, 3 * 300, 32768, 1));
 	assert(check(indices, 3 * 2000, 32768, 0));
-	assert(!ofgl_alias_make_set(indices, 3 * 21000, 32768, 0));	/* more packets than slot[] can name */
-	assert(!ofgl_alias_make_set(indices, 3 * 21001, 32768, 0));
-	assert(!ofgl_alias_make_set(indices, 30, 32769, 0));
-	printf("PASS: packets of %u meshes hold every triangle once; sheets need %ld corners instead of %ld\n", meshes, grouped, plain);
+	assert(!ofgl_alias_make_set(vertices, indices, 3 * 21000, 32768, 0));	/* more packets than slot[] can name */
+	assert(!ofgl_alias_make_set(vertices, indices, 3 * 21001, 32768, 0));
+	assert(!ofgl_alias_make_set(vertices, indices, 30, 32769, 0));
+	printf("PASS: packets of %u meshes hold every triangle once and every position knows its packets; "
+		"sheets need %ld corners instead of %ld\n", meshes, grouped, plain);
 	return 0;
 }

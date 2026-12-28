@@ -7,6 +7,54 @@
 #ifdef YQ2_OPENFPGA
 #define ALIAS_MESH_BUDGET (512u * 1024u)
 static size_t alias_mesh_bytes;
+/* Lists of normals: about 100 bytes a frame, up to 500 frames a model. */
+#define ALIAS_NORMAL_BUDGET (512u * 1024u)
+static size_t alias_normal_bytes;
+
+/* The normals that occur in each frame, so that their light is computed in one
+ * go without a test per vertex (of_alias.h). A model without a list is drawn
+ * all the same. */
+static void
+R_ListAliasNormals(of_alias_mesh_t *mesh, const dmdl_t *model)
+{
+	const int frames = model->num_frames, count = model->num_xyz;
+	mesh->normal_first = NULL;
+	mesh->normals = NULL;
+	if (frames < 1 || frames > MAX_FRAMES || model->framesize <
+		(int)(sizeof(daliasframe_t) + (count - 1) * sizeof(dtrivertx_t)))
+		return;
+	const size_t head = (frames + 1) * sizeof(unsigned);
+	/* One byte more: a vertex is stored before it is known to be new. */
+	unsigned *first = malloc(head + (size_t)frames * (count < 256 ? count : 256) + 1);
+	if (!first) return;
+	byte *out = (byte *)(first + frames + 1);
+	unsigned n = 0;
+	for (int f = 0; f < frames; f++)
+	{
+		const dtrivertx_t *v = ((const daliasframe_t *)((const byte *)model +
+			model->ofs_frames + f * model->framesize))->verts;
+		byte seen[256] = {0};
+		first[f] = n;
+		for (int i = 0; i < count; i++)
+		{
+			const byte normal = v[i].lightnormalindex;
+			out[n] = normal;
+			n += !seen[normal];
+			seen[normal] = 1;
+		}
+	}
+	first[frames] = n;
+	unsigned *small = realloc(first, head + n);
+	if (!small || head + n > ALIAS_NORMAL_BUDGET - alias_normal_bytes)
+	{
+		free(small ? small : first);
+		return;
+	}
+	alias_normal_bytes += head + n;
+	mesh->normal_first = small;
+	mesh->normals = (byte *)(small + frames + 1);
+	mesh->normal_bytes = head + n;
+}
 
 of_alias_mesh_t *
 R_BuildAliasMesh(const dmdl_t *model)
@@ -90,6 +138,7 @@ R_BuildAliasMesh(const dmdl_t *model)
 	free(links);
 	small->bytes = bytes;
 	alias_mesh_bytes += bytes;
+	R_ListAliasNormals(small, model);
 	return small;
 fail:
 	free(links); free(mesh);
@@ -101,6 +150,11 @@ R_FreeAliasMesh(of_alias_mesh_t *mesh)
 {
 	if (!mesh) return;
 	alias_mesh_bytes -= mesh->bytes;
+	if (mesh->normal_first)
+	{
+		alias_normal_bytes -= mesh->normal_bytes;
+		free(mesh->normal_first);
+	}
 	OFGL_FreeAliasPlan(mesh->plan);
 	free(mesh);
 }

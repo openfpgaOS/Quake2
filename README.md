@@ -21,7 +21,7 @@ Game data is **not** included. Use the files from your own copy of Quake II.
 
 The core appears under **openFPGA → Quake II**.
 
-The memory runs at 142.5 MHz, which has only been tested on one Pocket. See the
+The memory runs at 158.3 MHz, which has only been tested on one Pocket. See the
 release notes if the game crashes or shows picture errors.
 
 ## Controls

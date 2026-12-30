@@ -2519,6 +2519,7 @@ static menuaction_s s_options_defaults_action;
 static menuaction_s s_options_customize_options_action;
 static menuaction_s s_options_customize_joy_action;
 static menuslider_s s_options_sensitivity_slider;
+static menuslider_s s_options_mouse_slider;
 static menulist_s s_options_freelook_box;
 static menulist_s s_options_alwaysrun_box;
 static menulist_s s_options_invertmouse_box;
@@ -2658,6 +2659,7 @@ ControlsResetDefaultsFunc(void *unused)
 	Cvar_Set("cl_run", "1");
 	Cvar_Set("joy_yawspeed", "180");
 	Cvar_Set("joy_pitchspeed", "120");
+	Cvar_Set("sensitivity", "3");
 	Cvar_Set("crosshair", "1");
 	Cvar_Set("crosshair_color_r", "1");
 	Cvar_Set("crosshair_color_g", "1");
@@ -2843,6 +2845,9 @@ Options_MenuInit(void)
 	s_options_invertmouse_box = (menulist_s){
 		.generic = {.type = MTYPE_SPINCONTROL, .name = "invert stick", .y = 70,
 			.callback = InvertJoyPitchFunc}, .itemnames = yesno_names};
+	s_options_mouse_slider = (menuslider_s){
+		.generic = {.type = MTYPE_SLIDER, .name = "mouse look", .y = 80},
+		.cvar = "sensitivity", .minvalue = 0, .maxvalue = 11, .slidestep = 0.5f};
 	s_options_crosshair_box = (menulist_s){
 		.generic = {.type = MTYPE_SPINCONTROL, .name = "crosshair", .y = 90,
 			.callback = CrosshairFunc}, .itemnames = crosshair_names};
@@ -2864,7 +2869,7 @@ Options_MenuInit(void)
 	ControlsSetMenuItemValues();
 	void *items[] = {&s_options_sfxvolume_slider, &s_options_oggvolume_slider,
 		&s_options_oggenable_box, &s_options_alwaysrun_box, &s_options_sensitivity_slider,
-		&s_options_pitch_slider, &s_options_invertmouse_box, &s_options_crosshair_box,
+		&s_options_pitch_slider, &s_options_invertmouse_box, &s_options_mouse_slider, &s_options_crosshair_box,
 		&s_options_crosshair_color_box, &s_options_customize_joy_action,
 		&s_options_customize_options_action, &s_options_defaults_action, &s_options_console_action};
 	for (unsigned i = 0; i < sizeof(items) / sizeof(items[0]); i++)

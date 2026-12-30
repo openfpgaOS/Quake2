@@ -48,6 +48,13 @@ int Sys_Milliseconds(void) { return now; }
 void of_input_poll(void) { now += 16; }
 uint32_t of_input_state(int player, of_input_state_t *out) { assert(player == 0); *out = sample; return sample.buttons; }
 void of_input_keyboard_state(of_keyboard_state_t *out) { memset(out, 0, sizeof(*out)); }
+static of_mouse_state_t mouse_sample;
+kbutton_t in_strafe;
+void of_input_mouse_state(of_mouse_state_t *out)
+{
+	*out = mouse_sample;
+	mouse_sample.dx = mouse_sample.dy = 0; mouse_sample.buttons_pressed = mouse_sample.buttons_released = 0;
+}
 
 static void poll(uint32_t buttons) { sample.buttons = buttons; IN_Update(); }
 static void migration(void)
@@ -164,10 +171,35 @@ static void analog(void)
 	sample.joy_lx = sample.joy_ly = sample.joy_rx = sample.joy_ry = 2000; poll(0);
 	cmd = (usercmd_t){0}; IN_Move(&cmd); assert(cmd.sidemove == 0 && cmd.forwardmove == 0);
 }
+/* Mouse at the dock: default keys once, clicks, look, strafe, and nothing outside the game. */
+static void mouse(void)
+{
+	usercmd_t cmd = {0};
+	assert(!keybindings[K_MOUSE1]);
+	mouse_sample.present = 1; poll(0);
+	assert(!strcmp(keybindings[K_MOUSE1], "+attack"));
+	Key_SetBinding(K_MOUSE1, NULL); poll(0); assert(!keybindings[K_MOUSE1]);
+	int before = events[K_MOUSE1];
+	mouse_sample.buttons_pressed = 1; poll(0);	/* a click shorter than a frame */
+	assert(events[K_MOUSE1] == before + 2 && !pressed[K_MOUSE1]);
+	mouse_sample.buttons = mouse_sample.buttons_pressed = 2; poll(0); assert(pressed[K_MOUSE2]);
+	poll(0); assert(pressed[K_MOUSE2]);
+	mouse_sample.buttons = 0; poll(0); assert(!pressed[K_MOUSE2]);
+	Cvar_SetValue("sensitivity", 3);
+	memset(cl.viewangles, 0, sizeof(cl.viewangles));
+	mouse_sample.dx = 60; poll(0); mouse_sample.dx = 40; mouse_sample.dy = 50; poll(0); IN_Move(&cmd);
+	assert(fabsf(cl.viewangles[YAW] + 6.6f) < .0001f && fabsf(cl.viewangles[PITCH] - 3.3f) < .0001f);
+	assert(!cmd.sidemove && !cmd.forwardmove);
+	IN_Move(&cmd); assert(fabsf(cl.viewangles[YAW] + 6.6f) < .0001f);	/* used once */
+	in_strafe.state = 1; mouse_sample.dx = 100; poll(0); IN_Move(&cmd); in_strafe.state = 0;
+	assert(cmd.sidemove == 240 && fabsf(cl.viewangles[YAW] + 6.6f) < .0001f);
+	cls.key_dest = key_menu; mouse_sample.dx = 100; poll(0); cls.key_dest = key_game; poll(0);
+	cmd = (usercmd_t){0}; IN_Move(&cmd); assert(fabsf(cl.viewangles[YAW] + 6.6f) < .0001f);
+}
 int main(void)
 {
 	cls.key_dest = key_game; cls.state = ca_active;
 	cl_run = Cvar_Get("cl_run", "1", CVAR_ARCHIVE);
-	migration(); digital_and_menus(); modifiers(); analog();
+	migration(); digital_and_menus(); modifiers(); analog(); mouse();
 	puts("PASS: pad binding migration/rebinding, L1/R1 modifiers, menu release/suppression, no duplicate digital input, sensitivity/inversion/run and menu gating");
 }

@@ -43,7 +43,7 @@ int main(void)
 	cl_run = Cvar_Get("cl_run", "0", CVAR_ARCHIVE); IN_Init();
 	crosshair = Cvar_Get("crosshair", "2", CVAR_ARCHIVE);
 	Options_MenuInit();
-	assert(s_options_menu.nitems == 13);
+	assert(s_options_menu.nitems == 14);
 	Menu_Draw(&s_options_menu);
 	for (int i = 0; i < s_options_menu.nitems; i++)
 	{

@@ -34,6 +34,8 @@ static uint32_t prev_buttons;
 static uint32_t pad_suppressed;
 static keydest_t pad_dest;
 static cvar_t *pad_yawspeed, *pad_pitchspeed;
+static cvar_t *sensitivity, *m_yaw_scale, *m_forward_scale, *m_side_scale;
+static int mouse_dx, mouse_dy;	/* counts since the last IN_Move */
 
 /* The Quake port's layout. L1 and R1 are held modifiers: L1 turns the
  * d-pad's turn into a strafe, and R1 gives the face buttons a second
@@ -275,7 +277,8 @@ poll_real_keyboard(void)
 		if (prev_shift) Key_Event(K_SHIFT, false, true);
 		if (prev_alt)   Key_Event(K_ALT,   false, true);
 		prev_ctrl = prev_shift = prev_alt = 0;
-		return;
+		/* kb.modifiers and kb.keys_pressed are 0; keys_released, below,
+		   holds the keys that were down. */
 	}
 
 	shifted = (kb.modifiers & 0x22u) != 0;
@@ -342,6 +345,77 @@ poll_real_keyboard(void)
 	}
 }
 
+/* Keys for keyboard and mouse, set once, when the first mouse shows up: the
+ * original defaults walk with the arrow keys. A player who already put
+ * +forward on a letter keeps the whole layout. */
+static void
+mouse_default_bindings(void)
+{
+	static const struct { int key; char *binding; } keys[] = {
+		{'w', "+forward"}, {'s', "+back"}, {'a', "+moveleft"}, {'d', "+moveright"},
+		{K_SPACE, "+moveup"}, {'c', "+movedown"},
+		{K_MOUSE1, "+attack"}, {K_MOUSE2, "+moveup"}, {K_MOUSE3, "weapnext"},
+	};
+	cvar_t *done = Cvar_Get("of_mouse_bindings", "0", CVAR_ARCHIVE);
+
+	if (done->value)
+	{
+		return;
+	}
+	Cvar_SetValue("of_mouse_bindings", 1);
+	for (int k = 'a'; k <= 'z'; k++)
+	{
+		if (keybindings[k] && !strcmp(keybindings[k], "+forward"))
+		{
+			return;
+		}
+	}
+	for (unsigned i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+	{
+		Key_SetBinding(keys[i].key, keys[i].binding);
+	}
+}
+
+/* Mouse at the Pocket dock or on MiSTer. The OS adds up the movement and the
+ * button edges of all reports since the last call. It has no wheel. */
+static void
+poll_mouse(void)
+{
+	static const int keys[] = {K_MOUSE1, K_MOUSE2, K_MOUSE3, K_MOUSE4, K_MOUSE5};
+	static unsigned held;
+	of_mouse_state_t mouse;
+
+	of_input_mouse_state(&mouse);
+	if (mouse.present)
+	{
+		mouse_default_bindings();
+	}
+	for (unsigned i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+	{
+		unsigned bit = 1u << i;
+		/* A click shorter than a frame still gives a press and a release. */
+		if ((mouse.buttons_pressed & bit) && !(held & bit))
+		{
+			Key_Event(keys[i], true, true);
+			held |= bit;
+		}
+		if ((held & bit) && !(mouse.buttons & bit))
+		{
+			Key_Event(keys[i], false, true);
+			held &= ~bit;
+		}
+	}
+	if (cls.key_dest == key_game && cls.state == ca_active)
+	{
+		mouse_dx += mouse.dx;
+		mouse_dy += mouse.dy;
+	}
+	else
+	{
+		mouse_dx = mouse_dy = 0;
+	}
+}
+
 void
 IN_Init(void)
 {
@@ -355,6 +429,11 @@ IN_Init(void)
 	joy_layout = Cvar_Get("joy_layout", "0", CVAR_ARCHIVE);
 	gyro_mode = Cvar_Get("gyro_mode", "0", CVAR_ARCHIVE);
 	m_pitch = Cvar_Get("m_pitch", "0.022", CVAR_ARCHIVE);
+	sensitivity = Cvar_Get("sensitivity", "3", CVAR_ARCHIVE);
+	m_yaw_scale = Cvar_Get("m_yaw", "0.022", CVAR_ARCHIVE);
+	m_forward_scale = Cvar_Get("m_forward", "1", CVAR_ARCHIVE);
+	m_side_scale = Cvar_Get("m_side", "0.8", CVAR_ARCHIVE);
+	mouse_dx = mouse_dy = 0;
 	pad_yawspeed = Cvar_Get("joy_yawspeed", "180", CVAR_ARCHIVE);
 	pad_pitchspeed = Cvar_Get("joy_pitchspeed", "120", CVAR_ARCHIVE);
 	/* Config files have already run before CL_Init calls IN_Init. Seed new
@@ -407,6 +486,7 @@ IN_Update(void)
 	of_input_poll();
 	of_input_state(0, &pad);
 	poll_real_keyboard();
+	poll_mouse();
 	sys_frame_time = Sys_Milliseconds();
 
 	buttons = pad.buttons;
@@ -464,6 +544,26 @@ IN_Move(usercmd_t *cmd)
 	float pitch = Q_clamp(pad_pitchspeed->value, -720.0f, 720.0f);
 	cl.viewangles[YAW] += (float)rx * (yaw / 32768.0f) * dt;
 	cl.viewangles[PITCH] += (float)ry * (pitch / 32768.0f) * dt;
+
+	float mx = mouse_dx * sensitivity->value, my = mouse_dy * sensitivity->value;
+	int strafing = in_strafe.state & 1;
+	mouse_dx = mouse_dy = 0;
+	if (strafing)
+	{
+		cmd->sidemove += (short)Q_clamp(m_side_scale->value * mx, -400.0f, 400.0f);
+	}
+	else
+	{
+		cl.viewangles[YAW] -= m_yaw_scale->value * mx;
+	}
+	if (freelook->value && !strafing)
+	{
+		cl.viewangles[PITCH] += m_pitch->value * my;
+	}
+	else
+	{
+		cmd->forwardmove -= (short)Q_clamp(m_forward_scale->value * my, -400.0f, 400.0f);
+	}
 
 	if (cl.viewangles[PITCH] > 89.0f)
 	{

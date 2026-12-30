@@ -2,7 +2,7 @@
 
 A native port of id Software's **Quake II** (1997) to the
 [Analogue Pocket](https://www.analogue.co/pocket), built on the
-[openfpgaOS SDK](https://github.com/openfpgaOS/openfpgaSDK) 1.1. The engine is
+[openfpgaOS SDK](https://github.com/openfpgaOS/openfpgaSDK) 1.2. The engine is
 [Yamagi Quake II](https://github.com/yquake2/yquake2). Game logic runs on the
 RISC-V soft CPU, and the openfpgaOS os30 GPU draws the world, models and
 effects as hardware triangles. Sound effects play on the 32-voice hardware
@@ -44,6 +44,8 @@ L1 and R1 are modifiers. The layout follows the Quake port.
 On an analog controller in the dock, the left stick moves and strafes and the
 right stick looks around. Every action can be rebound in Options → Customize
 controls. The FPS counter is off by default (Options → Video → show fps).
+
+A keyboard and a mouse in the dock work as well, in any USB port.
 
 ## Saves
 

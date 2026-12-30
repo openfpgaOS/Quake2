@@ -1338,6 +1338,98 @@ ofgl_hud_gpu_blit(int texnum, int cx0, int cy0, int cx1, int cy1, int k, int m, 
 #endif
 }
 
+static void ofgl_ensure_flat_tex(void);
+
+/* A filled rectangle, solid or translucent (alpha 0 to 256). The framebuffer is
+ * uncached: a pixel that the CPU blends costs it a slow read and a write, 0.3 s
+ * for the dimmed picture behind a menu at 640x480. Returns 1 if the GPU took it. */
+static int
+ofgl_fill_gpu(int cx0, int cy0, int cx1, int cy1, uint16_t color, int alpha)
+{
+#ifdef OF_PC
+	(void)cx0; (void)cy0; (void)cx1; (void)cy1; (void)color; (void)alpha;
+	return 0;
+#else
+	ofq2_tri_state_t st;
+	uint32_t a[17], b[17];
+	uint16_t *fb16 = ofgl_fb16();
+	int i, drawn;
+
+	if (!ofgl_hud_gpu_cv || !ofgl_hud_gpu_cv->value || !ofgl_gpu_ok || !fb16 ||
+		!ofgl_fragment_blend || !OFQ2_Supports(OFQ2_CAP_VERT_TRI_RGB))
+	{
+		return 0;
+	}
+	if (alpha <= 0)
+	{
+		return 1;
+	}
+	if (!ofgl_flat_ready && ofgl_gpu_pending)
+	{
+		OFQ2_Finish();		/* its upload needs an idle GPU */
+		ofgl_gpu_pending = 0;
+	}
+	ofgl_ensure_flat_tex();
+
+	memset(&st, 0, sizeof(st));
+	st.fb_base = (uint32_t)(uintptr_t)fb16;
+	st.fb_major_step = ofgl_fb_stride;
+	st.fb_minor_step = 2;
+	st.tex_addr = ofgl_flat_tex.addr;
+	st.tex_width = ofgl_flat_tex.width;
+	st.tex_w_mask = (uint16_t)(ofgl_flat_tex.width - 1);
+	st.tex_h_mask = (uint16_t)(ofgl_flat_tex.height - 1);
+	st.flags = OFQ2_EMIT_TRUECOLOR;		/* white, times the vertex colour */
+	if (alpha < 256)
+	{
+		st.flags |= OFQ2_EMIT_BLEND;
+		st.const_alpha = 128;		/* the alpha is in the fragment state */
+	}
+	st.z_mode = OFQ2_PARAM_Z_NONE;
+	st.z_base = ofgl_z_base;
+	st.z_major_step = ofgl_z_major;
+	st.z_minor_step = OFGL_Z_BYTES;
+	st.clip_x1 = (int16_t)ofgl_fb_width;
+	st.clip_y1 = (int16_t)ofgl_fb_height;
+	st.subpix_y = 1;
+	OFQ2_TexBindDomain(&ofgl_flat_tex);
+	OFQ2_SetFragment2D();
+	ofgl_shader_key[0] = 0;
+	if (alpha < 256)
+	{
+		OFQ2_SetFragment2DAlpha(alpha);
+	}
+	OFQ2_SetTriState(&st);
+
+	/* The two triangles of ofgl_hud_gpu_blit. */
+	memset(a, 0, sizeof(a));
+	a[0] = ((uint32_t)(uint16_t)(cy0 * 16) << 16) | (uint16_t)(cx0 * 16);
+	a[1] = ((uint32_t)(uint16_t)(cy0 * 16) << 16) | (uint16_t)(cx1 * 16);
+	a[2] = ((uint32_t)(uint16_t)(cy1 * 16) << 16) | (uint16_t)(cx1 * 16);
+	for (i = 9; i < 12; i++)
+	{
+		a[i] = 65536u;
+	}
+	a[12] = ((uint32_t)color << 16) | color;
+	a[13] = color;
+	memcpy(b, a, sizeof(b));
+	b[1] = a[2];
+	b[2] = ((uint32_t)(uint16_t)(cy1 * 16) << 16) | (uint16_t)(cx0 * 16);
+	drawn = OFQ2_DrawVertTriRGBPacked(a);
+	if (drawn)
+	{
+		/* Never back to the CPU from here: it would blend twice. */
+		(void)OFQ2_DrawVertTriRGBPacked(b);
+		ofgl_gpu_pending = 1;
+	}
+	if (alpha < 256)
+	{
+		OFQ2_SetFragment2DAlpha(255);
+	}
+	return drawn;
+#endif
+}
+
 /* Blit one axis-aligned quad. ul = corner v0 (min x,y), dr = corner v2. */
 static void
 ofgl_blit_rect(float ulx, float uly, float drx, float dry,
@@ -1429,6 +1521,14 @@ ofgl_blit_rect(float ulx, float uly, float drx, float dry,
 		{
 			return;
 		}
+	}
+
+	if (!textured && ofgl_fill_gpu(cx0, cy0, cx1, cy1, ofgl_rgba_to_565(
+			((uint32_t)(ofgl_cur_color[0] * 255.0f) & 0xff) |
+			(((uint32_t)(ofgl_cur_color[1] * 255.0f) & 0xff) << 8) |
+			(((uint32_t)(ofgl_cur_color[2] * 255.0f) & 0xff) << 16)), alpha))
+	{
+		return;
 	}
 
 	/* The CPU writes the framebuffer below: drain the GPU first so it

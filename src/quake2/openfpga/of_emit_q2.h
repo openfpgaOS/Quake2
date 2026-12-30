@@ -254,6 +254,7 @@ int OFQ2_DrawCommandList(const uint32_t *words, unsigned count);
  * alpha no longer needs a new 0x4A surface state. Returns 0 without the cap. */
 int OFQ2_SetBlendAlpha(int alpha);
 void OFQ2_SetFragment2D(void);
+void OFQ2_SetFragment2DAlpha(int alpha);
 /* Mix an RGB565 colour over every pixel of the 3D draws from here on, as a
  * blended rectangle with this alpha over the finished view would. Alpha 0
  * ends it; 2D draws never get it. Returns 0 without OFQ2_CAP_TINT. */

@@ -1693,6 +1693,15 @@ OFQ2_SetFragment2D(void)
 	ofq2_fragment_emit(OFQ2_FRAGMENT_2D);
 }
 
+/* After OFQ2_SetFragment2D: the alpha of the OFQ2_EMIT_BLEND draws that follow.
+ * 255 puts back the state of the opaque blits. */
+void
+OFQ2_SetFragment2DAlpha(int alpha)
+{
+	if (ofq2_fragment_plain)
+		ofq2_fragment_emit((OFQ2_FRAGMENT_2D & 0xffu) | ((uint32_t)alpha << 8));
+}
+
 /* Put back the state the 3D pass had before the 2D blits, so 3D draws see
  * exactly the fragment state they would have without them. */
 void

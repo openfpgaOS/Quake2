@@ -921,6 +921,14 @@ CL_ParseServerData(void)
 	str = MSG_ReadString(&net_message);
 	Q_strlcpy(cl.gamedir, str, sizeof(cl.gamedir));
 
+#ifdef YQ2_OPENFPGA
+	/* Most servers on the internet run a mod. Its files cannot be here, and
+	 * looking for them would restart picture and sound for nothing. */
+	if (!Com_ServerState())
+	{
+	}
+	else
+#endif
 	/* set gamedir */
 	if ((*str && (!fs_gamedirvar->string || !*fs_gamedirvar->string ||
 		  strcmp(fs_gamedirvar->string, str))) ||

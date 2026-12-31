@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory(prefix="quake2-renderer-") as tmp:
         ("warp", [str(GAME / "src/client/refresh/gl1/gl1_warp.c")]),
         ("sound", []),
         ("network", []),
+        ("servers", []),
         ("videomenu", []),
         ("input", []),
         # Like the game: the sanitizers would keep the division a division.

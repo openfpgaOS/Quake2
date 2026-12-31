@@ -155,6 +155,7 @@ OPENFPGA_SRCS := \
 	openfpga/input_of.c \
 	openfpga/main_of.c \
 	openfpga/network_of.c \
+	openfpga/servers_of.c \
 	openfpga/of_gl1.c \
 	openfpga/of_trig.c \
 	openfpga/of_savefs.c \

@@ -4457,6 +4457,291 @@ M_Menu_SaveGame_f(void)
  * JOIN SERVER MENU
  */
 
+#ifdef YQ2_OPENFPGA
+/* The list has servers on the internet too, is longer than the screen, and
+ * grows while the player looks at it (openfpga/servers_of.c). */
+#include "../../../openfpga/of_servers.h"
+
+#define SERVER_ROWS 10
+
+static menuframework_s s_joinserver_menu;
+static menuseparator_s s_joinserver_server_title;
+static menuaction_s s_joinserver_search_action;
+static menuaction_s s_joinserver_address_book_action;
+static menuaction_s s_joinserver_server_actions[SERVER_ROWS];
+static char server_rows[SERVER_ROWS][48];
+static char server_status[48];
+static int server_top;          /* the server in the first row */
+
+/* A search is one packet, and on Wi-Fi it or its answer may get lost. */
+static int search_again_at, searches;
+
+/* The row under the cursor, or -1. */
+static int
+ServerRow(void)
+{
+	const menucommon_s *item = Menu_ItemAtCursor(&s_joinserver_menu);
+	int i;
+
+	for (i = 0; i < SERVER_ROWS; i++)
+	{
+		if (item == &s_joinserver_server_actions[i].generic)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+void
+M_AddToServerList(netadr_t adr, char *info)
+{
+	int row = ServerRow();
+	const of_server_t *chosen = row < 0 ? NULL : OF_Servers_Get(server_top + row);
+	int i = OF_Servers_Info(adr, info);
+
+	/* The cursor stays on its server. */
+	if (chosen && i >= 0 && i <= server_top + row)
+	{
+		if (server_top + SERVER_ROWS < OF_Servers_Count())
+		{
+			server_top++;
+		}
+		else if (row + 1 < SERVER_ROWS)
+		{
+			s_joinserver_menu.cursor++;
+		}
+	}
+}
+
+static void
+JoinServerFunc(void *self)
+{
+	const of_server_t *s = OF_Servers_Get(server_top +
+		(int)((menuaction_s *)self - s_joinserver_server_actions));
+
+	if (s)
+	{
+		Cbuf_AddText(va("connect %s\n", NET_AdrToString(s->adr)));
+		M_ForceMenuOff();
+	}
+}
+
+static void
+AddressBookFunc(void *self)
+{
+	M_Menu_AddressBook_f();
+}
+
+static void
+SearchServers(void)
+{
+	extern char net_problem[];
+
+	server_top = 0;
+	OF_Servers_Clear();
+
+	m_popup_string = "Searching for servers at home\n"
+					 "and on the internet.";
+	m_popup_endtime = cls.realtime + 2000;
+	M_Popup();
+
+	/* the text box won't show up unless we do a buffer swap */
+	R_EndFrame();
+
+	/* send out info packets */
+	CL_PingServers_f();
+
+	if (net_problem[0])
+	{
+		m_popup_string = net_problem;
+		m_popup_endtime = cls.realtime + 60000;
+	}
+	else
+	{
+		OF_Servers_Search();
+	}
+	search_again_at = Sys_Milliseconds() + 2000;
+	searches = 1;
+}
+
+static void
+SearchServersFunc(void *self)
+{
+	SearchServers();
+}
+
+static void
+JoinServer_MenuInit(void)
+{
+	int i;
+	float scale = SCR_GetMenuScale();
+
+	s_joinserver_menu.x = (int)(viddef.width * 0.50f) - 132 * scale;
+	s_joinserver_menu.nitems = 0;
+
+	s_joinserver_address_book_action.generic.type = MTYPE_ACTION;
+	s_joinserver_address_book_action.generic.name = "address book";
+	s_joinserver_address_book_action.generic.flags = QMF_LEFT_JUSTIFY;
+	s_joinserver_address_book_action.generic.x = 0;
+	s_joinserver_address_book_action.generic.y = 0;
+	s_joinserver_address_book_action.generic.callback = AddressBookFunc;
+
+	s_joinserver_search_action.generic.type = MTYPE_ACTION;
+	s_joinserver_search_action.generic.name = "refresh server list";
+	s_joinserver_search_action.generic.flags = QMF_LEFT_JUSTIFY;
+	s_joinserver_search_action.generic.x = 0;
+	s_joinserver_search_action.generic.y = 10;
+	s_joinserver_search_action.generic.callback = SearchServersFunc;
+	s_joinserver_search_action.generic.statusbar = "search for servers";
+
+	/* drawn from its end at x, which is where the rows end */
+	s_joinserver_server_title.generic.type = MTYPE_SEPARATOR;
+	s_joinserver_server_title.generic.name = "connect to...      map       plrs  ms";
+	s_joinserver_server_title.generic.y = 24;
+	s_joinserver_server_title.generic.x = 272 * scale;
+
+	Menu_AddItem(&s_joinserver_menu, &s_joinserver_address_book_action);
+	Menu_AddItem(&s_joinserver_menu, &s_joinserver_search_action);
+	Menu_AddItem(&s_joinserver_menu, &s_joinserver_server_title);
+
+	for (i = 0; i < SERVER_ROWS; i++)
+	{
+		menucommon_s *row = &s_joinserver_server_actions[i].generic;
+
+		row->type = MTYPE_ACTION;
+		row->name = server_rows[i];
+		row->flags = QMF_LEFT_JUSTIFY | QMF_INACTIVE;
+		row->x = 0;
+		row->y = 34 + i * 9;
+		row->callback = JoinServerFunc;
+		row->statusbar = server_status;
+		server_rows[i][0] = 0;
+		Menu_AddItem(&s_joinserver_menu, row);
+	}
+
+	Menu_Center(&s_joinserver_menu);
+}
+
+static void
+JoinServer_MenuDraw(void)
+{
+	extern qboolean NET_Ready(void);
+	extern void NET_Status(char lines[3][64]);
+	const of_server_t *s;
+	char lines[3][64];
+	int i, now = Sys_Milliseconds();
+
+	if (NET_Ready())
+	{
+		OF_Servers_Frame();
+
+		if (!OF_Servers_Local() && now - search_again_at >= 0 &&
+			searches < (OF_Servers_Count() ? 5 : 30))
+		{
+			search_again_at = now + 2000;
+			searches++;
+			CL_PingServers_f();
+		}
+	}
+
+	server_top = Q_max(0, Q_min(server_top, OF_Servers_Count() - SERVER_ROWS));
+	for (i = 0; i < SERVER_ROWS; i++)
+	{
+		menucommon_s *row = &s_joinserver_server_actions[i].generic;
+
+		s = OF_Servers_Get(server_top + i);
+		row->flags = QMF_LEFT_JUSTIFY | (s ? 0 : QMF_INACTIVE);
+		server_rows[i][0] = 0;
+		if (s && s->map[0])
+		{
+			char players[16], ping[16];
+
+			Com_sprintf(players, sizeof(players), "%i/%i", s->players, s->max);
+			Com_sprintf(ping, sizeof(ping), s->local ? "-" : "%i", s->ping);
+			Com_sprintf(server_rows[i], sizeof(server_rows[i]),
+				"%-18.18s %-8.8s %5.5s %3.3s", s->name, s->map, players, ping);
+		}
+		else if (s)
+		{
+			Q_strlcpy(server_rows[i], s->name, 38);
+		}
+	}
+
+	i = ServerRow();
+	s = i < 0 ? NULL : OF_Servers_Get(server_top + i);
+	if (s)
+	{
+		Com_sprintf(server_status, sizeof(server_status), "%i of %i: %s",
+				server_top + i + 1, OF_Servers_Count(), NET_AdrToString(s->adr));
+	}
+
+	M_Banner("m_banner_join_server");
+	Menu_Draw(&s_joinserver_menu);
+
+	OF_Servers_Status(lines[0], sizeof(lines[0]));
+	M_Print(0, 191, lines[0]);
+	NET_Status(lines);
+	M_Print(0, 200, lines[0]);
+	M_Print(0, 209, lines[1]);
+	M_Print(0, 218, lines[2]);
+	M_Popup();
+}
+
+static const char *
+JoinServer_MenuKey(int key)
+{
+	int menu_key = Key_GetMenuKey(key);
+	int row = ServerRow();
+
+	if (m_popup_string)
+	{
+		m_popup_string = NULL;
+		return NULL;
+	}
+	if (menu_key == K_DOWNARROW && row == SERVER_ROWS - 1 &&
+		server_top + SERVER_ROWS < OF_Servers_Count())
+	{
+		server_top++;
+		return menu_move_sound;
+	}
+	if (menu_key == K_UPARROW && row == 0 && server_top > 0)
+	{
+		server_top--;
+		return menu_move_sound;
+	}
+	return Default_MenuKey(&s_joinserver_menu, key);
+}
+
+static void
+OpenJoinServer(void)
+{
+	JoinServer_MenuInit();
+	s_joinserver_menu.draw = JoinServer_MenuDraw;
+	s_joinserver_menu.key  = JoinServer_MenuKey;
+
+	M_PushMenu(&s_joinserver_menu);
+}
+
+static void
+M_Menu_JoinServer_f(void)
+{
+	OpenJoinServer();
+	SearchServers();
+}
+
+/* The server has gone on to a map that is not here. */
+static void
+M_Menu_ServerMap_f(void)
+{
+	OpenJoinServer();
+	m_popup_string = "This server plays a map that\n"
+					 "is not in your pak files.";
+	m_popup_endtime = cls.realtime + 10000;
+}
+
+#else
+
 #define MAX_LOCAL_SERVERS 8
 
 static menuframework_s s_joinserver_menu;
@@ -4541,10 +4826,6 @@ AddressBookFunc(void *self)
 	M_Menu_AddressBook_f();
 }
 
-#ifdef YQ2_OPENFPGA
-/* A search is one packet, and on Wi-Fi it or its answer may get lost. */
-static int search_again_at, searches_left;
-#endif
 
 static void
 SearchLocalGames(void)
@@ -4571,19 +4852,6 @@ SearchLocalGames(void)
 	/* send out info packets */
 	CL_PingServers_f();
 
-#ifdef YQ2_OPENFPGA
-	{
-		extern char net_problem[];
-
-		if (net_problem[0])
-		{
-			m_popup_string = net_problem;
-			m_popup_endtime = cls.realtime + 60000;
-		}
-		search_again_at = Sys_Milliseconds() + 2000;
-		searches_left = 30;
-	}
-#endif
 }
 
 static void
@@ -4652,28 +4920,6 @@ JoinServer_MenuDraw(void)
 {
 	M_Banner("m_banner_join_server");
 	Menu_Draw(&s_joinserver_menu);
-#ifdef YQ2_OPENFPGA
-	{
-		extern qboolean NET_Ready(void);
-		extern void NET_Status(char lines[3][64]);
-		char lines[3][64];
-
-		if (!m_num_servers && searches_left &&
-			Sys_Milliseconds() - search_again_at >= 0)
-		{
-			search_again_at = Sys_Milliseconds() + 2000;
-			if (NET_Ready())
-			{
-				searches_left--;
-				CL_PingServers_f();
-			}
-		}
-		NET_Status(lines);
-		M_Print(0, 200, lines[0]);
-		M_Print(0, 209, lines[1]);
-		M_Print(0, 218, lines[2]);
-	}
-#endif
 	M_Popup();
 }
 
@@ -4697,6 +4943,8 @@ M_Menu_JoinServer_f(void)
 
 	M_PushMenu(&s_joinserver_menu);
 }
+
+#endif
 
 /*
  * START SERVER MENU
@@ -7138,6 +7386,9 @@ M_Init(void)
 	Cmd_AddCommand("menu_loadgame", M_Menu_LoadGame_f);
 	Cmd_AddCommand("menu_savegame", M_Menu_SaveGame_f);
 	Cmd_AddCommand("menu_joinserver", M_Menu_JoinServer_f);
+#ifdef YQ2_OPENFPGA
+	Cmd_AddCommand("menu_servermap", M_Menu_ServerMap_f);
+#endif
 	Cmd_AddCommand("menu_addressbook", M_Menu_AddressBook_f);
 	Cmd_AddCommand("menu_startserver", M_Menu_StartServer_f);
 	Cmd_AddCommand("menu_dmoptions", M_Menu_DMOptions_f);

@@ -580,6 +580,15 @@ CL_ConnectionlessPacket(void)
 	char *s;
 	char *c;
 
+#ifdef YQ2_OPENFPGA
+	extern qboolean OF_Servers_Packet(netadr_t from, const byte *data, int size);
+
+	if (OF_Servers_Packet(net_from, net_message.data, net_message.cursize))
+	{
+		return;
+	}
+#endif
+
 	MSG_BeginReading(&net_message);
 	MSG_ReadLong(&net_message); /* skip the -1 */
 
@@ -589,6 +598,9 @@ CL_ConnectionlessPacket(void)
 
 	c = Cmd_Argv(0);
 
+#ifdef YQ2_OPENFPGA
+	if (strcmp(c, "info"))      /* a hundred of them for one server list */
+#endif
 	Com_Printf("%s: %s\n", NET_AdrToString(net_from), c);
 
 	/* server connection */

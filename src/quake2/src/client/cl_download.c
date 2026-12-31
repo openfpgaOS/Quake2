@@ -72,6 +72,16 @@ static const char *env_suf[6] = {"rt", "bk", "lf", "ft", "up", "dn"};
 #define ENV_CNT (CS_PLAYERSKINS + MAX_CLIENTS * PLAYER_MULT)
 #define TEXTURE_CNT (ENV_CNT + 13)
 
+static qboolean
+MayDownload(void)
+{
+#ifdef YQ2_OPENFPGA
+	return false;   /* nowhere to put a file */
+#else
+	return allow_download->value != 0;
+#endif
+}
+
 void
 CL_RequestNextDownload(void)
 {
@@ -121,7 +131,7 @@ CL_RequestNextDownload(void)
 		return;
 	}
 
-	if (!allow_download->value && (precache_check < ENV_CNT))
+	if (!MayDownload() && (precache_check < ENV_CNT))
 	{
 		precache_check = ENV_CNT;
 	}
@@ -437,6 +447,14 @@ CL_RequestNextDownload(void)
 	}
 
 #ifdef YQ2_OPENFPGA
+	if (!Com_ServerState() &&
+		FS_LoadFile(cl.configstrings[CS_MODELS + 1], NULL) <= 0)
+	{
+		/* Back to the list, where another one can be chosen. */
+		Cbuf_AddText("menu_servermap\n");
+		Com_Error(ERR_DROP, "The server plays %s.\nThis map is not in your pak files.",
+				cl.configstrings[CS_MODELS + 1]);
+	}
 	CL_LeaveLevel(cl.configstrings[CS_MODELS + 1]);
 #endif
 	CM_LoadMap(cl.configstrings[CS_MODELS + 1], true, &map_checksum);
@@ -450,7 +468,7 @@ CL_RequestNextDownload(void)
 
 	if ((precache_check > ENV_CNT) && (precache_check < TEXTURE_CNT))
 	{
-		if (allow_download->value && allow_download_maps->value)
+		if (MayDownload() && allow_download_maps->value)
 		{
 			while (precache_check < TEXTURE_CNT)
 			{
@@ -489,7 +507,7 @@ CL_RequestNextDownload(void)
 		extern int numtexinfo;
 		extern mapsurface_t map_surfaces[];
 
-		if (allow_download->value && allow_download_maps->value)
+		if (MayDownload() && allow_download_maps->value)
 		{
 			while (precache_tex < numtexinfo)
 			{

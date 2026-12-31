@@ -416,7 +416,9 @@ CL_ParseStatusMessage(void)
 
 	s = MSG_ReadString(&net_message);
 
+#ifndef YQ2_OPENFPGA
 	Com_Printf("%s\n", s);
+#endif
 	M_AddToServerList(net_from, s);
 }
 

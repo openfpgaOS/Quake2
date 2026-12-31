@@ -55,10 +55,15 @@ can take 30 seconds. The first time, hold its pair button until the light blinks
 fast. View is Select and Menu is Start.
 
 To play online, choose **Multiplayer → Join network server**. The game turns the
-Wi-Fi on, looks for servers in the same network and lists them. For a server
-elsewhere, enter its address in the address book. The server can be any PC with a
-Quake II that speaks the 3.20 protocol, such as
-[Yamagi Quake II](https://github.com/yquake2/yquake2).
+Wi-Fi on and lists the servers in the same network and the public ones on the
+internet, with map, players and ping. You can also enter an address in the address
+book. The server can be any PC with a Quake II that speaks the 3.20 protocol, such
+as [Yamagi Quake II](https://github.com/yquake2/yquake2).
+
+Public servers are listed only if their map is in your pak files. Nothing is
+downloaded, so the models and sounds of mods are missing, and some team games can't
+be fully used with a controller. The list comes from `master.quakeservers.net`;
+`set cl_master` in `config.cfg` changes that.
 
 The ChisLink must already know your Wi-Fi. To keep the Wi-Fi and the controller
 connected at the same time, it needs our own firmware, *pocketlink*: see the

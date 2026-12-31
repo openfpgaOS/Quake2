@@ -58,11 +58,33 @@ NET_Ready(void)
 	return of_wifi(1, NULL) == OF_WIFI_ON;
 }
 
+/* What the player chose, for the messages. */
+static const struct { const char *name, *missing, *failed; } links[3] = {
+	{ "Wi-Fi", "No ChisLink on the link port", "No Wi-Fi (error %u)" },
+	{ "Link cable", "No link cable found", "The other Pocket is silent (%u)" },
+	{ "Wireless", "No wireless adapter found", "Wireless does not connect (%u)" },
+};
+int link_kind;
+
+static void NET_CloseSockets(void);
+
+/* 0 ChisLink, 1 link cable, 2 wireless adapter */
+void
+NET_Choose(int kind)
+{
+	if (kind != link_kind)
+	{
+		NET_CloseSockets();     /* the other network has other addresses */
+	}
+	link_kind = kind;
+	of_wifi(OF_NET_CHISLINK + kind, NULL);
+}
+
 /* Three lines for the join menu, to see on the Pocket what works and what not. */
 void
 NET_Status(char lines[3][64])
 {
-	static const char *const states[4] = { "no ChisLink", "off", "joining", "on" };
+	static const char *const states[4] = { "searching", "off", "joining", "on" };
 	of_wifi_info_t w;
 
 	of_wifi(0, &w);
@@ -80,8 +102,12 @@ NET_Status(char lines[3][64])
 	}
 	else
 	{
-		Com_sprintf(lines[0], 64, "Wi-Fi %s, error %u", states[w.state & 3],
-			(unsigned)w.error);
+		Com_sprintf(lines[0], 64, "%s %s, error %u", links[link_kind].name,
+			states[w.state & 3], (unsigned)w.error);
+	}
+	if (link_kind)
+	{
+		return;         /* the rest is about the ChisLink */
 	}
 	Com_sprintf(lines[1], 64, "pad %s %u/%u",
 		w.pad & 1 ? "on" : "off", (unsigned)(w.pad >> 1) & 0x7fff,
@@ -119,23 +145,23 @@ StartWifi(void)
 		{
 			case OF_WIFI_ON:
 				net_problem[0] = 0;
-				Com_Printf("Wi-Fi on, address %u.%u.%u.%u\n",
+				Com_Printf("Network on, address %u.%u.%u.%u\n",
 					(unsigned)(wifi.ip >> 24), (unsigned)(wifi.ip >> 16) & 255,
 					(unsigned)(wifi.ip >> 8) & 255, (unsigned)wifi.ip & 255);
 				return true;
 			case OF_WIFI_UNSUPPORTED:
-				return Problem("This core or OS has no link port", 0);
+				return Problem("This core or OS cannot do that", 0);
 			case OF_WIFI_NO_ADAPTER:
 				if (now - seen > 20000)
 				{
-					return Problem("No ChisLink on the link port", 0);
+					return Problem(links[link_kind].missing, 0);
 				}
 				break;
 			default:
 				seen = now;
 				if (waited > 60000)
 				{
-					return Problem("No Wi-Fi (error %u)", (unsigned)wifi.error);
+					return Problem(links[link_kind].failed, (unsigned)wifi.error);
 				}
 		}
 		Sys_Nanosleep(5000000);
@@ -173,11 +199,28 @@ NET_Shutdown(void)
 	NET_CloseSockets();
 }
 
+static void
+OpenSockets(void)
+{
+	int port = (int)Cvar_Get("port", va("%i", PORT_SERVER), CVAR_NOSET)->value;
+
+	NET_CloseSockets();
+	opened_after = Losses();
+	sockets[NS_CLIENT] = OpenSocket(0);
+	sockets[NS_SERVER] = OpenSocket(port);
+	if (!sockets[NS_CLIENT])
+	{
+		Com_Printf("Network: no socket for the client\n");
+	}
+	if (!sockets[NS_SERVER])
+	{
+		Com_Printf("Network: port %i is not free, others cannot join here\n", port);
+	}
+}
+
 void
 NET_Config(qboolean multiplayer)
 {
-	int port;
-
 	if (!multiplayer)
 	{
 		NET_CloseSockets();
@@ -196,18 +239,7 @@ NET_Config(qboolean multiplayer)
 		return;
 	}
 
-	opened_after = Losses();
-	port = (int)Cvar_Get("port", va("%i", PORT_SERVER), CVAR_NOSET)->value;
-	sockets[NS_CLIENT] = OpenSocket(0);
-	sockets[NS_SERVER] = OpenSocket(port);
-	if (!sockets[NS_CLIENT])
-	{
-		Com_Printf("Network: no socket for the client\n");
-	}
-	if (!sockets[NS_SERVER])
-	{
-		Com_Printf("Network: port %i is not free, others cannot join here\n", port);
-	}
+	OpenSockets();
 }
 
 qboolean
@@ -363,6 +395,24 @@ NET_GetLoopPacket(netsrc_t sock, netadr_t *net_from, sizebuf_t *net_message)
 	return true;
 }
 
+/* A ChisLink that was unplugged for a while has forgotten its sockets. The game
+ * goes on with new ones: a player is known by the address and qport. */
+static void
+KeepSockets(void)
+{
+	static int tried;
+	int now = Sys_Milliseconds();
+
+	if (link_kind || (!sockets[NS_CLIENT] && !sockets[NS_SERVER]) ||
+		Losses() == opened_after || of_wifi(0, NULL) != OF_WIFI_ON ||
+		(unsigned)(now - tried) < 5000)
+	{
+		return;
+	}
+	tried = now;
+	OpenSockets();
+}
+
 qboolean
 NET_GetPacket(netsrc_t sock, netadr_t *net_from, sizebuf_t *net_message)
 {
@@ -374,6 +424,7 @@ NET_GetPacket(netsrc_t sock, netadr_t *net_from, sizebuf_t *net_message)
 	{
 		return true;
 	}
+	KeepSockets();
 	if (!sockets[sock])
 	{
 		return false;

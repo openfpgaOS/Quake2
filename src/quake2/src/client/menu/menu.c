@@ -34,6 +34,9 @@
 #include "../input/header/gyro.h"
 #include "../sound/header/local.h"
 #include "header/qmenu.h"
+#ifdef YQ2_OPENFPGA
+#include "of_udp.h"
+#endif
 
 /* Number of the frames of the spinning quake logo */
 #define NUM_CURSOR_FRAMES 15
@@ -858,16 +861,102 @@ MultplayerCustomizeControlsFunc(void *unused)
 	M_Menu_Multiplayer_Keys_f();
 }
 
+#ifdef YQ2_OPENFPGA
+/* What is on the link port, before joining or starting a game. */
+static menuframework_s s_connection_menu;
+static menuseparator_s s_connection_title;
+static menuaction_s s_connection_actions[3];
+static void (*connection_next)(void);
+static qboolean connection_chosen;      /* until then what the OS found on the port is offered */
+
+static void
+ConnectionFunc(void *self)
+{
+	extern void NET_Choose(int kind);
+
+	connection_chosen = true;
+	NET_Choose((int)((menuaction_s *)self - s_connection_actions));
+	connection_next();
+}
+
+static void
+Connection_MenuDraw(void)
+{
+	M_Banner("m_banner_multiplayer");
+	Menu_AdjustCursor(&s_connection_menu, 1);
+	Menu_Draw(&s_connection_menu);
+}
+
+static const char *
+Connection_MenuKey(int key)
+{
+	return Default_MenuKey(&s_connection_menu, key);
+}
+
+static void
+M_Menu_Connection(void (*next)(void))
+{
+	static const char *const names[3][2] = {
+		{ " ChisLink (Wi-Fi)", "at home and on the internet" },
+		{ " link cable", "two Pockets, choose this on both" },
+		{ " wireless adapter", "a GBA Wireless Adapter on every Pocket" },
+	};
+	float scale = SCR_GetMenuScale();
+	int i;
+
+	connection_next = next;
+	s_connection_menu.x = (int)(viddef.width * 0.50f) - 64 * scale;
+	s_connection_menu.nitems = 0;
+
+	s_connection_title.generic.type = MTYPE_SEPARATOR;
+	s_connection_title.generic.name = "play over";
+	s_connection_title.generic.x = 80 * scale;
+	s_connection_title.generic.y = 0;
+	Menu_AddItem(&s_connection_menu, &s_connection_title);
+
+	for (i = 0; i < 3; i++)
+	{
+		menucommon_s *row = &s_connection_actions[i].generic;
+
+		row->type = MTYPE_ACTION;
+		row->flags = QMF_LEFT_JUSTIFY;
+		row->x = 0;
+		row->y = 14 + i * 10;
+		row->name = names[i][0];
+		row->statusbar = names[i][1];
+		row->callback = ConnectionFunc;
+		Menu_AddItem(&s_connection_menu, row);
+	}
+	i = of_wifi(OF_NET_FOUND, NULL) - OF_NET_CHISLINK;
+	if (!connection_chosen && i >= 0)
+	{
+		s_connection_menu.cursor = 1 + i;       /* the title is the first */
+	}
+	Menu_Center(&s_connection_menu);
+	s_connection_menu.draw = Connection_MenuDraw;
+	s_connection_menu.key = Connection_MenuKey;
+	M_PushMenu(&s_connection_menu);
+}
+#endif
+
 static void
 JoinNetworkServerFunc(void *unused)
 {
+#ifdef YQ2_OPENFPGA
+	M_Menu_Connection(M_Menu_JoinServer_f);
+#else
 	M_Menu_JoinServer_f();
+#endif
 }
 
 static void
 StartNetworkServerFunc(void *unused)
 {
+#ifdef YQ2_OPENFPGA
+	M_Menu_Connection(M_Menu_StartServer_f);
+#else
 	M_Menu_StartServer_f();
+#endif
 }
 
 static void
@@ -4537,12 +4626,14 @@ static void
 SearchServers(void)
 {
 	extern char net_problem[];
+	extern int link_kind;
 
 	server_top = 0;
 	OF_Servers_Clear();
 
-	m_popup_string = "Searching for servers at home\n"
-					 "and on the internet.";
+	m_popup_string = link_kind ? "Searching for other Pockets."
+							   : "Searching for servers at home\n"
+								 "and on the internet.";
 	m_popup_endtime = cls.realtime + 2000;
 	M_Popup();
 
@@ -4557,7 +4648,7 @@ SearchServers(void)
 		m_popup_string = net_problem;
 		m_popup_endtime = cls.realtime + 60000;
 	}
-	else
+	else if (link_kind == 0)
 	{
 		OF_Servers_Search();
 	}
@@ -4628,6 +4719,7 @@ JoinServer_MenuDraw(void)
 {
 	extern qboolean NET_Ready(void);
 	extern void NET_Status(char lines[3][64]);
+	extern int link_kind;
 	const of_server_t *s;
 	char lines[3][64];
 	int i, now = Sys_Milliseconds();
@@ -4679,8 +4771,11 @@ JoinServer_MenuDraw(void)
 	M_Banner("m_banner_join_server");
 	Menu_Draw(&s_joinserver_menu);
 
-	OF_Servers_Status(lines[0], sizeof(lines[0]));
-	M_Print(0, 191, lines[0]);
+	if (link_kind == 0)
+	{
+		OF_Servers_Status(lines[0], sizeof(lines[0]));
+		M_Print(0, 191, lines[0]);
+	}
 	NET_Status(lines);
 	M_Print(0, 200, lines[0]);
 	M_Print(0, 209, lines[1]);

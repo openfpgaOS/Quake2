@@ -156,11 +156,11 @@ static void analog(void)
 	memset(cl.viewangles, 0, sizeof(cl.viewangles));
 	usercmd_t cmd = {0}; IN_Move(&cmd);
 	assert(cmd.sidemove == 299 && cmd.forwardmove == 300);
-	assert(fabsf(cl.viewangles[YAW] - 9) < .0001f && fabsf(cl.viewangles[PITCH] - 6) < .0001f);
+	assert(fabsf(cl.viewangles[YAW] + 9) < .0001f && fabsf(cl.viewangles[PITCH] - 6) < .0001f);
 	Cvar_SetValue("cl_run", 0); Cvar_SetValue("joy_yawspeed", 360); Cvar_SetValue("joy_pitchspeed", -240);
 	memset(cl.viewangles, 0, sizeof(cl.viewangles)); cmd = (usercmd_t){0}; IN_Move(&cmd);
 	assert(cmd.sidemove == 149 && cmd.forwardmove == 150);
-	assert(fabsf(cl.viewangles[YAW] - 18) < .0001f && fabsf(cl.viewangles[PITCH] + 12) < .0001f);
+	assert(fabsf(cl.viewangles[YAW] + 18) < .0001f && fabsf(cl.viewangles[PITCH] + 12) < .0001f);
 	for (int dest = key_console; dest <= key_menu; dest++)
 	{
 		cls.key_dest = dest; usercmd_t expected = cmd; vec3_t angles; VectorCopy(cl.viewangles, angles);

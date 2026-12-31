@@ -473,6 +473,25 @@ SV_Loadgame_f(void)
 		isautosave = false;
 	}
 
+#if defined(YQ2_OPENFPGA) && !defined(DEDICATED_ONLY)
+	{
+		/* its files are about to be unpacked: first make room for them */
+		extern void CL_LeaveLevel(const char *next);
+		char next[MAX_QPATH];
+
+		/* the map comes after the comment, see SV_WriteServerFile */
+		if (!fseek(f, 32, SEEK_SET) && (fread(next, 1, sizeof(next), f) == sizeof(next)))
+		{
+			char *map = next;
+
+			next[sizeof(next) - 1] = 0;
+			map += (*map == '*');
+			map[strcspn(map, "+$")] = 0;
+			CL_LeaveLevel(va("maps/%s.bsp", map));
+		}
+	}
+#endif
+
 	fclose(f);
 
 	SV_CopySaveGame(Cmd_Argv(1), "current");

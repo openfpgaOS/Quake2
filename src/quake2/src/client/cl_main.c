@@ -535,6 +535,9 @@ CL_Precache_f(void)
 	{
 		unsigned map_checksum;    /* for detecting cheater maps */
 
+#ifdef YQ2_OPENFPGA
+		CL_LeaveLevel(cl.configstrings[CS_MODELS + 1]);
+#endif
 		CM_LoadMap(cl.configstrings[CS_MODELS + 1], true, &map_checksum);
 		CL_RegisterSounds();
 		CL_PrepRefresh();
@@ -818,6 +821,33 @@ CL_UpdateWindowedMouse(void)
 		}
 	}
 }
+
+#ifdef YQ2_OPENFPGA
+/*
+ * The level is over, and next ("maps/....bsp") comes after it. Called before
+ * next is read, while the memory is still full of the old level. The client
+ * would hear of it from the server only once next is loaded; until then it
+ * drew nothing, but moved the player on in a map that was no longer there.
+ */
+void
+CL_LeaveLevel(const char *next)
+{
+	extern qboolean OF_FreeWorldUnless(const char *next);
+
+	if (cls.state == ca_active)
+	{
+		SCR_BeginLoadingPlaque(); /* while there is a level to draw */
+		cls.state = ca_connected; /* as "changing" does */
+	}
+
+	cl.refresh_prepped = false;
+
+	if (OF_FreeWorldUnless(next))
+	{
+		S_FreeSamples();
+	}
+}
+#endif
 
 void
 CL_Frame(int packetdelta, int renderdelta, int timedelta, qboolean packetframe, qboolean renderframe)

@@ -436,6 +436,9 @@ CL_RequestNextDownload(void)
 		precache_check = ENV_CNT + 1;
 	}
 
+#ifdef YQ2_OPENFPGA
+	CL_LeaveLevel(cl.configstrings[CS_MODELS + 1]);
+#endif
 	CM_LoadMap(cl.configstrings[CS_MODELS + 1], true, &map_checksum);
 
 	if (map_checksum != (int)strtol(cl.configstrings[CS_MAPCHECKSUM], (char **)NULL, 10))

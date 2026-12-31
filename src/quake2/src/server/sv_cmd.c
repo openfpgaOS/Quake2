@@ -199,6 +199,19 @@ SV_GameMap_f(void)
 	strcpy(mapvalue, Cmd_Argv(1));
 	map = mapvalue;
 
+#if defined(YQ2_OPENFPGA) && !defined(DEDICATED_ONLY)
+	{
+		/* before the level is saved, so that the files kept of it do not
+		   come to lie behind its remains */
+		extern void CL_LeaveLevel(const char *next);
+		char next[MAX_QPATH];
+
+		Q_strlcpy(next, (map[0] == '*') ? map + 1 : map, sizeof(next));
+		next[strcspn(next, "+$")] = 0;
+		CL_LeaveLevel(va("maps/%s.bsp", next));
+	}
+#endif
+
 	if (map[0] == '*')
 	{
 		/* wipe all the *.sav files */

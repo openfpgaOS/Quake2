@@ -2027,6 +2027,15 @@ CMod_LoadSubmodels(const char *name, lump_t *l)
 
 		out->headnode = LittleLong(in->headnode);
 	}
+
+	/* The client goes on with the entities of the last map until it has the
+	 * new one, and predicts the player's moves against their models. Those
+	 * this map does not have must not lead into the tree of the last one. */
+	for ( ; i < MAX_MAP_MODELS; i++)
+	{
+		memset(&map_cmodels[i], 0, sizeof(map_cmodels[i]));
+		map_cmodels[i].headnode = -1; /* the leaf outside, with nothing in it */
+	}
 }
 
 static void

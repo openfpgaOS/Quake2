@@ -507,6 +507,9 @@ void CL_Quit_f (void);
 void CL_Init (void);
 
 void CL_FixUpGender(void);
+#ifdef YQ2_OPENFPGA
+void CL_LeaveLevel (const char *next);
+#endif
 void CL_Disconnect (void);
 void CL_Disconnect_f (void);
 void CL_PingServers_f (void);

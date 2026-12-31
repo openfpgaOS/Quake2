@@ -903,6 +903,35 @@ S_HasFreeSpace(void)
 	return (num_sfx + used) < MAX_SFX;
 }
 
+#ifdef YQ2_OPENFPGA
+/*
+ * Empties the memory of sounds between two levels; they stay registered.
+ * About 9 MB in hundreds of pieces: what stayed from one level to the next
+ * lay all over the memory, and the next level needs 10 to 13 MB in one piece.
+ */
+void
+S_FreeSamples(void)
+{
+	int i;
+
+	if (sound_started == SS_NOT)
+	{
+		return;
+	}
+
+	S_StopAllSounds();
+
+	for (i = 0; i < num_sfx; i++)
+	{
+		if (known_sfx[i].cache)
+		{
+			Z_Free(known_sfx[i].cache);
+			known_sfx[i].cache = NULL;
+		}
+	}
+}
+#endif
+
 /*
  * Called after registering of
  * sound has ended
@@ -913,7 +942,9 @@ S_EndRegistration(void)
 	int i;
 	sfx_t *sfx;
 
+#ifndef YQ2_OPENFPGA
 	if (!S_HasFreeSpace())
+#endif	/* openfpgaOS: the table has room for the sounds of several levels, the memory has not */
 	{
 		/* free any sounds not from this registration sequence */
 		for (i = 0, sfx = known_sfx; i < num_sfx; i++, sfx++)

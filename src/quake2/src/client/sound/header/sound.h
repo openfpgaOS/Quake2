@@ -44,6 +44,9 @@ void S_StartLocalSound(char *sound);
 void S_RawSamples(int samples, int rate, int width, int channels,
 		const byte *data, float volume);
 void S_StopAllSounds(void);
+#ifdef YQ2_OPENFPGA
+void S_FreeSamples(void);
+#endif
 void S_Update(vec3_t origin, vec3_t forward, vec3_t right, vec3_t up);
 void S_Activate(qboolean active);
 void S_BeginRegistration(void);

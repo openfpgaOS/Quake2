@@ -647,6 +647,14 @@ SV_Map(qboolean attractloop, char *levelstring, qboolean loadgame, qboolean isau
 			SV_SendPrepClientMessages();
 		}
 
+#if defined(YQ2_OPENFPGA) && !defined(DEDICATED_ONLY)
+		{
+			extern void CL_LeaveLevel(const char *next);
+
+			CL_LeaveLevel(va("maps/%s.bsp", level));
+		}
+#endif
+
 		SV_SpawnServer(level, spawnpoint, ss_game, attractloop, loadgame, isautosave);
 		Cbuf_CopyToDefer();
 	}

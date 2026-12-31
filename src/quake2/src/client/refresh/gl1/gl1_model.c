@@ -956,6 +956,33 @@ RI_BeginRegistration(const char *model)
 	r_viewcluster = -1;
 }
 
+#ifdef YQ2_OPENFPGA
+/* The next level is not the one in memory: free that one (about 11 MB) before
+ * the next is read, not after. The caller sees to it that nothing is drawn
+ * until RI_BeginRegistration. r_worldmodel stays at its emptied place. */
+qboolean
+OF_FreeWorldUnless(const char *next)
+{
+	if (mod_known[0].name[0] && (r_worldmodel == &mod_known[0]) &&
+		strcmp(mod_known[0].name, next))
+	{
+		/* the other models too: a few of them behind it are enough to keep
+		 * the memory from becoming one piece */
+		for (int i = 0; i < mod_numknown; i++)
+		{
+			if (mod_known[i].name[0])
+			{
+				Mod_Free(&mod_known[i]);
+			}
+		}
+
+		return true;
+	}
+
+	return false;
+}
+#endif
+
 struct model_s *
 RI_RegisterModel(const char *name)
 {
@@ -1002,11 +1029,15 @@ RI_EndRegistration(void)
 	model_t *mod;
 
 	OFGL_LevelLoaded();
+#ifndef YQ2_OPENFPGA
 	if (Mod_HasFreeSpace() && R_ImageHasFreeSpace())
 	{
 		// should be enough space for load next maps
 		return;
 	}
+#endif
+	/* openfpgaOS: the tables would have room for the models of several levels,
+	 * but the memory has not, and the next level then finds none left. */
 
 	for (i = 0, mod = mod_known; i < mod_numknown; i++, mod++)
 	{
@@ -1022,5 +1053,8 @@ RI_EndRegistration(void)
 		}
 	}
 
-	R_FreeUnusedImages();
+	if (!R_ImageHasFreeSpace())
+	{
+		R_FreeUnusedImages();
+	}
 }

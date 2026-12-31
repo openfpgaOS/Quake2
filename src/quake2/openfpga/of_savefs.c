@@ -388,6 +388,73 @@ ofs_get32(const unsigned char *p)
 		((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
+/* The archive is packed and unpacked piece by piece: a unit's files come to
+ * several MB, and beside the level there is no room for another copy. */
+typedef struct
+{
+	unsigned char *buf;
+	size_t size, max;
+} ofs_packed_t;
+
+static mz_bool
+ofs_pack_put(const void *data, int len, void *user)
+{
+	ofs_packed_t *out = user;
+
+	if ((size_t)len > out->max - out->size)
+	{
+		return MZ_FALSE; /* does not fit in the slot */
+	}
+
+	memcpy(out->buf + out->size, data, (size_t)len);
+	out->size += (size_t)len;
+	return MZ_TRUE;
+}
+
+/* Returns 1, 0 if the files do not fit in out, -1 without memory. */
+static int
+ofs_pack(const char *dir, ofs_packed_t *out)
+{
+	tdefl_compressor *pack = malloc(sizeof(*pack));
+	int i, ok;
+
+	if (!pack)
+	{
+		return -1;
+	}
+
+	ok = tdefl_init(pack, ofs_pack_put, out, TDEFL_DEFAULT_MAX_PROBES) ==
+		TDEFL_STATUS_OKAY;
+
+	for (i = 0; ok && i < OFS_MAX_FILES; i++)
+	{
+		const ofs_entry_t *e = &ofs_files[i];
+		unsigned char head[OFS_NAME_MAX + 4];
+
+		if (!e->used || Q_stricmp(e->dir, dir))
+		{
+			continue;
+		}
+
+		memset(head, 0, sizeof(head));
+		Q_strlcpy((char *)head, e->name, OFS_NAME_MAX);
+		ofs_put32(head + OFS_NAME_MAX, (uint32_t)e->size);
+		ok = tdefl_compress_buffer(pack, head, sizeof(head),
+				TDEFL_NO_FLUSH) == TDEFL_STATUS_OKAY;
+
+		if (ok && e->size)
+		{
+			ok = tdefl_compress_buffer(pack, e->buf, e->size,
+					TDEFL_NO_FLUSH) == TDEFL_STATUS_OKAY;
+		}
+	}
+
+	ok = ok && tdefl_compress_buffer(pack, "", 0, TDEFL_FINISH) ==
+		TDEFL_STATUS_DONE;
+	free(pack);
+	return ok;
+}
+
 /* Pack save/<dir>/ and write it to its NVRAM slot file. On overflow the
  * save is refused with a console message (Duke3D d3d_save clamp pattern)
  * and the RAM copy stays valid for the running session. */
@@ -397,8 +464,8 @@ ofs_commit(const char *dir)
 	const char *slotfile = ofs_slot_file(dir);
 	ofs_entry_t *ssv;
 	unsigned char hdr[OFS_HDR_SIZE];
-	unsigned char *raw, *comp, *w;
-	size_t rawlen, complen, avail, ssvlen;
+	ofs_packed_t out;
+	size_t rawlen, complen, ssvlen;
 	uint32_t nfiles = 0;
 	FILE *f;
 	int i, ok;
@@ -430,64 +497,31 @@ ofs_commit(const char *dir)
 	ssv = ofs_lookup(dir, "server.ssv");
 	ssvlen = (ssv && ssv->size <= OFS_SSV_MAX) ? ssv->size : 0;
 
-	raw = malloc(rawlen ? rawlen : 1);
-
-	if (!raw)
-	{
-		Com_Printf("OF_SaveFS: out of memory committing '%s'\n", dir);
-		return;
-	}
-
-	w = raw;
-
-	for (i = 0; i < OFS_MAX_FILES; i++)
-	{
-		ofs_entry_t *e = &ofs_files[i];
-
-		if (!e->used || Q_stricmp(e->dir, dir))
-		{
-			continue;
-		}
-
-		memset(w, 0, OFS_NAME_MAX);
-		Q_strlcpy((char *)w, e->name, OFS_NAME_MAX);
-		w += OFS_NAME_MAX;
-		ofs_put32(w, (uint32_t)e->size);
-		w += 4;
-
-		if (e->size)
-		{
-			memcpy(w, e->buf, e->size);
-		}
-
-		w += e->size;
-	}
-
-	avail = OFS_SLOT_LIMIT - OFS_HDR_SIZE - ssvlen;
-	comp = malloc(avail);
-
-	if (!comp)
-	{
-		free(raw);
-		Com_Printf("OF_SaveFS: out of memory committing '%s'\n", dir);
-		return;
-	}
+	out.size = 0;
+	out.max = OFS_SLOT_LIMIT - OFS_HDR_SIZE - ssvlen;
+	out.buf = malloc(out.max);
 
 	/* Raw deflate (no zlib header); 128 dictionary probes keeps the
-	 * per-transition autosave commit fast on the 100 MHz core. Returns 0
-	 * when the output doesn't fit -- which IS the size guard. */
-	complen = tdefl_compress_mem_to_mem(comp, avail, raw, rawlen,
-			TDEFL_DEFAULT_MAX_PROBES);
+	 * per-transition autosave commit fast on the 100 MHz core. */
+	ok = out.buf ? ofs_pack(dir, &out) : -1;
 
-	if (!complen)
+	if (ok < 0)
+	{
+		free(out.buf);
+		Com_Printf("OF_SaveFS: out of memory committing '%s'\n", dir);
+		return;
+	}
+
+	if (!ok)
 	{
 		Com_Printf("OF_SaveFS: save '%s' too large for the 256 KB slot "
 			"(%u bytes raw) -- NOT persisted (still loadable this "
 			"session).\n", dir, (unsigned)rawlen);
-		free(comp);
-		free(raw);
+		free(out.buf);
 		return;
 	}
+
+	complen = out.size;
 
 	ofs_put32(hdr + 0, OFS_MAGIC);
 	ofs_put32(hdr + 4, OFS_VERSION);
@@ -501,14 +535,13 @@ ofs_commit(const char *dir)
 	if (!f)
 	{
 		Com_Printf("OF_SaveFS: can't open save slot '%s'\n", slotfile);
-		free(comp);
-		free(raw);
+		free(out.buf);
 		return;
 	}
 
 	ok = fwrite(hdr, 1, sizeof(hdr), f) == sizeof(hdr);
 	ok = ok && (!ssvlen || fwrite(ssv->buf, 1, ssvlen, f) == ssvlen);
-	ok = ok && fwrite(comp, 1, complen, f) == complen;
+	ok = ok && fwrite(out.buf, 1, complen, f) == complen;
 	fclose(f);
 
 	if (!ok)
@@ -522,8 +555,7 @@ ofs_commit(const char *dir)
 			(unsigned)(OFS_HDR_SIZE + ssvlen + complen));
 	}
 
-	free(comp);
-	free(raw);
+	free(out.buf);
 }
 
 /* Read + validate a slot archive header. Returns the open stream
@@ -563,6 +595,94 @@ ofs_open_archive(const char *slotfile, uint32_t *nfiles, uint32_t *rawlen,
 	return f;
 }
 
+/* Takes the unpacked archive as it comes: name, length, contents, next name.
+ * Each file goes straight to its place. */
+typedef struct
+{
+	const char *dir;
+	unsigned char head[OFS_NAME_MAX + 4];
+	size_t have;         /* of head                    */
+	ofs_entry_t *file;   /* the one being filled       */
+	size_t left;         /* of its contents            */
+	uint32_t files, max; /* complete ones, announced   */
+	int full;            /* no memory or no free entry */
+} ofs_unpack_t;
+
+static int
+ofs_unpack_put(const void *data, int length, void *user)
+{
+	ofs_unpack_t *u = user;
+	const unsigned char *p = data;
+	size_t len = (size_t)length;
+
+	while (len)
+	{
+		size_t n;
+
+		if (u->files == u->max)
+		{
+			return 0; /* more than the header says */
+		}
+
+		if (u->have < sizeof(u->head))
+		{
+			n = sizeof(u->head) - u->have;
+			n = (len < n) ? len : n;
+			memcpy(u->head + u->have, p, n);
+			u->have += n;
+			p += n;
+			len -= n;
+
+			if (u->have < sizeof(u->head))
+			{
+				return 1;
+			}
+
+			u->head[OFS_NAME_MAX - 1] = '\0';
+			u->left = ofs_get32(u->head + OFS_NAME_MAX);
+
+			if (u->left > OFS_RAW_MAX)
+			{
+				return 0;
+			}
+
+			u->file = ofs_create(u->dir, (const char *)u->head);
+
+			if (!u->file)
+			{
+				u->full = 1;
+				return 0;
+			}
+
+			free(u->file->buf);
+			u->file->size = 0;
+			u->file->buf = malloc(u->left ? u->left : 1);
+
+			if (!u->file->buf)
+			{
+				u->file->used = 0;
+				u->full = 1;
+				return 0;
+			}
+		}
+
+		n = (len < u->left) ? len : u->left;
+		memcpy(u->file->buf + u->file->size, p, n);
+		u->file->size += n;
+		u->left -= n;
+		p += n;
+		len -= n;
+
+		if (!u->left)
+		{
+			u->files++;
+			u->have = 0;
+		}
+	}
+
+	return 1;
+}
+
 /* Fully unpack save/<dir>/ from its NVRAM archive into the RAM tree
  * (replacing whatever was resident). Quietly does nothing when there is
  * no archive -- the RAM copy, if any, is then the only truth. */
@@ -571,9 +691,9 @@ ofs_ensure(const char *dir)
 {
 	const char *slotfile = ofs_slot_file(dir);
 	uint32_t nfiles, rawlen, complen, ssvlen;
-	unsigned char *raw, *comp;
-	size_t di;
-	uint32_t n;
+	unsigned char *comp;
+	ofs_unpack_t u;
+	size_t insize;
 	FILE *f;
 
 	if (!slotfile)
@@ -595,65 +715,32 @@ ofs_ensure(const char *dir)
 	}
 
 	comp = malloc(complen ? complen : 1);
-	raw = malloc(rawlen ? rawlen : 1);
 
-	if (!comp || !raw || fread(comp, 1, complen, f) != complen)
+	if (!comp || fread(comp, 1, complen, f) != complen)
 	{
 		Com_Printf("OF_SaveFS: failed reading save slot '%s'\n", slotfile);
 		free(comp);
-		free(raw);
 		fclose(f);
 		return;
 	}
 
 	fclose(f);
+	ofs_drop_dir(dir, 0);
 
-	if (rawlen &&
-		tinfl_decompress_mem_to_mem(raw, rawlen, comp, complen, 0) !=
-		(size_t)rawlen)
+	memset(&u, 0, sizeof(u));
+	u.dir = dir;
+	u.max = nfiles;
+	insize = complen;
+
+	if (nfiles && (!tinfl_decompress_mem_to_callback(comp, &insize,
+			ofs_unpack_put, &u, 0) || (u.files != nfiles)))
 	{
-		Com_Printf("OF_SaveFS: corrupt save slot '%s'\n", slotfile);
-		free(comp);
-		free(raw);
-		return;
+		Com_Printf("OF_SaveFS: %s '%s'\n", u.full ?
+			"out of memory for save slot" : "corrupt save slot", slotfile);
+		ofs_drop_dir(dir, 0);
 	}
 
 	free(comp);
-
-	ofs_drop_dir(dir, 0);
-
-	di = 0;
-
-	for (n = 0; n < nfiles; n++)
-	{
-		char name[OFS_NAME_MAX];
-		uint32_t len;
-
-		if (di + OFS_NAME_MAX + 4 > rawlen)
-		{
-			break;
-		}
-
-		memcpy(name, raw + di, OFS_NAME_MAX);
-		name[OFS_NAME_MAX - 1] = '\0';
-		di += OFS_NAME_MAX;
-		len = ofs_get32(raw + di);
-		di += 4;
-
-		if (len > rawlen - di)
-		{
-			break;
-		}
-
-		if (name[0])
-		{
-			ofs_set(dir, name, raw + di, len);
-		}
-
-		di += len;
-	}
-
-	free(raw);
 }
 
 /* Boot-time listing support: pull just the uncompressed server.ssv copy

@@ -25,6 +25,7 @@
 #include <time.h>
 #include "cache.h"
 #include "env.h"
+#include "net.h"
 #include "prof.h"
 #include "lint.h"
 
@@ -682,7 +683,8 @@ int main(int argc, char **argv)
     for (;;) {
         uint64_t left = max_insns > E.cpu->instret ? max_insns - E.cpu->instret : 0;
         if (!left) { stop_reason = "instruction limit"; break; }
-        int r = qsim_run(E.cpu, left < 200000000ull ? left : 200000000ull);
+        const uint64_t slice = net_active() ? 1000u : 200000000ull;   /* the clock follows it */
+        int r = qsim_run(E.cpu, left < slice ? left : slice);
         /* Run ends (timedemo result line, guest exit): a lazy schedule may still
          * hold the last FLIPs; let the GPU finish so every schedule reports the
          * same frames. */

@@ -20,6 +20,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "env.h"
+#include "net.h"
 #include "cache.h"
 #include "gpuvec.h"
 #include "lint.h"
@@ -657,6 +658,13 @@ static long sys_brk(qenv *E, uint32_t addr)
 
 static uint64_t clock_read(qenv *E, uint32_t pc)
 {
+    if (net_active()) {
+        static uint64_t seen;
+        uint64_t n = E->cpu->instret_live > seen ? E->cpu->instret_live - seen : 0;
+        E->vt_us += n / NET_INSN_PER_US;
+        seen += n - n % NET_INSN_PER_US;
+        return E->vt_us;
+    }
     int k = -1;
     for (int i = 0; i < E->nclk; i++) if (E->clk_pc[i] == pc) { k = i; break; }
     if (k < 0) {
@@ -1291,6 +1299,45 @@ static int32_t cfg_copy(qenv *E, uint32_t out, uint32_t len, const char *v)
     return 0;
 }
 
+static int net_service(qenv *E, int i, const uint32_t *x, uint32_t pc)
+{
+    int r = 0;
+    switch (i) {
+    case 109: {                                      /* wifi */
+        uint32_t info[9];
+        r = net_wifi(info);
+        if (x[11]) for (int k = 0; k < 9; k++) wr32(E, x[11] + 4u * (uint32_t)k, info[k]);
+        break;
+    }
+    case 110: r = net_open((uint16_t)x[10]); break;
+    case 111: net_close((int)x[10]); break;
+    case 112: r = net_send((int)x[10], x[11], (uint16_t)x[12], gp(E, x[13], x[14]), x[14]); break;
+    case 113: {                                      /* udp_recv */
+        static uint8_t buf[2048];
+        uint32_t ip = 0, size = x[14] < sizeof buf ? x[14] : (uint32_t)sizeof buf;
+        uint16_t port = 0;
+        r = net_recv((int)x[10], &ip, &port, buf, size, clock_read(E, pc));
+        if (r > 0) {
+            wr32(E, x[11], ip);
+            memcpy(gp(E, x[12], 2), &port, 2);
+            env_wrote(E, x[12], 2);
+            memcpy(gp(E, x[13], (uint32_t)r), buf, (size_t)r);
+            env_wrote(E, x[13], (uint32_t)r);
+        }
+        break;
+    }
+    case 114: {                                      /* resolve */
+        char name[256];
+        uint32_t ip = 0;
+        gstr(E, x[10], name, sizeof name);
+        r = net_resolve(name, &ip);
+        if (!r) wr32(E, x[11], ip);
+        break;
+    }
+    }
+    return r;
+}
+
 static int on_hook(void *ctx, qsim_cpu *cpu, uint32_t pc)
 {
     qenv *E = ctx;
@@ -1298,6 +1345,11 @@ static int on_hook(void *ctx, qsim_cpu *cpu, uint32_t pc)
     int i = (int)((pc - ENV_SVC_BASE) / 4u);
     uint32_t a0 = x[10], a1 = x[11], a2 = x[12], a3 = x[13];
     uint32_t r0 = x[10], r1 = x[11];
+    if (net_active() && i >= NET_SVC_FIRST && i <= NET_SVC_LAST) {
+        x[10] = (uint32_t)net_service(E, i, x, pc);
+        cpu->pc = x[1] & ~1u;
+        return QSIM_TRAP_RESUME;
+    }
     if (i < 0 || i >= ENV_NSVC) { fatal(E, "hook at %08x", pc); return QSIM_TRAP_STOP; }
     E->svc_calls[i]++;
     E->svc_total++;
@@ -1401,6 +1453,8 @@ static int on_hook(void *ctx, qsim_cpu *cpu, uint32_t pc)
         break;
     }
     case 42: audio_advance(E); r0 = audio_room(E); break;   /* audio_get_free */
+    case 45: r0 = (uint32_t)clock_read(E, x[1]); break;            /* timer_get_us */
+    case 46: r0 = (uint32_t)(clock_read(E, x[1]) / 1000u); break;  /* timer_get_ms */
     case 48:                                         /* cache_flush: hal/cache.c dcache_evict_all */
         if (E->lint) lint_evict_all(E->lint, E->cpu->sdram_size - 1024u * 2u * 64u);
         break;
@@ -1646,14 +1700,15 @@ int env_init(qenv *E, const char *elf_path, const app_profile *app, const char *
     E->mmap_bottom = ENV_MMAP_TOP;
 
     /* services table (ENV_SPEC 3.1) */
-    wr32(E, ENV_SVC_TABLE, 0x4F535643u);
-    wr32(E, ENV_SVC_TABLE + 4, 2);
-    wr32(E, ENV_SVC_TABLE + 8, ENV_NSVC);
-    for (int i = 0; i < ENV_NSVC; i++) {
-        if (i == 64 || i == 65) { wr32(E, ENV_SVC_TABLE + 12 + 4u * (uint32_t)i, 0); continue; }
+    const uint32_t table = net_active() ? ENV_SVC_BASE + 0x1000u : ENV_SVC_TABLE;
+    wr32(E, table, 0x4F535643u);
+    wr32(E, table + 4, 2);
+    wr32(E, table + 8, net_active() ? NET_SVC_LAST + 1 : ENV_NSVC);
+    for (int i = 0; i < (net_active() ? NET_SVC_LAST + 1 : ENV_NSVC); i++) {
         uint32_t a = ENV_SVC_BASE + 4u * (uint32_t)i;
-        wr32(E, ENV_SVC_TABLE + 12 + 4u * (uint32_t)i, a);
-        qsim_add_hook(cpu, a);
+        if (i == 64 || i == 65 || (i >= ENV_NSVC && i < NET_SVC_FIRST)) a = 0;
+        wr32(E, table + 12 + 4u * (uint32_t)i, a);
+        if (a) qsim_add_hook(cpu, a);
     }
 
     /* caps (ENV_SPEC 4.2) */
@@ -1680,7 +1735,7 @@ int env_init(qenv *E, const char *elf_path, const app_profile *app, const char *
         }
     }
     uint32_t T = ENV_STACK_TOP;
-    const uint32_t aux[] = { 6, 4096, 16, 0, 25, 0, 0xC0DE0001u, ENV_CAPS_ADDR, 0xC0DE0002u, ENV_SVC_TABLE, 0, 0 };
+    const uint32_t aux[] = { 6, 4096, 16, 0, 25, 0, 0xC0DE0001u, ENV_CAPS_ADDR, 0xC0DE0002u, table, 0, 0 };
     uint32_t sp = T - 0x34;      /* envp terminator slot */
     for (int i = 0; i < 12; i++) wr32(E, T - 0x30 + 4u * (uint32_t)i, aux[i]);
     wr32(E, sp, 0);                                  /* envp terminator */

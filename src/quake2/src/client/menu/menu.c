@@ -4541,6 +4541,11 @@ AddressBookFunc(void *self)
 	M_Menu_AddressBook_f();
 }
 
+#ifdef YQ2_OPENFPGA
+/* A search is one packet, and on Wi-Fi it or its answer may get lost. */
+static int search_again_at, searches_left;
+#endif
+
 static void
 SearchLocalGames(void)
 {
@@ -4565,6 +4570,20 @@ SearchLocalGames(void)
 
 	/* send out info packets */
 	CL_PingServers_f();
+
+#ifdef YQ2_OPENFPGA
+	{
+		extern char net_problem[];
+
+		if (net_problem[0])
+		{
+			m_popup_string = net_problem;
+			m_popup_endtime = cls.realtime + 60000;
+		}
+		search_again_at = Sys_Milliseconds() + 2000;
+		searches_left = 30;
+	}
+#endif
 }
 
 static void
@@ -4633,6 +4652,28 @@ JoinServer_MenuDraw(void)
 {
 	M_Banner("m_banner_join_server");
 	Menu_Draw(&s_joinserver_menu);
+#ifdef YQ2_OPENFPGA
+	{
+		extern qboolean NET_Ready(void);
+		extern void NET_Status(char lines[3][64]);
+		char lines[3][64];
+
+		if (!m_num_servers && searches_left &&
+			Sys_Milliseconds() - search_again_at >= 0)
+		{
+			search_again_at = Sys_Milliseconds() + 2000;
+			if (NET_Ready())
+			{
+				searches_left--;
+				CL_PingServers_f();
+			}
+		}
+		NET_Status(lines);
+		M_Print(0, 200, lines[0]);
+		M_Print(0, 209, lines[1]);
+		M_Print(0, 218, lines[2]);
+	}
+#endif
 	M_Popup();
 }
 

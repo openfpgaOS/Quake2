@@ -14,8 +14,8 @@ OPT     ?= -O2
 CFLAGS  := $(OPT) -g -march=native -std=gnu11 -Wall -Wextra -Wno-unused-label \
            -fno-strict-aliasing -ffp-contract=off -fno-fast-math -fno-math-errno
 BUILD   := build/qsim
-SRCS    := cpu.c fpu.c cache.c prof.c qelf.c lint.c gpu.c app.c env.c main.c
-HDRS    := cpu.h cpu_ops.h cpu_exec.h fpu.h fpu_fast.h cache.h prof.h qelf.h lint.h gpu.h app.h env.h
+SRCS    := cpu.c fpu.c cache.c prof.c qelf.c lint.c gpu.c app.c env.c net.c main.c
+HDRS    := cpu.h cpu_ops.h cpu_exec.h fpu.h fpu_fast.h cache.h prof.h qelf.h lint.h gpu.h app.h env.h net.h
 OBJS    := $(SRCS:%.c=$(BUILD)/%.o)
 
 all: qsim

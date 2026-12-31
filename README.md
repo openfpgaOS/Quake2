@@ -2,7 +2,7 @@
 
 A native port of id Software's **Quake II** (1997) to the
 [Analogue Pocket](https://www.analogue.co/pocket), built on the
-[openfpgaOS SDK](https://github.com/openfpgaOS/openfpgaSDK) 1.2. The engine is
+[openfpgaOS SDK](https://github.com/openfpgaOS/openfpgaSDK) 1.3. The engine is
 [Yamagi Quake II](https://github.com/yquake2/yquake2). Game logic runs on the
 RISC-V soft CPU, and the openfpgaOS os30 GPU draws the world, models and
 effects as hardware triangles. Sound effects play on the 32-voice hardware
@@ -46,6 +46,23 @@ right stick looks around. Every action can be rebound in Options → Customize
 controls. The FPS counter is off by default (Options → Video → show fps).
 
 A keyboard and a mouse in the dock work as well, in any USB port.
+
+## Controller and online play with a ChisLink
+
+With a ChisLink in the link port, one Xbox Wireless Controller
+works as player 1, without the dock. It connects by itself after the start, which
+can take 30 seconds. The first time, hold its pair button until the light blinks
+fast. View is Select and Menu is Start.
+
+To play online, choose **Multiplayer → Join network server**. The game turns the
+Wi-Fi on, looks for servers in the same network and lists them. For a server
+elsewhere, enter its address in the address book. The server can be any PC with a
+Quake II that speaks the 3.20 protocol, such as
+[Yamagi Quake II](https://github.com/yquake2/yquake2).
+
+The ChisLink must already know your Wi-Fi. To keep the Wi-Fi and the controller
+connected at the same time, it needs our own firmware, *pocketlink*: see the
+[core release](https://github.com/openfpgaOS/openfpgaCore/releases/tag/openfpgaos-pocket-v1.3.0). With the maker's firmware, use one of the two.
 
 ## Saves
 

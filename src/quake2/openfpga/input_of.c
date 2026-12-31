@@ -542,7 +542,7 @@ IN_Move(usercmd_t *cmd)
 	cmd->forwardmove -= (short)(ly * (speed / 32768.0f));
 	float yaw = Q_clamp(pad_yawspeed->value, 0.0f, 720.0f);
 	float pitch = Q_clamp(pad_pitchspeed->value, -720.0f, 720.0f);
-	cl.viewangles[YAW] += (float)rx * (yaw / 32768.0f) * dt;
+	cl.viewangles[YAW] -= (float)rx * (yaw / 32768.0f) * dt;
 	cl.viewangles[PITCH] += (float)ry * (pitch / 32768.0f) * dt;
 
 	float mx = mouse_dx * sensitivity->value, my = mouse_dy * sensitivity->value;

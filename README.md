@@ -47,14 +47,28 @@ controls. The FPS counter is off by default (Options → Video → show fps).
 
 A keyboard and a mouse in the dock work as well, in any USB port.
 
-## Controller and online play with a ChisLink
+## Controller and multiplayer through the link port
 
 With a ChisLink in the link port, one Xbox Wireless Controller
 works as player 1, without the dock. It connects by itself after the start, which
 can take 30 seconds. The first time, hold its pair button until the light blinks
 fast. View is Select and Menu is Start.
 
-To play online, choose **Multiplayer → Join network server**. The game turns the
+To play with others, choose **Multiplayer**, then join a network server or start one.
+**play over** says what is in the link port. It starts on what was found there:
+
+| What is in the link port | Players | |
+| --- | --- | --- |
+| ChisLink | up to the limit of the host | over Wi-Fi, also with a PC |
+| Game Boy Advance link cable | 2 | between two Pockets |
+| Game Boy Advance Wireless Adapter | 2 to 4 | one on every Pocket |
+
+All Pockets need the same version of the game. Plug the cable or adapter in before
+you connect. If it comes loose during a game, plug it back in: the others
+wait about two minutes for you. The Xbox controller needs the ChisLink, so it does not
+work together with a cable or an adapter.
+
+With the ChisLink, the game turns the
 Wi-Fi on and lists the servers in the same network and the public ones on the
 internet, with map, players and ping. You can also enter an address in the address
 book. The server can be any PC with a Quake II that speaks the 3.20 protocol, such
